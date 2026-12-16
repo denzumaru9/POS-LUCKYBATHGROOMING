@@ -16,6 +16,7 @@ Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
 - Penitipan: tarif berbeda berdasarkan tipe kamar (VIP dan Normal).
 - Operasional: offline-only, tanpa ketergantungan internet/server cloud.
 - Backup: ekspor dan pemulihan data lokal wajib tersedia.
+- Nota/bill: dapat dicetak dari transaksi grooming dan penitipan; dukungan utama printer thermal Bluetooth, dengan opsi membuat PDF untuk dicetak/dibagikan.
 
 Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 
@@ -25,6 +26,7 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 - Database lokal: Room / SQLite
 - Arsitektur: offline-first tanpa sinkronisasi cloud
 - Ekspor: PDF dan XLSX/CSV sesuai kebutuhan
+- Printing: lapisan printer terpisah dari logika transaksi; koneksi printer tidak boleh menjadi syarat penyimpanan transaksi.
 
 ## Status
 Tahap: 0 — Inisialisasi dan spesifikasi
