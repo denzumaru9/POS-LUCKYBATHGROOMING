@@ -358,3 +358,12 @@ flowchart TD
 
 - Daftar pengeluaran harian yang dapat dibuka Kasir hanya menampilkan catatan pengeluaran, bukan pendapatan, laba-rugi, atau saldo keuangan menyeluruh.
 - Hak akses Kasir untuk membuat dan melihat catatan pengeluaran harian tidak memberi hak untuk menyetujui, menghapus, atau mengubah catatan yang sudah diperiksa Admin.
+
+## 14. Dasar pendapatan, modal, dan lampiran bukti pengeluaran
+- Saat pembayaran diterima, catat penerimaan pada tanggal/waktu aktual. DP, pembayaran sebagian, dan pelunasan adalah entri penerimaan terpisah; masing-masing masuk pendapatan berbasis kas pada tanggal diterima.
+- Tampilkan sisa tagihan yang belum dibayar secara terpisah; jangan menghitungnya sebagai pendapatan yang sudah diterima.
+- Refund yang dibayarkan dicatat sebagai transaksi pengurang penerimaan dan arus kas keluar, tertaut ke pembayaran asal dan persetujuan Admin.
+- Admin mencatat modal awal, tambahan modal, dan penarikan modal. Saldo berjalan = modal awal + tambahan - penarikan. Pisahkan seluruh entri modal dari pendapatan dan beban usaha.
+- Form pengeluaran harian Kasir mewajibkan lampiran bukti (foto/dokumen/bukti digital lokal). Tombol/kasus penggunaan kirim harus menolak pengajuan tanpa lampiran.
+- Lampiran disimpan lokal, ditautkan ke entri pengeluaran, dan disertakan dalam backup/restore. Admin dapat menyetujui atau menolak dengan alasan; bukti yang tidak terbaca/tidak sesuai tidak disahkan.
+- Laporan harus memisahkan penerimaan berbasis kas, tagihan belum dibayar, pengeluaran kas, modal, dan laba/rugi. Detail pengakuan HPP/biaya langsung serta persediaan/aset perlu ditetapkan konsisten sebelum laporan final dibangun.
