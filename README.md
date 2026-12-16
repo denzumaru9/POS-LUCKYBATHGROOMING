@@ -251,3 +251,9 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Pilihan customer aktif dibagikan antara tab Data dan Transaksi. Transaksi membaca customer dan kucing dari database lokal, bukan lagi state daftar sementara.
 - Draft transaksi dan pembayaran masih bersifat sementara dan belum disimpan ke database.
 - Belum ada build/sync Android, pemeriksaan KSP, migrasi database, atau pengujian perangkat. Integrasi ini harus dianggap implementasi awal sampai build diverifikasi.
+
+
+### Batas status persistensi saat ini
+- Customer dan kucing: menggunakan database lokal Room.
+- Draft bill dan input pembayaran: masih state sementara; tombol pemeriksaan tidak menyimpan transaksi atau pembayaran.
+- UI dan database belum dinyatakan build-valid sampai Gradle/KSP berhasil dijalankan dan diuji.
