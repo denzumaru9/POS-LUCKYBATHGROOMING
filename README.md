@@ -38,8 +38,7 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 - Printing: lapisan printer terpisah dari logika transaksi; koneksi printer tidak boleh menjadi syarat penyimpanan transaksi.
 
 ## Status
-Tahap: 0 — Inisialisasi dan spesifikasi
-Status: dokumentasi dasar disusun; implementasi belum dimulai.
+Status implementasi: fondasi UI Android, data customer/kucing lokal, transaksi gabungan, detail transaksi, dan pembayaran sedang dibangun pada branch `feature/android-ui-foundation`. Main branch tetap menjadi baseline dokumentasi dan belum menerima merge implementasi.
 
 
 ## Pedoman operasional dan aturan harga (keputusan pemilik)
@@ -291,3 +290,12 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 ### Multi-kucing dalam satu bill
 - Pilihan kucing sekarang melekat pada setiap baris item Grooming/Penitipan. Satu bill dapat mencakup beberapa kucing dari customer yang sama.
 - Ketika customer diganti, draft item dikosongkan untuk mencegah relasi silang; repository tetap memeriksa kepemilikan kucing sebelum penyimpanan.
+
+
+### Status implementasi terkini
+- UI dashboard dan layar Data customer/kucing sudah dibuat menggunakan Jetpack Compose dan Room.
+- Transaksi gabungan disimpan lokal dalam Room v2: header, detail item, dan setiap pembayaran tersimpan terpisah. Snapshot customer/kucing/item/harga menjaga histori transaksi.
+- Satu bill dapat mengaitkan baris Grooming/Penitipan ke kucing berbeda milik customer yang sama.
+- Riwayat transaksi, layar detail item dan histori pembayaran, serta input pembayaran lanjutan sudah dibuat.
+- Workflow Android Build sudah diperbaiki untuk instalasi SDK platform 36 dan build-tools 36.0.0. Hasil build terbaru masih menunggu; belum ada klaim build sukses.
+- Login, otorisasi Admin/Kasir, tarif/HPP, inventory, kalender penitipan, upah, pengeluaran, laporan, printer, PDF, dan backup/restore masih dalam backlog implementasi.
