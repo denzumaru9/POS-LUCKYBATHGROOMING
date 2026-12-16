@@ -1,6 +1,6 @@
 # Kerangka UI POS Luckybathgrooming
 
-Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branch `feature/android-ui-foundation`.
+Status: fondasi UI, database lokal, transaksi gabungan, detail transaksi, dan pembayaran awal sedang dibangun pada branch `feature/android-ui-foundation`.
 
 ## Prinsip
 - Android native Kotlin + Jetpack Compose, dioptimalkan untuk ponsel Android.
@@ -18,7 +18,7 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 ## Layar bertahap
 - Login dan sesi Admin/Kasir.
 - Dashboard role-aware.
-- Transaksi gabungan: input customer/kucing, kategori Grooming/Penitipan/Produk/Lainnya, item dan kuantitas, subtotal, metode pembayaran draft, DP/pembayaran sebagian, sisa/kelebihan tagihan.
+- Transaksi gabungan: input customer, pemilihan kucing per baris Grooming/Penitipan, kategori Produk/Lainnya, item dan kuantitas, subtotal, DP/pembayaran sebagian, sisa tagihan, penyimpanan lokal dan pembayaran lanjutan.
 - Riwayat/detail transaksi dan nota.
 - Customer/kucing dan riwayat layanan. Layar awal menyediakan daftar customer, pemilihan customer, tambah customer, tambah kucing, dan tampilan kucing yang difilter berdasarkan customer terpilih. State customer/kucing dibagikan dengan layar Transaksi Baru; transaksi dapat memilih customer dan kucing terdaftar, dan draft Grooming/Penitipan meminta pilihan kucing.
 - Kalender check-in/check-out VIP/Normal.
@@ -33,18 +33,19 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - `domain/`: entities, rules, use cases, validation.
 - `data/`: Room entities/DAO, repositories, local files, backup.
 - Perhitungan HPP, hari tagihan, saldo upah, dan hak akses wajib berada di domain/use case, bukan composable.
-- Fondasi Room untuk customer/kucing sudah dibuat dan dihubungkan ke Compose UI: entity, foreign key, DAO, database singleton, repository, observasi Flow, serta operasi tambah customer/kucing melalui coroutine. Data customer/kucing kini dimaksudkan persisten di database lokal. Build dan pengujian tetap belum diverifikasi.
+- Fondasi Room untuk customer/kucing dan transaksi sudah dibuat: entity, foreign key, DAO, database singleton, migrasi v1→v2, repository, observasi Flow, penyimpanan bill atomik, snapshot identitas/item, dan ledger pembayaran terpisah. Build dan pengujian perangkat masih menunggu verifikasi.
 
 ## Hak akses
 - Admin: pengaturan, master data/harga, laporan finansial, approval pengeluaran, backup/restore, akun.
 - Kasir: transaksi, pembayaran, customer/kucing, nota, pengajuan pengeluaran dengan bukti. Tidak boleh menyetujui pengeluaran atau melihat laporan keuangan Admin.
 
 ## Status
-- Project Gradle Android dan Activity Compose tersedia.
-- Dashboard dan layar draft transaksi gabungan telah dibuat. Layar Customer & Kucing menggunakan Room untuk tambah/pilih customer, tambah kucing, dan relasi customer_id. Tab Transaksi membaca customer/kucing yang sama dari database lokal. Draft transaksi dan pembayaran masih sementara di memori. Validasi draft mencakup customer, kucing untuk Grooming/Penitipan, item, kuantitas, harga, subtotal, pembayaran, sisa dan kelebihan bayar.
-- Draft transaksi dan pembayaran belum disimpan ke database. Data customer/kucing sudah memakai Room, tetapi integrasi ini belum diverifikasi melalui build dan pengujian perangkat.
-- Database Room untuk customer/kucing sudah dihubungkan ke UI, tetapi belum diverifikasi melalui build. Autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
-- Build Android dan uji perangkat masih wajib dilakukan.
+- Project Gradle Android dan Activity Compose tersedia. Dashboard, layar Data (customer/kucing), layar transaksi gabungan, riwayat hingga 10 transaksi, detail transaksi, dan form pembayaran lanjutan telah dibuat.
+- Customer/kucing tersimpan di Room. Room v2 menyimpan header transaksi, detail item, dan pembayaran sebagai tabel terpisah. Header/detail menyimpan snapshot customer, kucing, nama item, dan harga agar histori tidak berubah ketika master data berubah.
+- Bill dan pembayaran awal disimpan dalam satu transaksi database atomik. Pembayaran lanjutan dicatat terpisah dan memperbarui status UNPAID/PARTIAL/PAID.
+- Satu bill mendukung beberapa kucing: setiap baris Grooming/Penitipan memiliki relasi cat_id sendiri. Mengganti customer membersihkan draft item untuk mencegah relasi silang.
+- Belum diimplementasikan: login, sesi dan otorisasi Admin/Kasir, master tarif/HPP, inventori, penitipan/check-in/out, refund/pembatalan dengan approval, upah, pengeluaran, laporan, printer, PDF, backup/restore.
+- Build Android sedang diverifikasi melalui GitHub Actions. Build sukses belum boleh diklaim sampai job assembleDebug selesai. Uji migrasi database dan perangkat nyata tetap wajib.
 
 
 ## Implementasi penyimpanan transaksi — tahap awal
@@ -55,18 +56,18 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Penyimpanan header + seluruh detail + pembayaran awal dilakukan dalam satu transaksi Room atomik.
 - Pembayaran lanjutan memiliki operasi ledger terpisah yang memperbarui status UNPAID/PARTIAL/PAID secara atomik dan menolak pembayaran yang melebihi sisa tagihan.
 - Tombol Transaksi Baru kini menyimpan bill dan pembayaran awal (jika nominal lebih dari nol) ke database lokal. Draft dibersihkan setelah penyimpanan berhasil.
-- Belum ada layar riwayat/detail transaksi, refund, edit/cancel dengan persetujuan Admin, otorisasi pengguna, snapshot tarif/HPP, atau integrasi inventory.
+- Refund, edit/cancel dengan persetujuan Admin, otorisasi pengguna, snapshot tarif/HPP, dan integrasi inventory belum tersedia.
 - Migrasi dan build masih harus diverifikasi melalui Gradle/KSP dan pengujian database sebelum dianggap aman untuk data produksi.
 
 
 ### Verifikasi build
-Workflow GitHub Actions untuk assemble debug telah ditambahkan. Belum ada workflow run yang dapat diverifikasi untuk branch ini; build, KSP, dan migrasi Room tetap berstatus belum teruji.
+Workflow GitHub Actions telah diperbaiki agar memakai Android SDK Manager dari lokasi SDK yang tersedia dan menginstal platform Android 36/build-tools 36.0.0. Run terbaru masih berjalan; hasil assembleDebug, KSP, dan migrasi Room belum boleh dinyatakan lulus.
 
 
 ### Riwayat transaksi — tampilan awal
 - Layar Transaksi menampilkan hingga 10 transaksi terbaru dari Flow Room, termasuk kode transaksi, snapshot nama customer, waktu, total, dan status pembayaran.
-- Layar detail transaksi, rincian pembayaran, pencatatan pembayaran lanjutan dari UI, refund, dan pembatalan belum tersedia.
-- Pemilihan kucing pada form saat ini masih satu kucing aktif untuk seluruh item layanan terkait; pemilihan beberapa kucing per bill masih perlu diselesaikan.
+- Layar detail, rincian pembayaran, dan pencatatan pembayaran lanjutan sudah tersedia. Refund dan pembatalan dengan persetujuan Admin belum tersedia.
+- Pemilihan kucing dilakukan per baris Grooming/Penitipan sehingga satu bill dapat memuat beberapa kucing milik customer yang sama.
 
 
 ### Detail transaksi dan pembayaran lanjutan — UI awal
