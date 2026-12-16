@@ -272,3 +272,10 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 ### Build workflow
 - Workflow GitHub Actions `.github/workflows/android-build.yml` ditambahkan untuk menjalankan `gradle assembleDebug` pada push ke branch UI dan pull request menuju main.
 - Sampai pemeriksaan terakhir, GitHub belum menampilkan workflow run untuk commit terkait. Karena itu belum ada bukti build berhasil; workflow baru disiapkan, bukan dinyatakan lulus.
+
+
+### Riwayat transaksi — UI awal
+- Setelah transaksi disimpan, daftar hingga 10 transaksi terbaru ditampilkan dari database Room pada layar Transaksi.
+- Daftar menampilkan kode, snapshot nama customer, waktu, total, dan status LUNAS/DP-SEBAGIAN/BELUM BAYAR.
+- Detail transaksi dan layar pembayaran lanjutan belum tersedia. Repository sudah menyiapkan fungsi pembayaran lanjutan, tetapi UI untuk menggunakannya belum dibuat.
+- Form saat ini baru memilih satu kucing aktif untuk item Grooming/Penitipan; dukungan beberapa kucing dalam satu bill masih menjadi pekerjaan lanjutan.
