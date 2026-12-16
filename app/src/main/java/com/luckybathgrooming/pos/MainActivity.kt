@@ -4,6 +4,8 @@ import android.os.Bundle
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
+import com.luckybathgrooming.pos.data.repository.NewTransactionLine
+import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -52,9 +54,9 @@ private data class DraftLine(val category: String, val name: String, val qty: In
 @Composable
 private fun PosApp() {
     val context = LocalContext.current
-    val repository = remember {
-        CustomerCatRepository(PosDatabase.getInstance(context).customerCatDao())
-    }
+    val database = remember { PosDatabase.getInstance(context) }
+    val repository = remember { CustomerCatRepository(database.customerCatDao()) }
+    val transactionRepository = remember { TransactionRepository(database.transactionDao(), database.customerCatDao()) }
     var selectedCustomerId by remember { mutableLongStateOf(0L) }
     var selectedCatId by remember { mutableLongStateOf(0L) }
     val tabs = listOf(
@@ -94,6 +96,7 @@ private fun PosApp() {
                 1 -> TransactionScreen(
                     Modifier.padding(padding),
                     repository,
+                    transactionRepository,
                     selectedCustomerId,
                     { selectedCustomerId = it; selectedCatId = 0L },
                     selectedCatId,
@@ -182,6 +185,7 @@ private fun ModuleCard(module: Module, modifier: Modifier = Modifier) {
 private fun TransactionScreen(
     modifier: Modifier = Modifier,
     repository: CustomerCatRepository,
+    transactionRepository: TransactionRepository,
     selectedCustomerId: Long,
     onCustomerSelected: (Long) -> Unit,
     selectedCatId: Long,
@@ -194,6 +198,8 @@ private fun TransactionScreen(
     }
     val cats by catsFlow.collectAsState(initial = emptyList())
     val lines = remember { mutableStateListOf<DraftLine>() }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("Grooming") }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
@@ -220,7 +226,7 @@ private fun TransactionScreen(
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = Green)
                 Spacer(Modifier.width(8.dp))
-                Text("Customer dan kucing dibaca dari database lokal Room. Draft transaksi belum disimpan.", color = Ink, fontSize = 12.sp)
+                Text("Customer, kucing, transaksi, detail item, dan pembayaran disimpan lokal. Simpan transaksi tidak memerlukan internet.", color = Ink, fontSize = 12.sp)
             }
         }
         FormSection("1. Customer dan kucing") {
@@ -332,21 +338,64 @@ private fun TransactionScreen(
         if (validationMessage.isNotBlank()) {
             Text(validationMessage, color = if (validationMessage.startsWith("Item")) Green else Color(0xFFB34F48), fontSize = 12.sp)
         }
-        OutlinedButton(
+        Button(
             onClick = {
-                validationMessage = when {
+                val problem = when {
                     selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
-                    lines.any { it.category == "Grooming" || it.category == "Penitipan" } && selectedCat == null -> "Pilih kucing untuk item Grooming atau Penitipan."
-                    paid > subtotal -> "Draft valid, tetapi kelebihan pembayaran memerlukan keputusan Admin."
-                    else -> "Draft bill valid untuk ditinjau. Belum disimpan sebagai transaksi."
+                    lines.any { (it.category == "Grooming" || it.category == "Penitipan") && selectedCat == null } -> "Pilih kucing untuk item Grooming atau Penitipan."
+                    paid > subtotal -> "Pembayaran awal tidak boleh melebihi total bill. Kelebihan perlu keputusan Admin."
+                    else -> ""
+                }
+                if (problem.isNotBlank()) {
+                    validationMessage = problem
+                } else {
+                    saving = true
+                    validationMessage = "Menyimpan transaksi lokal..."
+                    scope.launch {
+                        try {
+                            transactionRepository.createBill(
+                                customerId = selectedCustomerId,
+                                lines = lines.map { line ->
+                                    NewTransactionLine(
+                                        category = line.category,
+                                        itemName = line.name,
+                                        quantity = line.qty,
+                                        unitPrice = line.unitPrice,
+                                        catId = selectedCatId.takeIf { selectedCat != null }
+                                    )
+                                },
+                                paymentAmount = paid,
+                                paymentMethod = paymentMethod,
+                                nowEpochMillis = System.currentTimeMillis()
+                            )
+                            lines.clear()
+                            paymentAmount = ""
+                            itemName = ""
+                            quantity = "1"
+                            unitPrice = ""
+                            validationMessage = "Transaksi berhasil disimpan. Pembayaran awal tercatat terpisah."
+                        } catch (error: Exception) {
+                            validationMessage = error.message ?: "Transaksi gagal disimpan."
+                        } finally {
+                            saving = false
+                        }
+                    }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Green)
         ) {
-            Icon(Icons.Default.FactCheck, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Periksa draft bill")
+            if (saving) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text("Menyimpan...")
+            } else {
+                Icon(Icons.Default.Save, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Simpan transaksi")
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
