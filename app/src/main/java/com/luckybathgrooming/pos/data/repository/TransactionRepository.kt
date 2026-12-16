@@ -2,8 +2,6 @@ package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
-import com.luckybathgrooming.pos.data.local.TransactionLineEntity
-import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
