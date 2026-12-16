@@ -79,7 +79,7 @@ private fun PosApp() {
             topBar = {
                 TopAppBar(title = {
                     Column {
-                        Text("Luckybathgrooming", fontWeight = FontWeight.Bold, color = Ink)
+                        Text("MyBill", fontWeight = FontWeight.Bold, color = Ink)
                         Text("POINT OF SALE", fontSize = 10.sp, letterSpacing = 1.5.sp, color = Muted)
                     }
                 })
