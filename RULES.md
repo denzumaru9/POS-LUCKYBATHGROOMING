@@ -52,14 +52,17 @@
 
 ## 6. Nota dan bill
 1. Satu nota/bill gabungan diterbitkan untuk transaksi induk dan memuat seluruh item grooming, penitipan, serta lainnya. Untuk penitipan, tagihan berjalan dan tagihan final saat checkout tetap didukung.
-2. Sediakan pratinjau sebelum cetak dan opsi cetak ulang.
-3. Isi minimal: nama usaha, nomor transaksi, tanggal/waktu, customer, rincian kucing/layanan atau masa penitipan, kuantitas, harga, subtotal, potongan bila ada, total, pembayaran, metode pembayaran, sisa, dan status pembayaran.
-4. Informasi yang belum tersedia tidak boleh direkayasa; tampilkan hanya data yang valid.
-5. Sediakan format thermal 58/80 mm sesuai kemampuan printer dan PDF sebagai alternatif.
-6. Printer thermal Bluetooth menjadi target dukungan utama; dukungan USB OTG atau Wi-Fi hanya ditambahkan setelah kompatibilitas perangkat/printer ditentukan.
-7. Pengaturan printer harus memungkinkan pemilihan perangkat dan uji cetak.
-8. Kegagalan cetak harus menampilkan alasan dan opsi mencoba lagi; jangan membuat transaksi atau pembayaran baru hanya karena cetak ulang.
-9. Nota pembayaran berikutnya dapat diterbitkan sebagai bukti pembayaran tambahan tanpa mengubah nota transaksi awal.
+2. `nota vanilla.pdf` yang diberikan pemilik menjadi referensi standar tata letak faktur. Header memuat logo/nama usaha, alamat, telepon, dan email; bagian pelanggan memuat nama customer dan nama kucing (mendukung lebih dari satu kucing); judul dokumen berupa faktur penjualan.
+3. Tabel item mengikuti kolom: No, Kode, Nama, Satuan, Qty, Harga, Jumlah. Bagian ringkasan memuat subtotal, biaya tambahan seperti ongkos kirim bila ada, dan total.
+4. Nomor/tanggal transaksi, diskon bila ada, rincian pembayaran, metode, sisa tagihan, dan status pembayaran ditampilkan bila tersedia/relevan. Jangan mengarang data yang tidak dimiliki.
+5. Sediakan pratinjau sebelum cetak dan opsi cetak ulang.
+6. Isi minimal mengikuti format faktur standar dan tetap memuat rincian transaksi serta informasi pembayaran yang tersedia.
+7. Informasi yang belum tersedia tidak boleh direkayasa; tampilkan hanya data yang valid.
+8. Sediakan format thermal 58/80 mm sesuai kemampuan printer dan PDF sebagai alternatif.
+9. Printer thermal Bluetooth menjadi target dukungan utama; dukungan USB OTG atau Wi-Fi hanya ditambahkan setelah kompatibilitas perangkat/printer ditentukan.
+10. Pengaturan printer harus memungkinkan pemilihan perangkat dan uji cetak.
+11. Kegagalan cetak harus menampilkan alasan dan opsi mencoba lagi; jangan membuat transaksi atau pembayaran baru hanya karena cetak ulang.
+12. Nota pembayaran berikutnya dapat diterbitkan sebagai bukti pembayaran tambahan tanpa mengubah nota transaksi awal.
 
 ## 7. Keamanan dan privasi
 1. Terapkan autentikasi lokal dan hak akses.
