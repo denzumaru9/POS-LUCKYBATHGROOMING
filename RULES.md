@@ -174,3 +174,13 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 5. Saldo modal berjalan dihitung dari modal awal ditambah penambahan modal dikurangi penarikan modal yang tercatat. Setoran modal bukan pendapatan usaha; penarikan modal bukan beban operasional.
 6. Setiap pengajuan pengeluaran oleh Kasir wajib menyertakan bukti pendukung berupa lampiran foto/dokumen atau bukti digital yang dapat disimpan lokal. Sistem tidak boleh mengirim pengajuan ke antrean pemeriksaan jika bukti belum dilampirkan. Admin dapat menolak bukti yang tidak sah/tidak terbaca dengan alasan.
 7. Bukti pengeluaran disimpan secara lokal dan dihubungkan ke catatan pengeluaran; backup/restore harus mencakup lampiran agar riwayat tetap dapat diverifikasi.
+
+## Alokasi dana dan batas penggunaan oleh Kasir
+- Setiap penerimaan uang langsung dicatat sebagai entri penerimaan tersendiri pada tanggal/waktu uang benar-benar diterima.
+- Admin adalah satu-satunya pihak yang menetapkan alokasi dana: tujuan/kategori, nominal/batas, sumber dana, periode berlaku, dan Kasir/petugas yang diberi kewenangan.
+- Kasir hanya boleh menggunakan dana yang sudah dialokasikan dan disetujui Admin. Dana yang belum dialokasikan/disetujui tidak boleh digunakan Kasir.
+- Penggunaan tidak boleh melebihi sisa alokasi yang tersedia. Sistem harus mengurangi sisa alokasi berdasarkan penggunaan yang tercatat dan mencegah pemakaian ganda/melebihi batas.
+- Setiap penggunaan dana tetap wajib dicatat oleh Kasir dengan tujuan, nominal, tanggal/waktu, metode pembayaran, dan bukti pendukung. Bukti wajib dilampirkan sebelum pengajuan pengeluaran dikirim.
+- Persetujuan alokasi dana bukan pengesahan bukti pengeluaran. Admin tetap memeriksa keabsahan setiap realisasi pengeluaran dan menyetujui/menolak dengan alasan; hanya realisasi yang disetujui masuk laporan pengeluaran final.
+- Perubahan, penambahan, pembatalan, atau penarikan alokasi hanya dapat dilakukan Admin dan harus menyimpan riwayat audit. Sisa alokasi dan realisasi harus dapat ditelusuri.
+- Hak akses dan batas alokasi wajib ditegakkan pada lapisan domain/use case/database, bukan hanya dengan menyembunyikan menu.
