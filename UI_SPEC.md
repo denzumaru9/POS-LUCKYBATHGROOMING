@@ -67,3 +67,10 @@ Workflow GitHub Actions untuk assemble debug telah ditambahkan. Belum ada workfl
 - Layar Transaksi menampilkan hingga 10 transaksi terbaru dari Flow Room, termasuk kode transaksi, snapshot nama customer, waktu, total, dan status pembayaran.
 - Layar detail transaksi, rincian pembayaran, pencatatan pembayaran lanjutan dari UI, refund, dan pembatalan belum tersedia.
 - Pemilihan kucing pada form saat ini masih satu kucing aktif untuk seluruh item layanan terkait; pemilihan beberapa kucing per bill masih perlu diselesaikan.
+
+
+### Detail transaksi dan pembayaran lanjutan — UI awal
+- Setiap baris riwayat transaksi memiliki akses ke detail bill.
+- Detail menampilkan snapshot customer, item, kategori, kuantitas, harga, jumlah, snapshot kucing, riwayat penerimaan pembayaran, total diterima, dan sisa tagihan.
+- Pembayaran lanjutan dapat dicatat dari detail transaksi dengan metode Tunai/Transfer/QRIS. Repository memvalidasi nominal terhadap sisa tagihan dan menyimpan pembayaran sebagai catatan terpisah.
+- Refund, pembatalan, approval Admin, bukti transfer, referensi pembayaran wajib, dan identitas kasir masih belum diimplementasikan.
