@@ -40,6 +40,8 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Kasir: transaksi, pembayaran, customer/kucing, nota, pengajuan pengeluaran dengan bukti. Tidak boleh menyetujui pengeluaran atau melihat laporan keuangan Admin.
 
 ## Status
-- Project Gradle Android dan Activity Compose mulai dibuat.
+- Project Gradle Android dan Activity Compose tersedia.
+- Dashboard dan layar draft transaksi gabungan telah dibuat dengan state sementara di memori; validasi awal mencakup customer, item, kuantitas, harga, subtotal, pembayaran, sisa dan kelebihan bayar.
+- Layar draft tidak menyimpan transaksi nyata dan belum terhubung ke database.
 - Database Room, autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
 - Build Android dan uji perangkat masih wajib dilakukan.
