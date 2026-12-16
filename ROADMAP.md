@@ -13,7 +13,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Validasi aturan hitung hari inap, tarif VIP/Normal, layanan tambahan, pembayaran parsial, dan dasar HPP.
 - Konfirmasi apakah HPP 30% berlaku pada jasa saja atau termasuk treatment tambahan.
 - Konfirmasi tarif pekerja per ekor dan kebutuhan multi-kucing per transaksi.
-- Tentukan format isi nota/bill dan identitas usaha yang akan ditampilkan.
+- Tetapkan `nota vanilla.pdf` sebagai referensi format faktur standar: identitas/logo usaha, alamat, telepon, email, customer, nama kucing (bisa lebih dari satu), judul faktur, tabel No/Kode/Nama/Satuan/Qty/Harga/Jumlah, subtotal, biaya tambahan seperti ongkos kirim, dan total.
+- Rincian pembayaran, metode, sisa, serta status pembayaran ditampilkan bila relevan.
 - Hasil: spesifikasi bisnis tervalidasi dan kamus data.
 
 ## Tahap 2 — Fondasi Android
@@ -51,7 +52,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Hitung subtotal, total, HPP 30%, dan income 70% sesuai aturan terkonfirmasi.
 - Riwayat pembayaran dan nota.
 - Sediakan pratinjau nota, cetak ulang, serta ekspor/simpan nota PDF.
-- Nota memuat nomor/tanggal, customer, rincian kucing dan layanan, kuantitas/harga, subtotal, diskon bila ada, total, pembayaran, metode, sisa, dan status lunas/belum lunas.
+- Gunakan format faktur standar dari `nota vanilla.pdf`: header logo/nama usaha dan kontak; customer; nama satu atau lebih kucing; judul faktur; tabel No, Kode, Nama, Satuan, Qty, Harga, Jumlah; subtotal; biaya tambahan (misalnya ongkos kirim) bila ada; dan total.
+- Nomor/tanggal transaksi, diskon bila ada, rincian pembayaran, metode, sisa, dan status pembayaran ikut ditampilkan bila tersedia/relevan.
 - Hasil: transaksi grooming end-to-end dan uji hitung/cetak.
 
 ## Tahap 6 — Modul item penitipan
@@ -114,7 +116,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tidak ada transaksi hilang atau tercatat ganda.
 - Rumus keuangan teruji dan dapat ditelusuri.
 - Kalender mencerminkan okupansi sebenarnya.
-- Satu nota/bill gabungan dapat memuat item grooming, penitipan, dan lainnya; dapat dipratinjau, dicetak, dicetak ulang, dan disimpan sebagai PDF.
+- Faktur standar mengikuti `nota vanilla.pdf` dan satu nota/bill gabungan dapat memuat item grooming, penitipan, dan lainnya; dapat dipratinjau, dicetak, dicetak ulang, dan disimpan sebagai PDF.
 - Gangguan printer tidak menggagalkan transaksi.
 - Backup dan restore berhasil diuji.
 - APK release berhasil dibangun dan diuji pada perangkat target.
