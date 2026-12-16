@@ -19,8 +19,8 @@
 1. Aplikasi memiliki minimal dua peran: Admin dan Kasir.
 2. Admin memiliki hak akses penuh untuk mengatur seluruh aplikasi, termasuk master data, layanan/harga, akun pengguna, laporan, keuangan, pengaturan, printer, serta backup/restore.
 3. Setiap kasir menggunakan akun bernama masing-masing; akun kasir tidak boleh dipakai bersama jika aktivitas perlu ditelusuri per orang.
-4. Kasir hanya dapat mengakses fungsi operasional transaksi: membuat/mengelola transaksi sesuai alur kasir, menerima/mencatat pembayaran, serta melihat dan mencetak nota transaksi.
-5. Kasir tidak boleh mengakses atau mengubah pengaturan admin, master data sistem, manajemen pengguna, konfigurasi aplikasi, laporan/keuangan administratif, atau backup/restore.
+4. Kasir dapat membuat/menjalankan transaksi, memilih item aktif, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing.
+5. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau mengelola akun/hak akses pengguna lain.
 6. Setiap transaksi dan pembayaran harus menyimpan identitas akun kasir yang menjalankannya.
 7. Admin mengelola pembuatan, perubahan akses, penonaktifan, dan pemulihan akses akun kasir.
 8. Hak akses diperiksa pada lapisan aplikasi/domain, bukan hanya dengan menyembunyikan tombol di UI.
