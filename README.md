@@ -286,3 +286,8 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Detail memperlihatkan item bill dan histori pembayaran yang tersimpan.
 - Pembayaran lanjutan bisa dicatat melalui layar detail; nominal lebih dari sisa tagihan ditolak. Setiap penerimaan disimpan sebagai baris pembayaran baru dan status transaksi diperbarui.
 - Alur ini masih fondasi: autentikasi/role enforcement, identitas pencatat, referensi wajib, verifikasi QRIS/transfer, refund dan pembatalan dengan persetujuan Admin belum tersedia.
+
+
+### Multi-kucing dalam satu bill
+- Pilihan kucing sekarang melekat pada setiap baris item Grooming/Penitipan. Satu bill dapat mencakup beberapa kucing dari customer yang sama.
+- Ketika customer diganti, draft item dikosongkan untuk mencegah relasi silang; repository tetap memeriksa kepemilikan kucing sebelum penyimpanan.
