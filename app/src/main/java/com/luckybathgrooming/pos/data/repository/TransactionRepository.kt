@@ -1,0 +1,90 @@
+package com.luckybathgrooming.pos.data.repository
+
+import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.PosTransactionEntity
+import com.luckybathgrooming.pos.data.local.TransactionDao
+import com.luckybathgrooming.pos.data.local.TransactionLineEntity
+import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+data class NewTransactionLine(
+    val category: String,
+    val itemName: String,
+    val quantity: Int,
+    val unitPrice: Long,
+    val catId: Long? = null
+) {
+    val lineTotal: Long get() = quantity.toLong() * unitPrice
+}
+
+class TransactionRepository(
+    private val transactionDao: TransactionDao,
+    private val customerCatDao: CustomerCatDao
+) {
+    fun observeTransactions(): Flow<List<PosTransactionEntity>> =
+        transactionDao.observeTransactions()
+
+    suspend fun createBill(
+        customerId: Long,
+        lines: List<NewTransactionLine>,
+        paymentAmount: Long,
+        paymentMethod: String,
+        nowEpochMillis: Long
+    ): Long {
+        require(customerCatDao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
+        require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        lines.forEach { line ->
+            require(line.itemName.isNotBlank()) { "Nama item wajib diisi." }
+            require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
+            require(line.unitPrice >= 0L) { "Harga item tidak valid." }
+            if (line.category == "Grooming" || line.category == "Penitipan") {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            if (line.catId != null) {
+                val cat = customerCatDao.getCat(line.catId)
+                require(cat != null && cat.customerId == customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
+        }
+        val subtotal = lines.sumOf { it.lineTotal }
+        require(paymentAmount in 0L..subtotal) {
+            "Pembayaran awal tidak boleh melebihi total bill."
+        }
+        val status = when {
+            paymentAmount == 0L -> "UNPAID"
+            paymentAmount == subtotal -> "PAID"
+            else -> "PARTIAL"
+        }
+        val code = "POS-" + UUID.randomUUID().toString().uppercase()
+        val header = PosTransactionEntity(
+            transactionCode = code,
+            customerId = customerId,
+            createdAtEpochMillis = nowEpochMillis,
+            subtotal = subtotal,
+            totalAmount = subtotal,
+            status = status
+        )
+        val lineEntities = lines.map { line ->
+            TransactionLineEntity(
+                transactionId = 0L,
+                category = line.category,
+                itemNameSnapshot = line.itemName.trim(),
+                quantity = line.quantity,
+                unitPriceSnapshot = line.unitPrice,
+                lineTotalSnapshot = line.lineTotal,
+                catId = line.catId
+            )
+        }
+        val payment = if (paymentAmount > 0L) {
+            TransactionPaymentEntity(
+                transactionId = 0L,
+                amount = paymentAmount,
+                method = paymentMethod,
+                receivedAtEpochMillis = nowEpochMillis
+            )
+        } else null
+        return transactionDao.insertCompleteBill(header, lineEntities, payment)
+    }
+}
