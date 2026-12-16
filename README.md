@@ -61,7 +61,7 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Transaksi menyimpan snapshot item, kode, satuan, kuantitas, harga satuan, HPP yang berlaku, diskon/biaya, dan jumlah saat transaksi dibuat. Perubahan master tidak boleh mengubah transaksi atau nota historis.
 
 ### Kalender penitipan, pembayaran, dan penyesuaian
-- Durasi penitipan dimulai dari tanggal/waktu check-in yang dicatat; satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi di luar kelipatan 24 jam masih perlu dikonfirmasi.
+- Durasi penitipan dimulai dari timestamp check-in yang dicatat. Setiap 24 jam penuh dihitung satu hari tagihan; sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari.
 - Jumlah kamar dan kapasitas per tipe kamar dapat dikonfigurasi Admin.
 - Admin mengatur metode pembayaran yang tersedia: cash, transfer bank, dan QRIS, termasuk detail tujuan transfer dan konfigurasi QRIS yang diperlukan.
 - Satu transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan kombinasi beberapa metode pembayaran. Sistem menghitung total dibayar, sisa, dan status secara otomatis.
