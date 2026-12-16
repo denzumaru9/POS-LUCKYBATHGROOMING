@@ -299,3 +299,6 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Riwayat transaksi, layar detail item dan histori pembayaran, serta input pembayaran lanjutan sudah dibuat.
 - Workflow Android Build sudah diperbaiki untuk instalasi SDK platform 36 dan build-tools 36.0.0. Hasil build terbaru masih menunggu; belum ada klaim build sukses.
 - Login, otorisasi Admin/Kasir, tarif/HPP, inventory, kalender penitipan, upah, pengeluaran, laporan, printer, PDF, dan backup/restore masih dalam backlog implementasi.
+
+
+- Setiap entri pembayaran dapat menyimpan referensi transaksi opsional (misalnya nomor referensi transfer) dan detail tersebut ditampilkan dalam riwayat pembayaran. Verifikasi QRIS/transfer dan identitas kasir menunggu modul autentikasi dan proses operasional.
