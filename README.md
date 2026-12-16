@@ -279,3 +279,10 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Daftar menampilkan kode, snapshot nama customer, waktu, total, dan status LUNAS/DP-SEBAGIAN/BELUM BAYAR.
 - Detail transaksi dan layar pembayaran lanjutan belum tersedia. Repository sudah menyiapkan fungsi pembayaran lanjutan, tetapi UI untuk menggunakannya belum dibuat.
 - Form saat ini baru memilih satu kucing aktif untuk item Grooming/Penitipan; dukungan beberapa kucing dalam satu bill masih menjadi pekerjaan lanjutan.
+
+
+### Detail transaksi dan pembayaran lanjutan — UI awal
+- Riwayat transaksi menyediakan tombol detail per transaksi.
+- Detail memperlihatkan item bill dan histori pembayaran yang tersimpan.
+- Pembayaran lanjutan bisa dicatat melalui layar detail; nominal lebih dari sisa tagihan ditolak. Setiap penerimaan disimpan sebagai baris pembayaran baru dan status transaksi diperbarui.
+- Alur ini masih fondasi: autentikasi/role enforcement, identitas pencatat, referensi wajib, verifikasi QRIS/transfer, refund dan pembatalan dengan persetujuan Admin belum tersedia.
