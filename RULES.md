@@ -99,3 +99,40 @@ Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilapor
 
 ## 11. Kebijakan offline
 Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan backup cloud; backup pada perangkat yang sama tetap berisiko jika perangkat hilang/rusak.
+
+
+## 12. Ketentuan rinci customer, kucing, harga, dan pembayaran
+### 12.1 Relasi customer-kucing
+1. Relasi data adalah one-to-many: satu customer dapat memiliki banyak kucing.
+2. Setiap kucing harus memiliki customer_id yang valid; satu cat record hanya terhubung ke satu customer aktif.
+3. Kasir boleh menambahkan customer dan kucing. Saat customer dipilih, tampilkan daftar kucing terkait.
+4. Satu transaksi dapat melibatkan satu atau beberapa kucing dari customer tersebut. Item umum yang tidak terkait kucing boleh memiliki cat_id null.
+5. Riwayat grooming dan penitipan harus dapat ditelusuri berdasarkan customer dan kucing.
+
+### 12.2 Peran dan batas kasir
+1. Setiap kasir menggunakan akun individual dengan username sendiri.
+2. Kasir boleh membuat/menjalankan transaksi gabungan, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing.
+3. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau mengelola akun/hak akses pengguna lain.
+4. Identitas kasir dicatat pada transaksi dan setiap pembayaran.
+5. Batasan akses harus ditegakkan pada domain/use case dan repository/data layer yang relevan, bukan hanya melalui penyembunyian menu UI.
+
+### 12.3 Kepemilikan harga dan master item
+1. Admin adalah satu-satunya peran yang mengelola harga master.
+2. Admin mengatur tarif grooming, nilai/persentase HPP grooming, tarif penitipan VIP dan Normal, ongkos kirim/biaya tambahan, harga produk lainnya, serta harga layanan lainnya.
+3. Admin mengelola kode item, nama/deskripsi, satuan, harga, dan status aktif/nonaktif.
+4. Kasir hanya memilih item aktif dan memasukkan kuantitas; kasir tidak boleh menetapkan atau mengubah harga master.
+5. Setiap transaksi menyimpan snapshot kode/nama item, satuan, kuantitas, harga satuan, HPP relevan, diskon/biaya, dan jumlah pada saat transaksi dibuat.
+6. Perubahan harga/master tidak boleh mengubah transaksi, pembayaran, laporan historis, atau nota lama.
+
+### 12.4 Kalender penitipan
+1. Perhitungan durasi menggunakan tanggal kalender, bukan otomatis jumlah malam.
+2. Aturan apakah tanggal check-in dan check-out dihitung keduanya harus menjadi konfigurasi/keputusan eksplisit sebelum rumus produksi diterapkan. Jangan mengasumsikan inklusif atau eksklusif.
+
+### 12.5 Pembayaran, DP, pembatalan, dan refund
+1. Admin mengatur metode pembayaran aktif: cash, transfer bank, dan QRIS, beserta detail transfer dan konfigurasi QRIS yang dibutuhkan.
+2. Transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan beberapa metode pembayaran dalam satu transaksi.
+3. Setiap pembayaran disimpan sebagai entri terpisah dengan nominal, metode, waktu, referensi bila ada, dan pengguna yang mencatat.
+4. Sistem menghitung total dibayar, sisa tagihan, dan status pembayaran dari entri pembayaran yang tersimpan.
+5. DP, pelunasan, pembatalan, dan refund dicatat sesuai kondisi transaksi. Pembatalan/refund wajib memiliki alasan dan jejak nominal, waktu, metode/referensi, serta pengguna pelaksana.
+6. Refund dicatat sebagai arus pengembalian tersendiri; jangan menghapus pembayaran awal atau mengubah histori secara diam-diam.
+7. Hak kasir untuk menyetujui atau memproses pembatalan/refund masih memerlukan keputusan pemilik; sampai diputuskan, implementasi harus menerapkan otorisasi konservatif dan tidak memberi hak otomatis pada kasir.
