@@ -8,7 +8,7 @@
 5. Jika formula/angka bertentangan, catat konflik dan minta keputusan.
 
 ## 2. Ketentuan bisnis yang diputuskan
-- Grooming: HPP awal 30% dan income 70% merupakan nilai acuan awal; persentase/nilai HPP dapat diatur Admin dan hanya berlaku untuk jasa grooming, bukan add-on.
+- Grooming: Admin memasukkan persentase HPP satu kali melalui menu Pengaturan HPP. Sistem otomatis menerapkan persentase aktif pada setiap transaksi grooming baru, hanya terhadap jasa grooming (bukan add-on). Admin boleh mengubah persentase kapan saja; perubahan hanya berlaku untuk transaksi setelah perubahan. Transaksi lama mempertahankan snapshot persentase dan nominal HPP saat transaksi dibuat. Angka 30% HPP/70% income dari workbook hanya referensi historis, bukan nilai aktif otomatis.
 - Penitipan: tarif berbeda menurut tipe kamar VIP/Normal.
 - Satu transaksi dapat memuat gabungan item grooming, penitipan, dan transaksi lainnya.
 - Operasional aplikasi: offline-only.
@@ -118,10 +118,10 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 
 ### 12.3 Kepemilikan harga dan master item
 1. Admin adalah satu-satunya peran yang mengelola harga master.
-2. Admin mengatur tarif grooming, nilai/persentase HPP grooming, tarif penitipan VIP dan Normal, ongkos kirim/biaya tambahan, harga produk lainnya, serta harga layanan lainnya.
+2. Admin mengatur tarif grooming, persentase HPP grooming melalui menu Pengaturan HPP, tarif penitipan VIP dan Normal, ongkos kirim/biaya tambahan, harga produk lainnya, serta harga layanan lainnya. Persentase HPP aktif digunakan otomatis untuk transaksi grooming baru.
 3. Admin mengelola kode item, nama/deskripsi, satuan, harga, dan status aktif/nonaktif.
 4. Kasir hanya memilih item aktif dan memasukkan kuantitas; kasir tidak boleh menetapkan atau mengubah harga master.
-5. Setiap transaksi menyimpan snapshot kode/nama item, satuan, kuantitas, harga satuan, HPP relevan, diskon/biaya, dan jumlah pada saat transaksi dibuat.
+5. Setiap transaksi menyimpan snapshot kode/nama item, satuan, kuantitas, harga satuan, persentase dan nominal HPP relevan, diskon/biaya, dan jumlah pada saat transaksi dibuat. Perubahan Pengaturan HPP hanya berlaku untuk transaksi setelah perubahan.
 6. Perubahan harga/master tidak boleh mengubah transaksi, pembayaran, laporan historis, atau nota lama.
 
 ### 12.4 Durasi dan kapasitas penitipan
