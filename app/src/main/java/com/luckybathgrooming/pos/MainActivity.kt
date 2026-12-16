@@ -1,6 +1,8 @@
 package com.luckybathgrooming.pos
 
 import android.os.Bundle
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
