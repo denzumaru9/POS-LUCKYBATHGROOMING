@@ -40,3 +40,29 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 ## Status
 Tahap: 0 — Inisialisasi dan spesifikasi
 Status: dokumentasi dasar disusun; implementasi belum dimulai.
+
+
+## Pedoman operasional dan aturan harga (keputusan pemilik)
+### Customer dan kucing
+- Data customer dan kucing saling terhubung dengan relasi satu-ke-banyak: satu customer dapat memiliki beberapa kucing; setiap cat record terhubung ke satu customer.
+- Kasir boleh menambahkan data customer dan kucing. Saat customer dipilih, aplikasi menampilkan kucing-kucing milik customer tersebut; transaksi dapat memilih satu atau beberapa kucing.
+- Riwayat grooming dan penitipan ditautkan ke customer serta kucing yang relevan. Item umum/produk boleh tidak memiliki cat_id.
+
+### Hak akses kasir
+- Kasir memakai akun individual dengan username masing-masing.
+- Kasir boleh membuat/menjalankan transaksi gabungan, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing.
+- Kasir tidak boleh mengubah pengaturan admin, master data atau harga, laporan administratif, backup/restore, maupun akun/hak akses pengguna lain.
+- Identitas kasir dicatat pada transaksi dan setiap catatan pembayaran. Hak akses wajib diperiksa pada lapisan domain, bukan hanya menyembunyikan menu.
+
+### Harga dan konfigurasi Admin
+- Admin menetapkan dan mengelola seluruh tarif/harga: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk lainnya, serta layanan lainnya.
+- Admin menentukan kode item, nama/deskripsi, satuan, harga, dan status aktif/nonaktif.
+- Kasir hanya memilih item aktif dari daftar; kasir tidak menentukan atau mengubah harga master.
+- Transaksi menyimpan snapshot item, kode, satuan, kuantitas, harga satuan, HPP yang berlaku, diskon/biaya, dan jumlah saat transaksi dibuat. Perubahan master tidak boleh mengubah transaksi atau nota historis.
+
+### Kalender penitipan, pembayaran, dan penyesuaian
+- Durasi penitipan dihitung berdasarkan tanggal kalender, bukan otomatis berdasarkan jumlah malam. Aturan apakah tanggal check-in dan check-out keduanya dihitung masih harus ditetapkan secara eksplisit sebelum implementasi rumus.
+- Admin mengatur metode pembayaran yang tersedia: cash, transfer bank, dan QRIS, termasuk detail tujuan transfer dan konfigurasi QRIS yang diperlukan.
+- Satu transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan kombinasi beberapa metode pembayaran. Sistem menghitung total dibayar, sisa, dan status secara otomatis.
+- DP, pelunasan, pembatalan, dan refund dicatat sesuai kondisi transaksi. Simpan nominal, metode, waktu, alasan/referensi, dan pengguna yang melakukan tindakan; jangan menghapus jejak pembayaran.
+- Kewenangan kasir untuk menyetujui/menjalankan pembatalan atau refund masih menunggu keputusan pemilik.
