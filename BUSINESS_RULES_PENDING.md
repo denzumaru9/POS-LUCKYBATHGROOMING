@@ -86,3 +86,16 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Setiap realisasi tetap harus dicatat dan disertai bukti sebelum diajukan. Persetujuan alokasi tidak menggantikan pemeriksaan keabsahan bukti oleh Admin.
 - Admin menyetujui/menolak realisasi pengeluaran dengan alasan. Perubahan alokasi dan keputusan pemeriksaan memiliki audit trail.
 - Dana yang belum dialokasikan atau belum disetujui tidak boleh digunakan Kasir.
+
+
+## Keputusan final tambahan: pengaturan dinamis Admin
+- Admin dapat memasukkan dan mengubah tarif grooming serta tarif penitipan VIP/Normal kapan saja. Perubahan hanya berlaku untuk transaksi/reservasi baru setelah disimpan; data historis mempertahankan snapshot tarif.
+- Admin dapat mengatur sumber dana yang boleh dialokasikan kepada Kasir kapan saja. Perubahan sumber/alokasi dicatat dengan identitas Admin, waktu, dan audit trail. Batas bahwa Kasir hanya menggunakan dana yang sudah dialokasikan dan disetujui tetap berlaku.
+- Admin dapat mengatur kebijakan DP hangus, pembatalan, dan penalti kapan saja. Kebijakan yang berlaku saat transaksi/reservasi dibuat disimpan sebagai snapshot dan tidak diterapkan surut. Kasus khusus tetap dapat diputuskan Admin dengan alasan dan jejak audit.
+- Admin mengunggah/mengganti gambar QRIS yang disimpan secara lokal. Kasir dapat menampilkan gambar tersebut tanpa internet. Aplikasi mencatat pembayaran setelah konfirmasi pembayaran diterima; menampilkan QRIS bukan bukti pembayaran berhasil.
+
+## Keputusan final tambahan: akses, laporan, dan penundaan pengujian
+- Login lokal menggunakan ID pengguna dan password. Password harus disimpan menggunakan hash yang aman, bukan teks biasa. Penguncian akun dan pemulihan akses Admin harus dirancang sebelum implementasi autentikasi.
+- Laporan harian, bulanan, dan tahunan dapat dibuat secara offline dan diekspor ke PDF. Laporan keuangan lengkap tetap khusus Admin.
+- Pengujian kompatibilitas printer Bluetooth 58/80 mm ditunda ke tahap pengujian perangkat.
+- Acceptance testing lengkap transaksi gabungan, pembayaran parsial, refund, dan pemulihan data ditunda ke tahap pengujian akhir dan tetap wajib sebelum rilis.
