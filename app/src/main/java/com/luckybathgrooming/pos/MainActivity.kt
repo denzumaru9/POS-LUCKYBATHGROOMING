@@ -133,7 +133,7 @@ private fun DashboardScreen(modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Selamat datang", color = Muted, fontSize = 14.sp)
             Text("Ringkasan operasional", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text("Tampilan awal — database belum dihubungkan.", color = Muted, fontSize = 12.sp)
+            Text("Fondasi lokal aktif — customer, kucing, dan transaksi.", color = Muted, fontSize = 12.sp)
         }
         Card(colors = CardDefaults.cardColors(containerColor = Green), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
