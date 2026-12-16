@@ -210,6 +210,7 @@ private fun TransactionScreen(
     var detailLines by remember { mutableStateOf<List<TransactionLineEntity>>(emptyList()) }
     var detailPayments by remember { mutableStateOf<List<TransactionPaymentEntity>>(emptyList()) }
     var detailPaymentAmount by remember { mutableStateOf("") }
+    var detailPaymentReference by remember { mutableStateOf("") }
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
     var detailMessage by remember { mutableStateOf("") }
     var detailLoading by remember { mutableStateOf(false) }
@@ -219,6 +220,7 @@ private fun TransactionScreen(
     var unitPrice by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Tunai") }
     var paymentAmount by remember { mutableStateOf("") }
+    var paymentReference by remember { mutableStateOf("") }
     var validationMessage by remember { mutableStateOf("") }
     val subtotal = lines.sumOf { it.total }
     val paid = paymentAmount.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -392,6 +394,7 @@ private fun TransactionScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            if (paid > 0L) OutlinedTextField(value = paymentReference, onValueChange = { paymentReference = it }, label = { Text("Referensi pembayaran (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             SummaryRow("Sudah dibayar", Rupiah.format(paid), false)
             SummaryRow("Sisa tagihan", Rupiah.format(remaining), true)
             if (excess > 0L) Text("Kelebihan pembayaran: ${Rupiah.format(excess)} — perlu keputusan Admin, tidak otomatis menjadi saldo customer.", color = Color(0xFF9A6426), fontSize = 12.sp)
@@ -429,10 +432,12 @@ private fun TransactionScreen(
                                 },
                                 paymentAmount = paid,
                                 paymentMethod = paymentMethod,
-                                nowEpochMillis = System.currentTimeMillis()
+                                nowEpochMillis = System.currentTimeMillis(),
+                                paymentReference = paymentReference
                             )
                             lines.clear()
                             paymentAmount = ""
+                            paymentReference = ""
                             itemName = ""
                             quantity = "1"
                             unitPrice = ""
@@ -489,6 +494,7 @@ private fun TransactionScreen(
                             onClick = {
                                 selectedTransactionId = if (selectedTransactionId == transaction.transactionId) null else transaction.transactionId
                                 detailPaymentAmount = ""
+                                detailPaymentReference = ""
                                 detailMessage = ""
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -532,6 +538,7 @@ private fun TransactionScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(Modifier.weight(1f)) {
                                     Text(payment.method, color = Ink, fontSize = 12.sp)
+                                    if (payment.reference.isNotBlank()) Text("Ref: ${payment.reference}", color = Muted, fontSize = 10.sp)
                                     Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(payment.receivedAtEpochMillis)), color = Muted, fontSize = 10.sp)
                                 }
                                 Text(Rupiah.format(payment.amount), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
@@ -560,6 +567,13 @@ private fun TransactionScreen(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+                        OutlinedTextField(
+                            value = detailPaymentReference,
+                            onValueChange = { detailPaymentReference = it },
+                            label = { Text("Referensi pembayaran (opsional)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
                         Button(
                             onClick = {
                                 val amount = detailPaymentAmount.toLongOrNull()
@@ -575,9 +589,11 @@ private fun TransactionScreen(
                                                 transactionId = selectedTransaction.transactionId,
                                                 amount = amount,
                                                 method = detailPaymentMethod,
-                                                receivedAtEpochMillis = System.currentTimeMillis()
+                                                receivedAtEpochMillis = System.currentTimeMillis(),
+                                                reference = detailPaymentReference
                                             )
                                             detailPaymentAmount = ""
+                                            detailPaymentReference = ""
                                             detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
                                             detailMessage = "Pembayaran berhasil dicatat."
                                         } catch (error: Exception) {
