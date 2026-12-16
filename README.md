@@ -243,3 +243,11 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - `PosDatabase` menyediakan database lokal bernama `pos_luckybathgrooming.db`.
 - `CustomerCatRepository` menangani validasi nama dan memastikan customer ada sebelum kucing ditambahkan.
 - Catatan penting: layar Compose saat ini masih memakai state sementara. Repository Room belum dihubungkan ke layar. Build Gradle, KSP generation, migrasi, dan uji perangkat belum dijalankan.
+
+
+### Integrasi Room ke layar Customer & Kucing
+- Compose UI kini membuat/menggunakan `PosDatabase` lokal dan `CustomerCatRepository`.
+- Daftar customer dan kucing dibaca melalui Flow Room; penambahan customer/kucing dijalankan secara asynchronous dengan coroutine.
+- Pilihan customer aktif dibagikan antara tab Data dan Transaksi. Transaksi membaca customer dan kucing dari database lokal, bukan lagi state daftar sementara.
+- Draft transaksi dan pembayaran masih bersifat sementara dan belum disimpan ke database.
+- Belum ada build/sync Android, pemeriksaan KSP, migrasi database, atau pengujian perangkat. Integrasi ini harus dianggap implementasi awal sampai build diverifikasi.
