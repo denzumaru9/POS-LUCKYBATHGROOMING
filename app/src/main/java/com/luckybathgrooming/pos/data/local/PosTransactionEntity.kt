@@ -21,6 +21,8 @@ data class PosTransactionEntity(
     @PrimaryKey(autoGenerate = true) val transactionId: Long = 0,
     val transactionCode: String,
     val customerId: Long,
+    val customerNameSnapshot: String,
+    val customerPhoneSnapshot: String,
     val createdAtEpochMillis: Long,
     val subtotal: Long,
     val totalAmount: Long,
