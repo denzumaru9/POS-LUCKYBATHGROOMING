@@ -15,7 +15,7 @@ data class NewTransactionLine(
     val unitPrice: Long,
     val catId: Long? = null
 ) {
-    val lineTotal: Long get() = quantity.toLong() * unitPrice
+    val lineTotal: Long get() = Math.multiplyExact(quantity.toLong(), unitPrice)
 }
 
 class TransactionRepository(
@@ -32,7 +32,8 @@ class TransactionRepository(
         paymentMethod: String,
         nowEpochMillis: Long
     ): Long {
-        require(customerCatDao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
+        val customer = customerCatDao.getCustomer(customerId)
+            ?: throw IllegalArgumentException("Customer tidak ditemukan.")
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         lines.forEach { line ->
             require(line.itemName.isNotBlank()) { "Nama item wajib diisi." }
@@ -48,7 +49,7 @@ class TransactionRepository(
                 }
             }
         }
-        val subtotal = lines.sumOf { it.lineTotal }
+        val subtotal = lines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
         require(paymentAmount in 0L..subtotal) {
             "Pembayaran awal tidak boleh melebihi total bill."
         }
@@ -61,6 +62,8 @@ class TransactionRepository(
         val header = PosTransactionEntity(
             transactionCode = code,
             customerId = customerId,
+            customerNameSnapshot = customer.name,
+            customerPhoneSnapshot = customer.phone,
             createdAtEpochMillis = nowEpochMillis,
             subtotal = subtotal,
             totalAmount = subtotal,
@@ -74,7 +77,8 @@ class TransactionRepository(
                 quantity = line.quantity,
                 unitPriceSnapshot = line.unitPrice,
                 lineTotalSnapshot = line.lineTotal,
-                catId = line.catId
+                catId = line.catId,
+                catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name }
             )
         }
         val payment = if (paymentAmount > 0L) {
