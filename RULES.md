@@ -8,12 +8,12 @@
 5. Jika formula/angka bertentangan, catat konflik dan minta keputusan.
 
 ## 2. Ketentuan bisnis yang diputuskan
-- Grooming: HPP 30%, income 70%.
+- Grooming: HPP awal 30% dan income 70% merupakan nilai acuan awal; persentase/nilai HPP dapat diatur Admin dan hanya berlaku untuk jasa grooming, bukan add-on.
 - Penitipan: tarif berbeda menurut tipe kamar VIP/Normal.
 - Satu transaksi dapat memuat gabungan item grooming, penitipan, dan transaksi lainnya.
 - Operasional aplikasi: offline-only.
 - Harga layanan workbook hanya referensi historis dan harus dapat dikonfigurasi.
-- Tarif pekerja Rp5.000/ekor adalah referensi workbook, belum dianggap tarif aktif.
+- Tarif upah dan aturan alokasi/pembagian pekerja dapat diatur Admin; Rp5.000/ekor dari workbook hanya referensi historis.
 
 ## 3. Pengguna dan hak akses
 1. Aplikasi memiliki minimal dua peran: Admin dan Kasir.
@@ -94,6 +94,17 @@
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
+## 13. Perubahan tanggal penitipan setelah pembayaran
+1. Jika customer mengubah tanggal penitipan setelah membayar DP atau pembayaran lain, sistem menghitung ulang biaya berdasarkan jadwal baru dan menampilkan selisih/kelebihan atau kekurangan pembayaran.
+2. Perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi. Sistem tidak otomatis mengubahnya menjadi kredit, saldo pelanggan, atau refund.
+3. Admin dapat menentukan tindakan sesuai kondisi kasus; keputusan dan alasannya wajib dicatat bersama nominal, waktu, identitas Admin, serta referensi transaksi.
+4. Jika tindakan berupa refund, tetap terapkan approval dan pencatatan refund terpisah; histori pembayaran awal tidak boleh dihapus.
+
+## 14. Profil usaha dan konfigurasi upah
+1. Admin dapat mengatur nama usaha, alamat, nomor telepon, email, dan nomor rekening bank untuk ditampilkan pada nota/laporan yang relevan.
+2. Simpan nilai konfigurasi usaha secara lokal. Jangan memasukkan nilai aktual, nomor rekening, atau data privat ke repository.
+3. Admin dapat mengatur tarif upah pekerja dan aturan distribusi/alokasinya. Rumus rinci yang belum ditentukan tidak boleh di-hardcode.
+
 ## 10. Definition of Done
 Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilaporkan, dokumentasi diperbarui, perubahan tercatat di Git, dan status verifikasi dilaporkan.
 
@@ -124,15 +135,19 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 5. Setiap transaksi menyimpan snapshot kode/nama item, satuan, kuantitas, harga satuan, HPP relevan, diskon/biaya, dan jumlah pada saat transaksi dibuat.
 6. Perubahan harga/master tidak boleh mengubah transaksi, pembayaran, laporan historis, atau nota lama.
 
-### 12.4 Kalender penitipan
-1. Perhitungan durasi menggunakan tanggal kalender, bukan otomatis jumlah malam.
-2. Aturan apakah tanggal check-in dan check-out dihitung keduanya harus menjadi konfigurasi/keputusan eksplisit sebelum rumus produksi diterapkan. Jangan mengasumsikan inklusif atau eksklusif.
+### 12.4 Durasi dan kapasitas penitipan
+1. Perhitungan durasi dimulai dari tanggal dan waktu check-in yang dimasukkan/dicatat pada sistem.
+2. Satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai sejak waktu check-in.
+3. Jangan mengganti aturan ini dengan hitungan jumlah malam atau sekadar selisih tanggal kalender.
+4. Kebijakan pembulatan untuk sisa durasi yang belum mencapai 24 jam berikutnya harus mengikuti keputusan pemilik; jangan mengarang aturan tambahan.
+5. Jumlah kamar dan kapasitas setiap tipe kamar (VIP/Normal) dapat dikonfigurasi Admin. Sistem harus memvalidasi ketersediaan dan mencegah kapasitas terlampaui. Jangan mengasumsikan inklusif atau eksklusif.
 
 ### 12.5 Pembayaran, DP, pembatalan, dan refund
 1. Admin mengatur metode pembayaran aktif: cash, transfer bank, dan QRIS, beserta detail transfer dan konfigurasi QRIS yang dibutuhkan.
 2. Transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan beberapa metode pembayaran dalam satu transaksi.
 3. Setiap pembayaran disimpan sebagai entri terpisah dengan nominal, metode, waktu, referensi bila ada, dan pengguna yang mencatat.
 4. Sistem menghitung total dibayar, sisa tagihan, dan status pembayaran dari entri pembayaran yang tersimpan.
-5. DP, pelunasan, pembatalan, dan refund dicatat sesuai kondisi transaksi. Pembatalan/refund wajib memiliki alasan dan jejak nominal, waktu, metode/referensi, serta pengguna pelaksana.
-6. Refund dicatat sebagai arus pengembalian tersendiri; jangan menghapus pembayaran awal atau mengubah histori secara diam-diam.
-7. Hak kasir untuk menyetujui atau memproses pembatalan/refund masih memerlukan keputusan pemilik; sampai diputuskan, implementasi harus menerapkan otorisasi konservatif dan tidak memberi hak otomatis pada kasir.
+5. DP, pelunasan, pembatalan, dan refund dicatat sesuai kondisi transaksi. Pembatalan/refund oleh Kasir hanya boleh diproses setelah persetujuan Admin.
+6. Catat pemohon/pelaksana, Admin pemberi persetujuan, alasan, nominal, waktu, serta metode/referensi pembayaran atau refund.
+7. Refund dicatat sebagai arus pengembalian/penyesuaian tersendiri; jangan menghapus pembayaran awal atau mengubah histori secara diam-diam.
+8. Sistem wajib menerapkan approval gate Admin pada domain/use case, bukan hanya UI.
