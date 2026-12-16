@@ -381,7 +381,7 @@ private fun CustomerScreen(
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
-        else flowOf(emptyList())
+        else flowOf(emptyList<CatEntity>())
     }
     val cats by catsFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
