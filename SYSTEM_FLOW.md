@@ -367,3 +367,12 @@ flowchart TD
 - Form pengeluaran harian Kasir mewajibkan lampiran bukti (foto/dokumen/bukti digital lokal). Tombol/kasus penggunaan kirim harus menolak pengajuan tanpa lampiran.
 - Lampiran disimpan lokal, ditautkan ke entri pengeluaran, dan disertakan dalam backup/restore. Admin dapat menyetujui atau menolak dengan alasan; bukti yang tidak terbaca/tidak sesuai tidak disahkan.
 - Laporan harus memisahkan penerimaan berbasis kas, tagihan belum dibayar, pengeluaran kas, modal, dan laba/rugi. Detail pengakuan HPP/biaya langsung serta persediaan/aset perlu ditetapkan konsisten sebelum laporan final dibangun.
+
+## 15. Alokasi dana dan penggunaan oleh Kasir
+1. Setiap uang masuk dicatat langsung sebagai penerimaan pada waktu aktual.
+2. Admin membuat alokasi dana dengan tujuan/kategori, nominal/batas, sumber dana, periode, dan Kasir yang diberi kewenangan.
+3. Kasir hanya dapat mengajukan/mencatat penggunaan terhadap alokasi aktif yang telah disetujui Admin; penggunaan tanpa alokasi atau melebihi sisa alokasi harus ditolak sistem.
+4. Sistem memperlihatkan nilai alokasi, total realisasi, dan sisa dana. Setiap realisasi mengurangi sisa alokasi agar tidak dapat digunakan dua kali.
+5. Kasir mengisi rincian penggunaan dan wajib melampirkan bukti sebelum mengirim pengajuan pemeriksaan.
+6. Admin memeriksa bukti dan rincian, lalu menyetujui atau menolak dengan alasan. Persetujuan alokasi sebelumnya bukan pengesahan otomatis atas realisasi.
+7. Perubahan/pembatalan alokasi hanya oleh Admin dengan catatan audit; seluruh alokasi, realisasi, keputusan, dan sisa dana dapat ditelusuri.
