@@ -267,3 +267,8 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Repository juga menyediakan pencatatan pembayaran lanjutan secara atomik, memperbarui status, dan menolak nominal yang melampaui sisa tagihan.
 - UI Transaksi Baru kini menyimpan bill ke database lokal; ini belum mencakup daftar riwayat, layar detail, refund, pembatalan, otorisasi Admin/Kasir, snapshot tarif/HPP, atau inventory.
 - Belum ada klaim build sukses. Gradle sync, KSP, migrasi Room, dan pengujian Android masih harus dijalankan.
+
+
+### Build workflow
+- Workflow GitHub Actions `.github/workflows/android-build.yml` ditambahkan untuk menjalankan `gradle assembleDebug` pada push ke branch UI dan pull request menuju main.
+- Sampai pemeriksaan terakhir, GitHub belum menampilkan workflow run untuk commit terkait. Karena itu belum ada bukti build berhasil; workflow baru disiapkan, bukan dinyatakan lulus.
