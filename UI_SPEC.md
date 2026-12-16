@@ -57,3 +57,7 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Tombol Transaksi Baru kini menyimpan bill dan pembayaran awal (jika nominal lebih dari nol) ke database lokal. Draft dibersihkan setelah penyimpanan berhasil.
 - Belum ada layar riwayat/detail transaksi, refund, edit/cancel dengan persetujuan Admin, otorisasi pengguna, snapshot tarif/HPP, atau integrasi inventory.
 - Migrasi dan build masih harus diverifikasi melalui Gradle/KSP dan pengujian database sebelum dianggap aman untuk data produksi.
+
+
+### Verifikasi build
+Workflow GitHub Actions untuk assemble debug telah ditambahkan. Belum ada workflow run yang dapat diverifikasi untuk branch ini; build, KSP, dan migrasi Room tetap berstatus belum teruji.
