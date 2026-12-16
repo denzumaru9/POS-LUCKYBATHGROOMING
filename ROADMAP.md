@@ -26,7 +26,9 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 3 — Database lokal dan keamanan
 - Implementasikan Room/SQLite dan skema awal.
-- Entitas: users, customers, cats, services, rooms, orders, payments, expenses, employees, wages, settings, audit_logs.
+- Entitas: users, customers, cats, services, rooms, transactions/orders, transaction_items, payments, expenses, employees, wages, settings, audit_logs.
+- Satu transaksi induk dapat memuat beberapa item dengan kategori grooming, penitipan, dan lainnya; setiap item menyimpan kategori, deskripsi, kuantitas, harga, subtotal, serta relasi operasional yang diperlukan.
+- Pembayaran, nomor transaksi, dan total tagihan berada pada transaksi induk; item penitipan tetap terhubung ke data reservasi/check-in/checkout dan kalender.
 - Simpan snapshot nama layanan, harga, jumlah, diskon, total, dan rincian pembayaran pada transaksi agar nota lama tidak berubah ketika master harga diedit.
 - Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
 - Implementasikan PIN/login lokal dan peran administrator/kasir.
@@ -38,7 +40,13 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Pengaturan printer: jenis koneksi yang didukung, perangkat terpasang, lebar kertas 58/80 mm jika kompatibel, jumlah salinan, dan opsi cetak otomatis/manual.
 - Hasil: CRUD master data dan validasi duplikasi.
 
-## Tahap 5 — Transaksi grooming
+## Model transaksi gabungan (berlaku untuk Tahap 5–7)
+- Kasir membuat satu transaksi induk dan menambahkan satu atau lebih item: grooming, penitipan, dan lainnya, termasuk kombinasi kategori dalam transaksi yang sama.
+- Semua item tampil dalam satu ringkasan, satu nomor transaksi, satu total tagihan, satu riwayat pembayaran, dan satu nota/bill gabungan.
+- Setiap item tetap mempertahankan kategori dan rincian operasionalnya agar laporan, HPP, kalender, okupansi, dan upah dapat dihitung sesuai jenisnya.
+- Item lainnya dapat berupa produk atau jasa di luar grooming/penitipan; nama, kuantitas, dan harga dicatat tanpa mengarang jenis atau tarif.
+
+## Tahap 5 — Modul item grooming
 - Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
 - Hitung subtotal, total, HPP 30%, dan income 70% sesuai aturan terkonfirmasi.
 - Riwayat pembayaran dan nota.
@@ -46,7 +54,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Nota memuat nomor/tanggal, customer, rincian kucing dan layanan, kuantitas/harga, subtotal, diskon bila ada, total, pembayaran, metode, sisa, dan status lunas/belum lunas.
 - Hasil: transaksi grooming end-to-end dan uji hitung/cetak.
 
-## Tahap 6 — Transaksi penitipan
+## Tahap 6 — Modul item penitipan
 - Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
 - Hitung durasi sesuai aturan hari inap yang telah disetujui.
@@ -94,7 +102,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Uji unit rumus/use case; integrasi database, transaksi atomik, migrasi, dan relasi.
 - Uji UI alur kasir.
 - Uji offline, input salah, pembayaran parsial, pembatalan, dan restore.
-- Uji nota grooming, bill penitipan, cetak ulang, PDF, dan koneksi printer yang didukung.
+- Uji satu nota/bill gabungan yang memuat grooming, penitipan, dan item lainnya sekaligus; uji juga transaksi yang hanya memuat satu kategori.
+- Uji cetak ulang, PDF, dan koneksi printer yang didukung.
 - Uji kondisi printer mati/tidak terhubung: transaksi tetap tersimpan dan nota tetap dapat dicetak kemudian.
 - Rekonsiliasi laporan dengan sampel workbook.
 - Build release APK, catat versi, checksum, dan panduan instalasi.
@@ -105,7 +114,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tidak ada transaksi hilang atau tercatat ganda.
 - Rumus keuangan teruji dan dapat ditelusuri.
 - Kalender mencerminkan okupansi sebenarnya.
-- Nota/bill grooming dan penitipan dapat dipratinjau, dicetak, dan disimpan sebagai PDF.
+- Satu nota/bill gabungan dapat memuat item grooming, penitipan, dan lainnya; dapat dipratinjau, dicetak, dicetak ulang, dan disimpan sebagai PDF.
 - Gangguan printer tidak menggagalkan transaksi.
 - Backup dan restore berhasil diuji.
 - APK release berhasil dibangun dan diuji pada perangkat target.
