@@ -30,6 +30,8 @@ abstract class PosDatabase : RoomDatabase() {
                         transactionId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         transactionCode TEXT NOT NULL,
                         customerId INTEGER NOT NULL,
+                        customerNameSnapshot TEXT NOT NULL,
+                        customerPhoneSnapshot TEXT NOT NULL,
                         createdAtEpochMillis INTEGER NOT NULL,
                         subtotal INTEGER NOT NULL,
                         totalAmount INTEGER NOT NULL,
@@ -49,6 +51,7 @@ abstract class PosDatabase : RoomDatabase() {
                         unitPriceSnapshot INTEGER NOT NULL,
                         lineTotalSnapshot INTEGER NOT NULL,
                         catId INTEGER,
+                        catNameSnapshot TEXT,
                         FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE CASCADE,
                         FOREIGN KEY(catId) REFERENCES cats(catId) ON UPDATE NO ACTION ON DELETE RESTRICT
                     )"""
