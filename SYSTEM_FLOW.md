@@ -289,7 +289,16 @@ flowchart TD
 Perlakuan kelebihan pembayaran sepenuhnya ditentukan Admin berdasarkan kondisi transaksi. Tidak ada konversi otomatis menjadi kredit atau refund. Jika diputuskan refund, proses refund tetap mengikuti approval Admin dan dicatat sebagai entri terpisah.
 
 ## 12. Aturan HPP grooming
-HPP yang dikonfigurasi Admin diterapkan hanya pada jasa grooming. Add-on/treatment tambahan tidak otomatis dikenai HPP grooming.
+
+1. Admin memasukkan persentase HPP grooming satu kali melalui menu **Pengaturan HPP**; tidak perlu memasukkan ulang pada setiap transaksi.
+2. Sistem mengambil persentase HPP aktif dan menghitung nominal HPP secara otomatis untuk setiap item jasa grooming yang memenuhi syarat.
+3. HPP grooming hanya diterapkan pada jasa grooming, bukan add-on/treatment tambahan.
+4. Admin dapat mengubah persentase kapan saja. Perubahan hanya memengaruhi transaksi yang dibuat setelah perubahan disimpan.
+5. Setiap item/transaksi grooming menyimpan snapshot persentase HPP, dasar perhitungan, dan nominal HPP yang berlaku saat transaksi dibuat. Transaksi/nota/laporan historis tidak dihitung ulang saat pengaturan berubah.
+6. Kasir tidak memiliki izin untuk melihat/mengubah pengaturan HPP; kasir hanya menggunakan hasil perhitungan sistem.
+7. Nilai 30% HPP / 70% income dari workbook adalah referensi historis, bukan nilai default aktif yang boleh diasumsikan. Nilai aktif ditetapkan Admin.
+
+Alur: Admin → Pengaturan HPP → simpan persentase aktif → sistem menerapkan otomatis ke jasa grooming baru → simpan snapshot pada transaksi.
 
 
 ## 13. Laporan keuangan dan input pengeluaran/modal Admin
