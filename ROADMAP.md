@@ -72,11 +72,14 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 7 — Keuangan dan kas
 - Catat pendapatan grooming, penitipan, transport, dan lainnya.
-- Catat HPP grooming, transport, dan pengeluaran lainnya.
+- Catat HPP grooming, biaya langsung, dan pengeluaran operasional dengan klasifikasi yang benar.
+- Admin dapat memasukkan pengeluaran/penggunaan dana dengan tanggal, kategori, uraian, nominal, metode/sumber dana, dan identitas pencatat.
+- Sediakan pencatatan modal awal/tambahan dan penggunaan/alokasi/penarikan modal secara terpisah dari pendapatan dan beban.
+- Bedakan laporan laba-rugi dari arus kas; setoran modal bukan pendapatan dan penggunaan dana tidak otomatis menjadi beban.
 - Pisahkan kas tunai dan transfer.
 - Hubungkan transaksi operasional ke buku kas tanpa pencatatan ganda.
 - Koreksi melalui reversal/penyesuaian dengan audit trail.
-- Hasil: saldo dan rekap dapat direkonsiliasi.
+- Hasil: saldo, pengeluaran, modal, dan rekap keuangan dapat direkonsiliasi.
 
 ## Tahap 8 — Kalender dan okupansi
 - Kalender bulanan dan tampilan per kamar.
@@ -91,8 +94,12 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Hasil: rincian upah dan laporan periode.
 
 ## Tahap 10 — Dashboard dan laporan
-- Ringkasan harian/bulanan, pendapatan, pengeluaran, HPP, income, saldo kas.
-- Laporan grooming, penitipan, okupansi, pembayaran tertunggak, dan upah.
+- Sediakan laporan harian, bulanan, dan tahunan khusus Admin.
+- Hitung laba/rugi berdasarkan pendapatan, HPP/biaya langsung, dan beban operasional; tampilkan rumus dan rincian sumber.
+- Tampilkan laporan arus kas/penerimaan/pengeluaran secara terpisah dari laba-rugi.
+- Tampilkan ringkasan modal awal/tambahan dan penggunaan/alokasi/penarikan modal secara terpisah.
+- Laporan grooming, penitipan, okupansi, pembayaran tertunggak, pengeluaran, dan upah.
+- Admin dapat menelusuri transaksi dan catatan biaya pembentuk angka laporan.
 - Ekspor PDF dan format spreadsheet.
 - Laporan dapat dipratinjau, disimpan sebagai PDF, dan dicetak melalui layanan cetak Android bila tersedia.
 - Hasil: laporan dapat ditelusuri ke transaksi sumber.
@@ -139,3 +146,9 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
 - Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi.
 - Perubahan tanggal penitipan setelah DP: sistem menghitung ulang biaya; perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi, tanpa kredit/refund otomatis; keputusan wajib diaudit.
+
+
+### Ketentuan tambahan laporan dan pengeluaran
+- Laporan harian, bulanan, dan tahunan hanya dapat diakses Admin.
+- Admin memasukkan pengeluaran dan catatan penggunaan/modal; klasifikasi harus membedakan beban, persediaan, aset, setoran/penarikan modal, dan perpindahan dana.
+- Laba-rugi tidak boleh menyamakan seluruh arus kas keluar dengan beban atau setoran modal dengan pendapatan.
