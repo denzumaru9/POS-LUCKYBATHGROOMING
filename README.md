@@ -26,7 +26,7 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 
 ## Pengguna dan hak akses
 - **Admin:** memiliki akses penuh untuk mengatur seluruh aplikasi, data master, layanan dan harga, pengguna/kasir, pengaturan, laporan, keuangan, backup/restore, serta konfigurasi printer.
-- **Kasir:** masuk menggunakan akun individual dengan nama pengguna masing-masing. Kasir boleh membuat/menjalankan transaksi, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun/hak akses pengguna lain.
+- **Kasir:** masuk menggunakan akun individual dengan nama pengguna masing-masing. Kasir boleh membuat/menjalankan transaksi, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan pendapatan/laba-rugi dan laporan bulanan/tahunan, backup/restore, atau akun/hak akses pengguna lain. Kasir boleh membuka serta menginput catatan pengeluaran harian untuk diperiksa Admin.
 - Aktivitas transaksi dicatat bersama identitas akun kasir yang menjalankannya.
 
 ## Teknologi yang direncanakan
@@ -72,8 +72,9 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 
 ## Laporan keuangan dan pengeluaran Admin
 - Admin memiliki laporan harian, bulanan, dan tahunan yang memuat pendapatan, HPP/biaya langsung, beban operasional, laba/rugi, penerimaan pembayaran, pengeluaran kas, dan rincian sumber.
+- Kasir dapat menginput pengeluaran harian dengan bukti/referensi; catatan menunggu pemeriksaan Admin. Admin memeriksa keabsahan dan menyetujui/menolak dengan alasan. Hanya catatan disetujui masuk laporan final.
 - Admin dapat memasukkan pengeluaran/penggunaan dana dengan tanggal, kategori, uraian, nominal, sumber/metode dana, dan identitas pencatat.
 - Modal awal/tambahan serta penggunaan/alokasi/penarikan modal dicatat terpisah dari pendapatan dan beban. Setoran modal bukan pendapatan; penggunaan dana tidak otomatis menjadi beban.
 - Pengeluaran diklasifikasikan sebagai biaya operasional, biaya langsung/HPP, persediaan, aset/peralatan, atau perpindahan dana untuk mencegah laba-rugi keliru dan pencatatan ganda.
-- Laporan keuangan dan fungsi input pengeluaran/modal hanya tersedia untuk Admin; data disimpan lokal dan offline.
+- Laporan laba-rugi, pendapatan, saldo keuangan menyeluruh, serta laporan bulanan/tahunan hanya tersedia untuk Admin. Kasir hanya dapat membuka dan menginput pengeluaran harian yang menunggu pemeriksaan Admin. Data disimpan lokal dan offline.
 - Dasar pengakuan pendapatan/biaya untuk DP, pembayaran bertahap, dan penitipan lintas periode masih memerlukan keputusan sebelum akuntansi final diterapkan.
