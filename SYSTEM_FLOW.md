@@ -187,7 +187,9 @@ BUAT TRANSAKSI
       Validasi kapasitas/ketersediaan.
       Hitung durasi dari timestamp check-in yang dicatat.
       Setiap 24 jam penuh yang telah berlalu dihitung sebagai 1 hari tagihan.
-      Jangan gunakan pergantian tanggal kalender sebagai dasar durasi tagihan.
+      Jika sisa durasi setelah kelipatan 24 jam mencapai 6 jam atau lebih,
+      tambahkan 1 hari tagihan; sisa kurang dari 6 jam tidak menambah hari.
+      Ambang 6 jam bersifat inklusif.
     Masukkan kuantitas.
     Hitung line_total = harga_snapshot * quantity.
     Simpan rincian item sementara.
@@ -240,7 +242,7 @@ SELESAI
 - outstanding = grand_total - net_paid, dengan penanganan kelebihan bayar/refund sebagai status tersendiri, bukan saldo negatif tanpa penjelasan.
 - Semua nilai uang disimpan sebagai integer rupiah.
 - Harga/HPP snapshot disimpan pada saat item dikonfirmasi; perubahan master hanya berlaku untuk transaksi berikutnya.
-- Durasi tagihan penitipan dihitung dari timestamp check-in yang dicatat: setiap 24 jam penuh yang telah berlalu dihitung sebagai 1 hari tagihan. Sisa durasi yang belum mencapai 24 jam berikutnya tidak dihitung sebagai satu hari penuh tambahan; kebijakan pembulatan/penagihan sisa tersebut tetap perlu keputusan pemilik.
+- Durasi tagihan penitipan dihitung dari timestamp check-in: setiap 24 jam penuh adalah 1 hari tagihan. Sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah 1 hari tagihan; sisa kurang dari 6 jam tidak menambah hari.
 - Pembayaran dapat terdiri dari DP dan pelunasan, dengan metode yang sama atau berbeda (cash, transfer, QRIS) selama diaktifkan Admin.
 
 ## 9. Entitas database yang disarankan
@@ -262,7 +264,6 @@ SELESAI
 - receipts: nomor/versi faktur dan snapshot/metadata cetak.
 
 ## 10. Keputusan terbuka sebelum rumus/otorisasi final
-1. Kebijakan pembulatan sisa durasi penitipan yang belum mencapai 24 jam berikutnya.
 2. Tarif grooming dan tarif penitipan VIP/Normal yang berlaku saat ini.
 3. Rumus rinci upah pekerja dan aturan pembagian/alokasi kucing.
 4. Kebijakan penalti/pembatalan atau DP hangus, jika ada.
