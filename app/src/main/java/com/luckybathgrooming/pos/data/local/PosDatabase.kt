@@ -4,16 +4,73 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [CustomerEntity::class, CatEntity::class],
-    version = 1,
+    entities = [
+        CustomerEntity::class,
+        CatEntity::class,
+        PosTransactionEntity::class,
+        TransactionLineEntity::class,
+        TransactionPaymentEntity::class
+    ],
+    version = 2,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
     abstract fun customerCatDao(): CustomerCatDao
+    abstract fun transactionDao(): TransactionDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS pos_transactions (
+                        transactionId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionCode TEXT NOT NULL,
+                        customerId INTEGER NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        subtotal INTEGER NOT NULL,
+                        totalAmount INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        FOREIGN KEY(customerId) REFERENCES customers(customerId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )"""
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_pos_transactions_customerId ON pos_transactions(customerId)")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_pos_transactions_transactionCode ON pos_transactions(transactionCode)")
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS transaction_lines (
+                        lineId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionId INTEGER NOT NULL,
+                        category TEXT NOT NULL,
+                        itemNameSnapshot TEXT NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        unitPriceSnapshot INTEGER NOT NULL,
+                        lineTotalSnapshot INTEGER NOT NULL,
+                        catId INTEGER,
+                        FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(catId) REFERENCES cats(catId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )"""
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_lines_transactionId ON transaction_lines(transactionId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_lines_catId ON transaction_lines(catId)")
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS transaction_payments (
+                        paymentId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionId INTEGER NOT NULL,
+                        amount INTEGER NOT NULL,
+                        method TEXT NOT NULL,
+                        receivedAtEpochMillis INTEGER NOT NULL,
+                        reference TEXT NOT NULL,
+                        recordedByUserId INTEGER,
+                        FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )"""
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_payments_transactionId ON transaction_payments(transactionId)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -23,7 +80,10 @@ abstract class PosDatabase : RoomDatabase() {
                     context.applicationContext,
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }
