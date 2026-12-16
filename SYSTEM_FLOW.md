@@ -289,3 +289,48 @@ Perlakuan kelebihan pembayaran sepenuhnya ditentukan Admin berdasarkan kondisi t
 
 ## 12. Aturan HPP grooming
 HPP yang dikonfigurasi Admin diterapkan hanya pada jasa grooming. Add-on/treatment tambahan tidak otomatis dikenai HPP grooming.
+
+
+## 13. Laporan keuangan dan input pengeluaran/modal Admin
+
+~~~mermaid
+flowchart TD
+  A([Admin membuka Keuangan]) --> B{Pilih fungsi}
+  B --> C[Laporan harian / bulanan / tahunan]
+  B --> D[Input pengeluaran / penggunaan dana]
+  B --> E[Catat modal awal / tambahan]
+  C --> F[Ambil transaksi, pembayaran, HPP, dan catatan biaya]
+  F --> G[Hitung pendapatan, biaya langsung, beban operasional, laba/rugi]
+  G --> H[Tampilkan rincian dan sumber data]
+  H --> I[Pratinjau / PDF / cetak]
+  D --> J[Isi tanggal, kategori, uraian, nominal, sumber dana, referensi]
+  E --> K[Isi tanggal, nominal, sumber, dan keterangan modal]
+  J --> L[Validasi klasifikasi dan hak Admin]
+  K --> L
+  L --> M[Simpan lokal dengan audit log]
+~~~
+
+### Aturan laporan
+- Filter periode: harian, bulanan, tahunan, dengan tanggal awal/akhir yang jelas.
+- Ringkasan menampilkan pendapatan usaha, HPP/biaya langsung, beban operasional, laba/rugi, total penerimaan pembayaran, total pengeluaran kas, dan rincian transaksi/catatan sumber.
+- Rumus ringkas laba/rugi: pendapatan usaha - HPP/biaya langsung - beban operasional = laba/rugi.
+- Penerimaan pembayaran dan pengeluaran kas adalah laporan arus kas; keduanya tidak boleh disamakan begitu saja dengan pendapatan dan beban pada laporan laba-rugi.
+- DP, pelunasan, refund, dan transaksi yang melintasi periode harus tetap dapat ditelusuri. Tanggal transaksi/layanan dan tanggal pembayaran disimpan terpisah.
+
+### Input Admin
+- Admin dapat mencatat pengeluaran dengan tanggal/waktu, kategori, uraian/tujuan, nominal, metode/sumber dana, penerima/referensi bila ada, dan identitas Admin.
+- Admin dapat mencatat modal awal/tambahan serta penggunaan/alokasi dana modal secara terpisah.
+- Klasifikasi minimal membedakan biaya operasional, biaya langsung/HPP, persediaan, aset/peralatan, setoran modal, penarikan modal, dan perpindahan dana. Kategori dapat dikembangkan Admin.
+- Setoran modal bukan pendapatan. Pembelian aset/persediaan atau perpindahan dana tidak otomatis menjadi beban; hindari penghitungan ganda dengan transaksi pembelian/pembayaran yang sudah tercatat.
+- Koreksi/pembatalan dilakukan melalui reversal atau penyesuaian dengan alasan dan audit log, bukan menghapus riwayat.
+- Semua laporan dan input keuangan hanya dapat diakses Admin, ditegakkan di domain/use case.
+
+### Entitas data tambahan yang disarankan
+- expenses: tanggal kejadian, kategori, uraian, nominal, metode/sumber dana, penerima/referensi, status, created_by, created_at.
+- capital_entries: jenis (modal awal/tambahan, penggunaan/alokasi, penarikan), tanggal, nominal, sumber/tujuan, referensi, created_by, audit metadata.
+- finance_categories: nama kategori, klasifikasi (pendapatan, biaya langsung, beban operasional, persediaan, aset, modal, transfer), status aktif.
+- finance_adjustments: reversal/koreksi, alasan, nominal, waktu, Admin, dan referensi catatan asal.
+
+### Hal yang belum boleh diasumsikan
+- Dasar pengakuan pendapatan/biaya pada transaksi DP, pembayaran bertahap, dan penitipan lintas periode masih perlu keputusan pemilik.
+- Daftar kategori biaya serta aturan pembebanan persediaan/aset perlu ditetapkan sebelum rumus akuntansi final diimplementasikan.
