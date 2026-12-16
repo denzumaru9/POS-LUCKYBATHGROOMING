@@ -45,3 +45,15 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Draft transaksi dan pembayaran belum disimpan ke database. Data customer/kucing sudah memakai Room, tetapi integrasi ini belum diverifikasi melalui build dan pengujian perangkat.
 - Database Room untuk customer/kucing sudah dihubungkan ke UI, tetapi belum diverifikasi melalui build. Autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
 - Build Android dan uji perangkat masih wajib dilakukan.
+
+
+## Implementasi penyimpanan transaksi — tahap awal
+- Database Room dinaikkan ke versi 2 dengan migrasi 1→2 yang membuat tabel transaksi, detail item, dan pembayaran.
+- Header transaksi menyimpan kode transaksi unik, customer_id, snapshot nama/telepon customer, waktu, subtotal, total, dan status pembayaran.
+- Detail item menyimpan kategori, snapshot nama item, kuantitas, snapshot harga satuan/total baris, serta relasi kucing opsional dan snapshot nama kucing.
+- Pembayaran disimpan sebagai baris terpisah per penerimaan, dengan nominal, metode, waktu, referensi, dan pencatat opsional.
+- Penyimpanan header + seluruh detail + pembayaran awal dilakukan dalam satu transaksi Room atomik.
+- Pembayaran lanjutan memiliki operasi ledger terpisah yang memperbarui status UNPAID/PARTIAL/PAID secara atomik dan menolak pembayaran yang melebihi sisa tagihan.
+- Tombol Transaksi Baru kini menyimpan bill dan pembayaran awal (jika nominal lebih dari nol) ke database lokal. Draft dibersihkan setelah penyimpanan berhasil.
+- Belum ada layar riwayat/detail transaksi, refund, edit/cancel dengan persetujuan Admin, otorisasi pengguna, snapshot tarif/HPP, atau integrasi inventory.
+- Migrasi dan build masih harus diverifikasi melalui Gradle/KSP dan pengujian database sebelum dianggap aman untuk data produksi.
