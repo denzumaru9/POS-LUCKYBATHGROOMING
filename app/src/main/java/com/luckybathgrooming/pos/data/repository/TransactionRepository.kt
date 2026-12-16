@@ -2,6 +2,8 @@ package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
+import com.luckybathgrooming.pos.data.local.TransactionLineEntity
+import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
@@ -24,6 +26,15 @@ class TransactionRepository(
 ) {
     fun observeTransactions(): Flow<List<PosTransactionEntity>> =
         transactionDao.observeTransactions()
+
+    suspend fun getTransaction(transactionId: Long): PosTransactionEntity? =
+        transactionDao.getTransaction(transactionId)
+
+    suspend fun getLines(transactionId: Long): List<TransactionLineEntity> =
+        transactionDao.getLines(transactionId)
+
+    suspend fun getPayments(transactionId: Long): List<TransactionPaymentEntity> =
+        transactionDao.getPayments(transactionId)
 
     suspend fun addPayment(
         transactionId: Long,
