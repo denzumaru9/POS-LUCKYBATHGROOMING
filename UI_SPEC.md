@@ -20,7 +20,7 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Dashboard role-aware.
 - Transaksi gabungan: input customer/kucing, kategori Grooming/Penitipan/Produk/Lainnya, item dan kuantitas, subtotal, metode pembayaran draft, DP/pembayaran sebagian, sisa/kelebihan tagihan.
 - Riwayat/detail transaksi dan nota.
-- Customer/kucing dan riwayat layanan. Layar awal menyediakan daftar customer, pemilihan customer, tambah customer, tambah kucing, dan tampilan kucing yang difilter berdasarkan customer terpilih.
+- Customer/kucing dan riwayat layanan. Layar awal menyediakan daftar customer, pemilihan customer, tambah customer, tambah kucing, dan tampilan kucing yang difilter berdasarkan customer terpilih. State customer/kucing dibagikan dengan layar Transaksi Baru; transaksi dapat memilih customer dan kucing terdaftar, dan draft Grooming/Penitipan meminta pilihan kucing.
 - Kalender check-in/check-out VIP/Normal.
 - Produk/stok dengan product_id berbeda meskipun nama sama.
 - Absensi, upah tetap harian, alokasi pickup, pengambilan upah, saldo kekurangan.
@@ -41,7 +41,7 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 
 ## Status
 - Project Gradle Android dan Activity Compose tersedia.
-- Dashboard, layar draft transaksi gabungan, dan layar Customer & Kucing telah dibuat dengan state sementara di memori. Layar customer mendukung tambah/pilih customer, tambah kucing, dan relasi customer_id pada state UI. Validasi transaksi awal mencakup customer, item, kuantitas, harga, subtotal, pembayaran, sisa dan kelebihan bayar.
+- Dashboard, layar draft transaksi gabungan, dan layar Customer & Kucing telah dibuat dengan state sementara di memori. Layar customer mendukung tambah/pilih customer, tambah kucing, dan relasi customer_id pada state UI. Data sementara dibagikan lintas tab sehingga Transaksi Baru dapat memilih customer/kucing yang dibuat di menu Data. Validasi transaksi awal mencakup customer, item, kuantitas, harga, subtotal, pembayaran, sisa dan kelebihan bayar.
 - Layar draft tidak menyimpan transaksi nyata; data customer/kucing juga belum persisten dan belum terhubung ke database Room.
 - Database Room, autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
 - Build Android dan uji perangkat masih wajib dilakukan.
