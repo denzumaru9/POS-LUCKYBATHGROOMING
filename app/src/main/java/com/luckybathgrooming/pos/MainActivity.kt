@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
-private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long) {
+private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null) {
     val total: Long get() = qty * unitPrice
 }
 
@@ -225,6 +225,14 @@ private fun TransactionScreen(
     val excess = (paid - subtotal).coerceAtLeast(0L)
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
     val selectedCat = cats.firstOrNull { it.catId == selectedCatId }
+    var previousCustomerId by remember { mutableLongStateOf(selectedCustomerId) }
+    LaunchedEffect(selectedCustomerId) {
+        if (previousCustomerId != selectedCustomerId) {
+            lines.clear()
+            previousCustomerId = selectedCustomerId
+            validationMessage = "Customer berubah; draft item dibersihkan agar relasi kucing tidak tertukar."
+        }
+    }
 
     LaunchedEffect(selectedTransactionId) {
         val id = selectedTransactionId
@@ -310,8 +318,18 @@ private fun TransactionScreen(
                     val price = unitPrice.toLongOrNull() ?: -1L
                     if (itemName.isBlank() || qty < 1 || price < 0L) {
                         validationMessage = "Isi nama item, qty minimal 1, dan harga yang valid."
+                    } else if ((category == "Grooming" || category == "Penitipan") && selectedCat == null) {
+                        validationMessage = "Pilih kucing terlebih dahulu untuk item Grooming atau Penitipan."
                     } else {
-                        lines.add(DraftLine(category, itemName.trim(), qty, price))
+                        lines.add(
+                            DraftLine(
+                                category,
+                                itemName.trim(),
+                                qty,
+                                price,
+                                selectedCatId.takeIf { category == "Grooming" || category == "Penitipan" }
+                            )
+                        )
                         itemName = ""
                         quantity = "1"
                         unitPrice = ""
@@ -335,6 +353,18 @@ private fun TransactionScreen(
                         Column(Modifier.weight(1f)) {
                             Text(line.name, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text("${line.category} • ${line.qty} × ${Rupiah.format(line.unitPrice)}", color = Muted, fontSize = 11.sp)
+                            if (line.category == "Grooming" || line.category == "Penitipan") {
+                                Text("Kucing untuk item ini:", color = Muted, fontSize = 10.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    cats.forEach { cat ->
+                                        FilterChip(
+                                            selected = line.catId == cat.catId,
+                                            onClick = { lines[index] = line.copy(catId = cat.catId) },
+                                            label = { Text(cat.name, fontSize = 10.sp) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                         Text(Rupiah.format(line.total), color = Ink, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = { lines.removeAt(index) }) {
@@ -374,7 +404,7 @@ private fun TransactionScreen(
                 val problem = when {
                     selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
-                    lines.any { (it.category == "Grooming" || it.category == "Penitipan") && selectedCat == null } -> "Pilih kucing untuk item Grooming atau Penitipan."
+                    lines.any { (it.category == "Grooming" || it.category == "Penitipan") && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
                     paid > subtotal -> "Pembayaran awal tidak boleh melebihi total bill. Kelebihan perlu keputusan Admin."
                     else -> ""
                 }
@@ -393,7 +423,7 @@ private fun TransactionScreen(
                                         itemName = line.name,
                                         quantity = line.qty,
                                         unitPrice = line.unitPrice,
-                                        catId = selectedCatId.takeIf { selectedCat != null }
+                                        catId = line.catId
                                     )
                                 },
                                 paymentAmount = paid,
