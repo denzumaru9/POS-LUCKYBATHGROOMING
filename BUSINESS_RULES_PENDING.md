@@ -65,3 +65,15 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Hanya pengeluaran berstatus DISETUJUI yang masuk ke laporan keuangan final dan perhitungan laba-rugi.
 - Kasir tidak dapat menyetujui catatan sendiri, mengubah hasil pemeriksaan Admin, melihat pendapatan/laba-rugi/saldo keuangan menyeluruh, atau membuka laporan bulanan/tahunan.
 - Admin tetap dapat menginput pengeluaran dan mengelola kategori serta melakukan koreksi/reversal dengan audit trail.
+
+## Keputusan final: basis pendapatan, modal, dan bukti pengeluaran
+- **Pendapatan diakui saat uang diterima (basis kas).** DP, pembayaran sebagian, dan pelunasan menjadi pendapatan pada tanggal masing-masing penerimaan, bukan pada tanggal layanan selesai.
+- Tagihan atau sisa pembayaran yang belum diterima ditampilkan terpisah dan tidak dihitung sebagai pendapatan yang sudah diterima.
+- Refund yang benar-benar dibayarkan dan disahkan dicatat sebagai pengurang penerimaan/pendapatan terkait dan arus kas keluar pada tanggal refund; harus tertaut ke pembayaran/transaksi asal.
+- **Admin wajib mencatat modal awal dan tambahan modal.** Sistem menghitung saldo modal berjalan: modal awal + tambahan modal - penarikan modal. Setoran modal bukan pendapatan usaha dan penarikan modal bukan beban operasional.
+- **Bukti pengeluaran dari Kasir wajib dilampirkan sebelum pengajuan dikirim.** Lampiran dapat berupa foto/dokumen atau bukti digital yang disimpan lokal dan terhubung ke catatan pengeluaran. Tanpa lampiran, pengajuan tidak dapat dikirim untuk pemeriksaan Admin.
+- Admin dapat menolak bukti yang tidak sah/tidak terbaca dan wajib mencatat alasan. Lampiran harus ikut dicakup dalam backup/restore lokal.
+
+### Catatan implementasi akuntansi
+- Laporan penerimaan berbasis tanggal uang diterima harus dibedakan dari laporan operasional layanan dan daftar tagihan belum dibayar.
+- Laba/rugi berbasis kas harus konsisten dengan basis penerimaan yang dipilih; jangan mencampur pendapatan berbasis kas dengan beban berbasis akrual tanpa penjelasan. Kebijakan waktu pengakuan HPP/biaya langsung dan pembelian persediaan/aset masih perlu dirinci sebelum implementasi laporan final.
