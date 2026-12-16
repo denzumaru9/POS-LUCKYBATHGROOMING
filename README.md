@@ -12,7 +12,7 @@ Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
 - UPAH KERJA PENITIPAN
 
 ## Keputusan awal
-- Grooming: HPP awal 30% / income 70% sebagai acuan; HPP dapat diatur Admin dan hanya berlaku pada jasa grooming, bukan add-on.
+- Grooming: Admin mengatur persentase HPP satu kali melalui menu Pengaturan HPP. Sistem menghitung HPP otomatis pada jasa grooming di transaksi baru (bukan add-on). Perubahan persentase oleh Admin hanya berlaku untuk transaksi setelah perubahan; transaksi lama mempertahankan snapshot HPP. Angka 30%/70% dari workbook hanya referensi historis, bukan nilai aktif otomatis.
 - Penitipan: tarif berbeda berdasarkan tipe kamar (VIP dan Normal).
 - Operasional: offline-only, tanpa ketergantungan internet/server cloud.
 - Backup: ekspor dan pemulihan data lokal wajib tersedia.
@@ -55,10 +55,10 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Identitas kasir dicatat pada transaksi dan setiap catatan pembayaran. Hak akses wajib diperiksa pada lapisan domain, bukan hanya menyembunyikan menu.
 
 ### Harga dan konfigurasi Admin
-- Admin menetapkan dan mengelola seluruh tarif/harga: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk lainnya, serta layanan lainnya.
+- Admin menetapkan dan mengelola seluruh tarif/harga: grooming, persentase HPP melalui menu Pengaturan HPP, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk lainnya, serta layanan lainnya. Persentase HPP aktif diterapkan otomatis oleh sistem pada transaksi grooming baru.
 - Admin menentukan kode item, nama/deskripsi, satuan, harga, dan status aktif/nonaktif.
 - Kasir hanya memilih item aktif dari daftar; kasir tidak menentukan atau mengubah harga master.
-- Transaksi menyimpan snapshot item, kode, satuan, kuantitas, harga satuan, HPP yang berlaku, diskon/biaya, dan jumlah saat transaksi dibuat. Perubahan master tidak boleh mengubah transaksi atau nota historis.
+- Transaksi menyimpan snapshot item, kode, satuan, kuantitas, harga satuan, persentase dan nominal HPP yang berlaku, diskon/biaya, dan jumlah saat transaksi dibuat. Perubahan master atau Pengaturan HPP tidak boleh mengubah transaksi atau nota historis.
 
 ### Kalender penitipan, pembayaran, dan penyesuaian
 - Durasi penitipan dimulai dari timestamp check-in yang dicatat. Setiap 24 jam penuh dihitung satu hari tagihan; sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari.
