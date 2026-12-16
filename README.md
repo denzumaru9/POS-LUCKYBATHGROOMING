@@ -1,6 +1,6 @@
 # POS Luckybathgrooming
 
-Aplikasi POS Android offline untuk operasional grooming dan penitipan kucing.
+Aplikasi POS Android offline untuk operasional grooming, penitipan kucing, dan transaksi lainnya.
 
 ## Dasar bisnis
 Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
@@ -16,7 +16,10 @@ Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
 - Penitipan: tarif berbeda berdasarkan tipe kamar (VIP dan Normal).
 - Operasional: offline-only, tanpa ketergantungan internet/server cloud.
 - Backup: ekspor dan pemulihan data lokal wajib tersedia.
-- Nota/bill: dapat dicetak dari transaksi grooming dan penitipan; dukungan utama printer thermal Bluetooth, dengan opsi membuat PDF untuk dicetak/dibagikan.
+- Transaksi: satu transaksi dapat memuat gabungan item grooming, penitipan, dan item/transaksi lainnya dalam satu nomor transaksi dan satu tagihan.
+- Nota/bill: satu nota/tagihan gabungan merinci seluruh item dalam transaksi, dapat dipratinjau, dicetak, dicetak ulang, atau disimpan sebagai PDF. Target utama printer thermal Bluetooth.
+
+Setiap item tetap memiliki rincian, kategori, harga, dan perlakuan operasional masing-masing. Pembayaran dan total tagihan dikelola pada transaksi induk; detail layanan penitipan tetap memiliki jadwal/check-in/checkout tersendiri.
 
 Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 
