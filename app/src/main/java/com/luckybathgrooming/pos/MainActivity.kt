@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 
 private val Ink = Color(0xFF24312D)
 private val Green = Color(0xFF527A68)
@@ -192,6 +194,7 @@ private fun TransactionScreen(
     onCatSelected: (Long) -> Unit
 ) {
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
+    val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
         else flowOf(emptyList<CatEntity>())
@@ -395,6 +398,37 @@ private fun TransactionScreen(
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Simpan transaksi")
+            }
+        }
+        FormSection("Riwayat transaksi tersimpan") {
+            if (savedTransactions.isEmpty()) {
+                Text("Belum ada transaksi tersimpan.", color = Muted, fontSize = 13.sp)
+            } else {
+                savedTransactions.take(10).forEach { transaction ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(transaction.transactionCode, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text(
+                                when (transaction.status) {
+                                    "PAID" -> "LUNAS"
+                                    "PARTIAL" -> "DP / SEBAGIAN"
+                                    else -> "BELUM BAYAR"
+                                },
+                                color = Green,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Text(transaction.customerNameSnapshot, color = Muted, fontSize = 12.sp)
+                        Text(
+                            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(transaction.createdAtEpochMillis)),
+                            color = Muted,
+                            fontSize = 11.sp
+                        )
+                        SummaryRow("Total", Rupiah.format(transaction.totalAmount), true)
+                    }
+                    if (transaction != savedTransactions.take(10).last()) HorizontalDivider(color = Color(0xFFE9EDEA))
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
