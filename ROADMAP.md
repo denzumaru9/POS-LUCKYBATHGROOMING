@@ -32,13 +32,17 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Pembayaran, nomor transaksi, dan total tagihan berada pada transaksi induk; item penitipan tetap terhubung ke data reservasi/check-in/checkout dan kalender.
 - Simpan snapshot nama layanan, harga, jumlah, diskon, total, dan rincian pembayaran pada transaksi agar nota lama tidak berubah ketika master harga diedit.
 - Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
-- Implementasikan PIN/login lokal dan peran administrator/kasir.
+- Implementasikan login lokal dengan akun bernama untuk setiap pengguna dan kontrol hak akses berbasis peran.
+- Admin memiliki akses penuh untuk mengelola seluruh aplikasi, master data, pengguna/kasir, harga, laporan, keuangan, pengaturan, backup/restore, dan printer.
+- Kasir hanya memiliki akses ke alur transaksi: membuat/mengelola transaksi, menerima pembayaran, serta melihat/mencetak nota transaksi; tidak dapat membuka menu pengaturan/admin.
+- Simpan identitas akun kasir pada setiap transaksi dan catatan pembayaran agar aktivitas dapat ditelusuri.
 - Hasil: database stabil, migrasi teruji, akses dasar berfungsi.
 
 ## Tahap 4 — Master data
 - Customer dan kontak; profil kucing; layanan dan harga; tipe kamar dan kapasitas; karyawan dan pengaturan upah.
 - Pengaturan identitas usaha untuk nota: nama usaha, alamat, nomor kontak, dan teks footer opsional.
 - Pengaturan printer: jenis koneksi yang didukung, perangkat terpasang, lebar kertas 58/80 mm jika kompatibel, jumlah salinan, dan opsi cetak otomatis/manual.
+- Pengelolaan akun pengguna/kasir oleh admin: nama pengguna unik dan pengaturan akses akun.
 - Hasil: CRUD master data dan validasi duplikasi.
 
 ## Model transaksi gabungan (berlaku untuk Tahap 5–7)
