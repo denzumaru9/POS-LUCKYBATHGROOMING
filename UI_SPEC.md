@@ -33,7 +33,7 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - `domain/`: entities, rules, use cases, validation.
 - `data/`: Room entities/DAO, repositories, local files, backup.
 - Perhitungan HPP, hari tagihan, saldo upah, dan hak akses wajib berada di domain/use case, bukan composable.
-- Integrasi Room dilakukan setelah kerangka layar stabil.
+- Fondasi Room mulai disiapkan untuk customer/kucing: entity, foreign key, DAO, database singleton, dan repository. Integrasi ke Compose UI dilakukan setelah build dan alur repository diverifikasi.
 
 ## Hak akses
 - Admin: pengaturan, master data/harga, laporan finansial, approval pengeluaran, backup/restore, akun.
@@ -43,5 +43,5 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 - Project Gradle Android dan Activity Compose tersedia.
 - Dashboard, layar draft transaksi gabungan, dan layar Customer & Kucing telah dibuat dengan state sementara di memori. Layar customer mendukung tambah/pilih customer, tambah kucing, dan relasi customer_id pada state UI. Data sementara dibagikan lintas tab sehingga Transaksi Baru dapat memilih customer/kucing yang dibuat di menu Data. Validasi transaksi awal mencakup customer, item, kuantitas, harga, subtotal, pembayaran, sisa dan kelebihan bayar.
 - Layar draft tidak menyimpan transaksi nyata; data customer/kucing juga belum persisten dan belum terhubung ke database Room.
-- Database Room, autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
+- Database Room untuk customer/kucing sudah memiliki fondasi kode, tetapi belum dihubungkan ke UI dan belum diverifikasi melalui build. Autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
 - Build Android dan uji perangkat masih wajib dilakukan.
