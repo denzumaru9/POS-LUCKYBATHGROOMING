@@ -1,6 +1,6 @@
 # Kerangka UI POS Luckybathgrooming
 
-Status: fondasi awal pada branch `feature/android-ui-foundation`.
+Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branch `feature/android-ui-foundation`.
 
 ## Prinsip
 - Android native Kotlin + Jetpack Compose, dioptimalkan untuk ponsel Android.
@@ -18,7 +18,7 @@ Status: fondasi awal pada branch `feature/android-ui-foundation`.
 ## Layar bertahap
 - Login dan sesi Admin/Kasir.
 - Dashboard role-aware.
-- Transaksi gabungan, pemilihan customer/kucing, item, diskon, DP, multi-payment.
+- Transaksi gabungan: input customer/kucing, kategori Grooming/Penitipan/Produk/Lainnya, item dan kuantitas, subtotal, metode pembayaran draft, DP/pembayaran sebagian, sisa/kelebihan tagihan.
 - Riwayat/detail transaksi dan nota.
 - Customer/kucing dan riwayat layanan.
 - Kalender check-in/check-out VIP/Normal.
