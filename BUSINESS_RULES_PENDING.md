@@ -38,8 +38,19 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 3. Rumus rinci upah pekerja dan aturan pembagian/alokasi kucing ke pekerja.
 4. Kebijakan biaya pembatalan, penalti, atau DP hangus (jika ada); jangan mengasumsikan kebijakan.
 5. Detail operasional QRIS yang dapat digunakan secara offline/lokal dan kompatibilitas perangkat/printer terkait.
+6. Kebijakan pengakuan pendapatan dan biaya untuk laporan laba-rugi (berdasarkan tanggal transaksi/layanan selesai atau tanggal pembayaran) pada kasus DP, pembayaran bertahap, dan penitipan yang melintasi periode.
+7. Daftar kategori biaya/pengeluaran dan klasifikasi pembelian persediaan/aset yang akan dipakai Admin; jangan menganggap semua penggunaan dana modal sebagai beban.
+8. Apakah pemilik menghendaki pencatatan modal awal/tambahan dan saldo modal berjalan selain pencatatan pengeluaran operasional.
 
 ## Pedoman
 - Jangan hardcode nilai atau kebijakan yang masih terbuka.
 - Jangan menafsirkan rekomendasi sebagai keputusan pemilik.
 - Jika keputusan baru diberikan, pindahkan dari daftar terbuka ke bagian keputusan final dan selaraskan RULES.md, SYSTEM_FLOW.md, ROADMAP.md, serta README.md.
+
+
+## Keputusan baru: laporan dan input keuangan Admin
+- Admin memerlukan laporan harian, bulanan, dan tahunan, termasuk perhitungan laba/rugi.
+- Admin dapat memasukkan pengeluaran dan penggunaan/alokasi dana/modal dengan tanggal, kategori, uraian, nominal, sumber/metode dana, serta identitas pencatat.
+- Pengeluaran harus diklasifikasikan agar biaya operasional, HPP/biaya langsung, persediaan, aset, dan perpindahan dana tidak tercampur.
+- Setoran modal bukan pendapatan usaha; penggunaan modal tidak otomatis menjadi beban laba-rugi. Laporan arus kas dan laba-rugi harus dibedakan.
+- Kasir tidak memiliki akses ke laporan keuangan atau fungsi input pengeluaran/modal Admin.
