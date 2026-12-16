@@ -127,3 +127,13 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Dokumentasi penggunaan dan pemulihan tersedia.
 
 Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa persetujuan pemilik.
+
+
+## Ketentuan lintas-modul tambahan (keputusan pemilik)
+- Relasi customer-kucing: satu customer dapat memiliki banyak kucing; setiap kucing memiliki customer_id. Kasir dapat menambahkan customer dan kucing, lalu memilih kucing milik customer saat transaksi. Riwayat operasional dikaitkan ke keduanya.
+- Peran Admin/Kasir: Admin memiliki akses penuh. Kasir memakai akun individual dan boleh menjalankan transaksi, memilih item, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun pengguna.
+- Semua tarif/harga dikelola Admin: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk dan layanan lainnya. Admin mengatur kode, nama, satuan, harga, dan status item. Kasir memilih item aktif; tidak boleh mengubah harga.
+- Snapshot transaksi wajib menyimpan nilai historis item dan HPP yang berlaku agar perubahan master tidak mengubah transaksi/nota lama.
+- Durasi penitipan memakai tanggal kalender. Aturan inklusif/eksklusif tanggal check-in/check-out harus dikonfirmasi sebelum rumus final dibuat.
+- Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
+- Pembatalan dan refund dicatat per transaksi dengan nominal, alasan, metode/referensi, waktu, serta pengguna pelaksana. Hak persetujuan kasir/admin masih perlu diputuskan.
