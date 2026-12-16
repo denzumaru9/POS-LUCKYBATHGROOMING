@@ -30,6 +30,46 @@ interface TransactionDao {
         return transactionId
     }
 
+    @Query("SELECT * FROM pos_transactions WHERE transactionId = :transactionId LIMIT 1")
+    suspend fun getTransaction(transactionId: Long): PosTransactionEntity?
+
+    @Query("UPDATE pos_transactions SET status = :status WHERE transactionId = :transactionId")
+    suspend fun updateStatus(transactionId: Long, status: String)
+
+    @Transaction
+    suspend fun appendPayment(
+        transactionId: Long,
+        amount: Long,
+        method: String,
+        receivedAtEpochMillis: Long,
+        reference: String
+    ): Long {
+        require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        val alreadyPaid = getPayments(transactionId).sumOf { it.amount }
+        val newPaid = Math.addExact(alreadyPaid, amount)
+        require(newPaid <= transaction.totalAmount) {
+            "Pembayaran melebihi sisa tagihan."
+        }
+        val paymentId = insertPayment(
+            TransactionPaymentEntity(
+                transactionId = transactionId,
+                amount = amount,
+                method = method,
+                receivedAtEpochMillis = receivedAtEpochMillis,
+                reference = reference
+            )
+        )
+        val newStatus = when {
+            newPaid == 0L -> "UNPAID"
+            newPaid == transaction.totalAmount -> "PAID"
+            else -> "PARTIAL"
+        }
+        updateStatus(transactionId, newStatus)
+        return paymentId
+    }
+
     @Query("SELECT * FROM pos_transactions ORDER BY createdAtEpochMillis DESC")
     fun observeTransactions(): Flow<List<PosTransactionEntity>>
 
