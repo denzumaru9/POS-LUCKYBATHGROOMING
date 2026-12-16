@@ -168,3 +168,11 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Sistem melacak nilai alokasi, realisasi, dan sisa. Setiap realisasi wajib memiliki bukti dan diajukan untuk pemeriksaan Admin.
 - Persetujuan alokasi tidak sama dengan pengesahan pengeluaran. Admin tetap menyetujui/menolak bukti realisasi dengan alasan dan audit trail.
 - Perubahan alokasi dan koreksi realisasi harus tercatat; hak akses ditegakkan di domain/use case.
+
+
+## Keputusan tambahan lintas-tahap
+- Tarif grooming, tarif penitipan VIP/Normal, sumber dana alokasi Kasir, serta kebijakan DP hangus/pembatalan/penalti adalah konfigurasi dinamis yang dapat diubah Admin kapan saja. Perubahan tidak boleh mengubah transaksi/reservasi historis; simpan snapshot konfigurasi.
+- QRIS: Admin mengunggah gambar QRIS yang disimpan lokal; Kasir dapat menampilkannya offline. Pembayaran hanya dicatat setelah konfirmasi, bukan hanya karena gambar QRIS telah ditampilkan.
+- Autentikasi lokal menggunakan ID dan password; password harus di-hash dengan aman. Rancangan penguncian akun dan pemulihan Admin diselesaikan sebelum implementasi autentikasi.
+- Laporan harian, bulanan, dan tahunan dapat diekspor ke PDF secara offline; akses ekspor laporan keuangan lengkap hanya untuk Admin.
+- Pengujian printer Bluetooth 58/80 mm ditunda ke tahap uji perangkat. Acceptance testing transaksi gabungan, pembayaran parsial, refund, dan pemulihan data ditunda ke tahap pengujian akhir dan wajib lulus sebelum rilis.
