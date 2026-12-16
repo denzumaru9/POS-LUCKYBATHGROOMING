@@ -15,7 +15,17 @@
 - Harga layanan workbook hanya referensi historis dan harus dapat dikonfigurasi.
 - Tarif pekerja Rp5.000/ekor adalah referensi workbook, belum dianggap tarif aktif.
 
-## 3. Arsitektur
+## 3. Pengguna dan hak akses
+1. Aplikasi memiliki minimal dua peran: Admin dan Kasir.
+2. Admin memiliki hak akses penuh untuk mengatur seluruh aplikasi, termasuk master data, layanan/harga, akun pengguna, laporan, keuangan, pengaturan, printer, serta backup/restore.
+3. Setiap kasir menggunakan akun bernama masing-masing; akun kasir tidak boleh dipakai bersama jika aktivitas perlu ditelusuri per orang.
+4. Kasir hanya dapat mengakses fungsi operasional transaksi: membuat/mengelola transaksi sesuai alur kasir, menerima/mencatat pembayaran, serta melihat dan mencetak nota transaksi.
+5. Kasir tidak boleh mengakses atau mengubah pengaturan admin, master data sistem, manajemen pengguna, konfigurasi aplikasi, laporan/keuangan administratif, atau backup/restore.
+6. Setiap transaksi dan pembayaran harus menyimpan identitas akun kasir yang menjalankannya.
+7. Admin mengelola pembuatan, perubahan akses, penonaktifan, dan pemulihan akses akun kasir.
+8. Hak akses diperiksa pada lapisan aplikasi/domain, bukan hanya dengan menyembunyikan tombol di UI.
+
+## 4. Arsitektur
 1. Fungsi utama harus berjalan tanpa internet.
 2. Jangan menambah server/cloud/sinkronisasi online tanpa persetujuan.
 3. Database utama lokal menggunakan Room/SQLite.
@@ -29,7 +39,7 @@
 11. Cetak nota/bill harus tetap tersedia secara offline untuk printer yang terhubung secara lokal.
 12. Sediakan jalur alternatif PDF/simpan/bagikan jika printer tidak tersedia.
 
-## 4. Model transaksi gabungan
+## 5. Model transaksi gabungan
 1. Gunakan satu transaksi induk dengan nomor transaksi unik; transaksi dapat memuat satu atau lebih item.
 2. Item dalam transaksi dapat berasal dari kategori grooming, penitipan, dan lainnya, termasuk kombinasi beberapa kategori sekaligus.
 3. Setiap item menyimpan kategori, deskripsi/rincian, kuantitas, harga satuan, subtotal, diskon bila ada, dan snapshot nilainya.
@@ -39,7 +49,7 @@
 7. Item kategori lainnya dapat berupa produk atau jasa di luar grooming/penitipan; catat nama/deskripsi, kuantitas, dan harga yang diberikan pengguna. Jangan mengasumsikan tarif atau perlakuan HPP yang belum disepakati.
 8. Laporan keuangan harus dapat mengelompokkan nilai berdasarkan kategori item tanpa menggandakan pembayaran atau pendapatan.
 
-## 5. Integritas data dan keuangan
+## 6. Integritas data dan keuangan
 1. Nomor transaksi unik.
 2. Penyimpanan transaksi, detail, dan pembayaran harus atomik.
 3. Pembayaran parsial memiliki riwayat.
@@ -50,7 +60,7 @@
 8. Nota lama harus mempertahankan snapshot rincian, harga, dan total saat transaksi dibuat; perubahan harga master tidak boleh mengubah nota historis.
 9. Cetak ulang nota harus mengambil data transaksi tersimpan, bukan menghitung ulang menggunakan harga master terbaru.
 
-## 6. Nota dan bill
+## 7. Nota dan bill
 1. Satu nota/bill gabungan diterbitkan untuk transaksi induk dan memuat seluruh item grooming, penitipan, serta lainnya. Untuk penitipan, tagihan berjalan dan tagihan final saat checkout tetap didukung.
 2. `nota vanilla.pdf` yang diberikan pemilik menjadi referensi standar tata letak faktur. Header memuat logo/nama usaha, alamat, telepon, dan email; bagian pelanggan memuat nama customer dan nama kucing (mendukung lebih dari satu kucing); judul dokumen berupa faktur penjualan.
 3. Tabel item mengikuti kolom: No, Kode, Nama, Satuan, Qty, Harga, Jumlah. Bagian ringkasan memuat subtotal, biaya tambahan seperti ongkos kirim bila ada, dan total.
@@ -64,14 +74,15 @@
 11. Kegagalan cetak harus menampilkan alasan dan opsi mencoba lagi; jangan membuat transaksi atau pembayaran baru hanya karena cetak ulang.
 12. Nota pembayaran berikutnya dapat diterbitkan sebagai bukti pembayaran tambahan tanpa mengubah nota transaksi awal.
 
-## 7. Keamanan dan privasi
-1. Terapkan autentikasi lokal dan hak akses.
-2. Jangan menaruh kredensial/token/data sensitif di repository.
-3. Jangan mengumpulkan data pribadi berlebihan.
-4. Backup dapat dipulihkan.
-5. Penghapusan, pembatalan, restore, dan koreksi keuangan meminta konfirmasi.
+## 8. Keamanan dan privasi
+1. Terapkan autentikasi lokal dan hak akses sesuai peran Admin/Kasir.
+2. Akun setiap kasir harus dapat diidentifikasi secara individual.
+3. Jangan menaruh kredensial/token/data sensitif di repository.
+4. Jangan mengumpulkan data pribadi berlebihan.
+5. Backup dapat dipulihkan.
+6. Penghapusan, pembatalan, restore, dan koreksi keuangan meminta konfirmasi.
 
-## 8. Aturan pengerjaan asisten
+## 9. Aturan pengerjaan asisten
 1. Dahulukan blocker, dependensi, integritas database, rumus keuangan, dan acceptance criteria.
 2. Kerjakan tugas independen paralel bila aman.
 3. Jangan mengulang pemeriksaan yang masih valid.
@@ -83,8 +94,8 @@
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
-## 9. Definition of Done
+## 10. Definition of Done
 Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilaporkan, dokumentasi diperbarui, perubahan tercatat di Git, dan status verifikasi dilaporkan.
 
-## 10. Kebijakan offline
+## 11. Kebijakan offline
 Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan backup cloud; backup pada perangkat yang sama tetap berisiko jika perangkat hilang/rusak.
