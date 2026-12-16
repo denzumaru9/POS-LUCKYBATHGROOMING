@@ -14,7 +14,8 @@ Dokumen ini adalah rancangan alur sistem dan pseudocode berdasarkan keputusan pe
 - Login menggunakan akun individual.
 - Menambahkan data customer dan kucing.
 - Membuat transaksi gabungan, memilih item aktif, menerima/mencatat pembayaran, melihat dan mencetak nota.
-- Tidak dapat mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun/hak akses pengguna lain.
+- Tidak dapat mengubah pengaturan admin, master data/harga, laporan pendapatan/laba-rugi, laporan keuangan bulanan/tahunan, backup/restore, atau akun/hak akses pengguna lain.
+- Boleh membuka daftar pengeluaran harian dan menginput pengeluaran harian; input harus menunggu pemeriksaan Admin.
 - Identitas kasir disimpan pada transaksi dan pembayaran.
 
 ## 2. Flowchart login dan hak akses
@@ -318,12 +319,15 @@ flowchart TD
 - DP, pelunasan, refund, dan transaksi yang melintasi periode harus tetap dapat ditelusuri. Tanggal transaksi/layanan dan tanggal pembayaran disimpan terpisah.
 
 ### Input Admin
-- Admin dapat mencatat pengeluaran dengan tanggal/waktu, kategori, uraian/tujuan, nominal, metode/sumber dana, penerima/referensi bila ada, dan identitas Admin.
+- Kasir dapat menginput pengeluaran harian dengan tanggal/waktu, kategori, uraian/tujuan, nominal, metode/sumber dana, penerima, bukti/referensi bila ada, dan identitas Kasir. Status awal MENUNGGU PEMERIKSAAN.
+- Admin dapat menginput pengeluaran sendiri serta memeriksa input Kasir: validasi bukti, nominal, kategori, dan kewajaran; putuskan DISETUJUI atau DITOLAK dan wajib isi alasan bila ditolak.
 - Admin dapat mencatat modal awal/tambahan serta penggunaan/alokasi dana modal secara terpisah.
 - Klasifikasi minimal membedakan biaya operasional, biaya langsung/HPP, persediaan, aset/peralatan, setoran modal, penarikan modal, dan perpindahan dana. Kategori dapat dikembangkan Admin.
 - Setoran modal bukan pendapatan. Pembelian aset/persediaan atau perpindahan dana tidak otomatis menjadi beban; hindari penghitungan ganda dengan transaksi pembelian/pembayaran yang sudah tercatat.
+- Hanya catatan DISETUJUI yang masuk ke laporan keuangan final/laba-rugi. Catatan MENUNGGU PEMERIKSAAN atau DITOLAK tidak dihitung sebagai beban final.
+- Kasir tidak boleh menyetujui input sendiri atau mengubah keputusan Admin.
 - Koreksi/pembatalan dilakukan melalui reversal atau penyesuaian dengan alasan dan audit log, bukan menghapus riwayat.
-- Semua laporan dan input keuangan hanya dapat diakses Admin, ditegakkan di domain/use case.
+- Laporan laba-rugi, laporan pendapatan, saldo keuangan menyeluruh, serta laporan bulanan/tahunan hanya dapat diakses Admin. Kasir hanya dapat mengakses daftar pengeluaran harian dan menginput catatan pengeluaran harian yang menunggu pemeriksaan. Hak akses ditegakkan di domain/use case.
 
 ### Entitas data tambahan yang disarankan
 - expenses: tanggal kejadian, kategori, uraian, nominal, metode/sumber dana, penerima/referensi, status, created_by, created_at.
@@ -334,3 +338,23 @@ flowchart TD
 ### Hal yang belum boleh diasumsikan
 - Dasar pengakuan pendapatan/biaya pada transaksi DP, pembayaran bertahap, dan penitipan lintas periode masih perlu keputusan pemilik.
 - Daftar kategori biaya serta aturan pembebanan persediaan/aset perlu ditetapkan sebelum rumus akuntansi final diimplementasikan.
+
+
+### Alur pemeriksaan pengeluaran harian
+
+~~~mermaid
+flowchart TD
+  A([Kasir membuka Pengeluaran Harian]) --> B[Input rincian dan bukti pengeluaran]
+  B --> C[Simpan sebagai MENUNGGU PEMERIKSAAN]
+  C --> D[Admin membuka antrean pemeriksaan]
+  D --> E{Bukti dan rincian sah?}
+  E -- Ya --> F[Admin setujui]
+  E -- Tidak --> G[Admin tolak dan isi alasan]
+  F --> H[Status DISETUJUI; masuk laporan final]
+  G --> I[Status DITOLAK; tidak masuk laba-rugi]
+  H --> J[Simpan audit log pemeriksa dan waktu]
+  I --> J
+~~~
+
+- Daftar pengeluaran harian yang dapat dibuka Kasir hanya menampilkan catatan pengeluaran, bukan pendapatan, laba-rugi, atau saldo keuangan menyeluruh.
+- Hak akses Kasir untuk membuat dan melihat catatan pengeluaran harian tidak memberi hak untuk menyetujui, menghapus, atau mengubah catatan yang sudah diperiksa Admin.
