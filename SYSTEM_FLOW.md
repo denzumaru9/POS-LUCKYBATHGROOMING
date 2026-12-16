@@ -8,6 +8,7 @@ Dokumen ini adalah rancangan alur sistem dan pseudocode berdasarkan keputusan pe
 - Mengatur aplikasi, akun pengguna, master customer/kucing, layanan, produk, item, tarif, HPP grooming, konfigurasi pembayaran, laporan, printer, backup, dan restore.
 - Menetapkan tarif grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk, dan layanan lainnya.
 - Mengatur metode pembayaran yang tersedia: cash, transfer, dan QRIS beserta detailnya.
+- Mengatur jumlah kamar dan kapasitas tiap tipe kamar, tarif upah dan alokasi pekerja, serta profil usaha.
 
 ### Kasir
 - Login menggunakan akun individual.
@@ -112,15 +113,16 @@ flowchart TD
   I --> K{Ada tindakan pembatalan/refund?}
   J --> K
   K -- Tidak --> L[Terbitkan/perbarui bukti pembayaran]
-  K -- Ya --> M[Catat alasan dan nominal tindakan]
-  M --> N[Periksa otorisasi sesuai kebijakan]
-  N --> O[Simpan pembatalan/refund sebagai catatan terpisah]
+  K -- Ya --> M[Kasir ajukan tindakan dan alasan]
+  M --> N{Admin menyetujui?}
+  N -- Tidak --> L
+  N -- Ya --> O[Simpan pembatalan/refund sebagai catatan terpisah dengan approver]
   O --> P[Hitung status dan saldo setelah penyesuaian]
   P --> L
   L --> Q([Selesai])
 ~~~
 
-Otorisasi kasir untuk memproses atau menyetujui pembatalan/refund belum diputuskan pemilik. Sampai keputusan tersedia, jangan memberi hak otomatis kepada kasir. Jangan menghapus pembayaran awal ketika refund dilakukan.
+Kasir hanya dapat memproses pembatalan/refund setelah persetujuan Admin. Simpan identitas pemohon/pelaksana dan approver, alasan, nominal, waktu, metode/referensi. Jangan menghapus pembayaran awal ketika refund dilakukan.
 
 ## 6. Flowchart nota dan pencetakan
 
@@ -237,7 +239,7 @@ SELESAI
 - outstanding = grand_total - net_paid, dengan penanganan kelebihan bayar/refund sebagai status tersendiri, bukan saldo negatif tanpa penjelasan.
 - Semua nilai uang disimpan sebagai integer rupiah.
 - Harga/HPP snapshot disimpan pada saat item dikonfirmasi; perubahan master hanya berlaku untuk transaksi berikutnya.
-- Hari penitipan berdasarkan tanggal kalender. Keputusan apakah kedua tanggal dihitung masih terbuka.
+- Durasi penitipan dimulai dari tanggal/waktu check-in yang dicatat; satu hari tagihan untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi di luar kelipatan 24 jam masih perlu dikonfirmasi.
 - Pembayaran dapat terdiri dari DP dan pelunasan, dengan metode yang sama atau berbeda (cash, transfer, QRIS) selama diaktifkan Admin.
 
 ## 9. Entitas database yang disarankan
@@ -259,11 +261,29 @@ SELESAI
 - receipts: nomor/versi faktur dan snapshot/metadata cetak.
 
 ## 10. Keputusan terbuka sebelum rumus/otorisasi final
-1. Apakah tanggal check-in dan check-out sama-sama dihitung?
-2. Apakah HPP grooming berlaku pada jasa saja atau termasuk treatment/add-on?
-3. Apakah kasir boleh memproses pembatalan/refund atau perlu persetujuan Admin?
-4. Jumlah kamar dan kapasitas tiap tipe.
-5. Aturan perubahan tanggal setelah pembayaran.
-6. Tarif upah dan aturan pembagian pekerja.
+1. Kebijakan pembulatan sisa durasi penitipan yang belum mencapai 24 jam berikutnya.
+2. Tarif grooming dan tarif penitipan VIP/Normal yang berlaku saat ini.
+3. Rumus rinci upah pekerja dan aturan pembagian/alokasi kucing.
+4. Kebijakan penalti/pembatalan atau DP hangus, jika ada.
+5. Detail teknis QRIS dan kompatibilitas penggunaan offline/lokal.
 
 Jangan mengarang jawaban atas keputusan terbuka. Semua fitur tetap direncanakan offline-only.
+
+
+## 11. Perubahan tanggal penitipan setelah pembayaran
+
+~~~mermaid
+flowchart TD
+  A([Customer meminta perubahan tanggal]) --> B[Validasi transaksi dan jadwal baru]
+  B --> C[Hitung ulang biaya berdasarkan check-in baru]
+  C --> D[Tampilkan total baru dan selisih pembayaran]
+  D --> E[Admin menilai kondisi transaksi]
+  E --> F[Admin menetapkan perlakuan kelebihan/kekurangan]
+  F --> G[Catat keputusan, alasan, nominal, waktu, dan Admin]
+  G --> H[Perbarui jadwal tanpa menghapus histori pembayaran]
+~~~
+
+Perlakuan kelebihan pembayaran sepenuhnya ditentukan Admin berdasarkan kondisi transaksi. Tidak ada konversi otomatis menjadi kredit atau refund. Jika diputuskan refund, proses refund tetap mengikuti approval Admin dan dicatat sebagai entri terpisah.
+
+## 12. Aturan HPP grooming
+HPP yang dikonfigurasi Admin diterapkan hanya pada jasa grooming. Add-on/treatment tambahan tidak otomatis dikenai HPP grooming.
