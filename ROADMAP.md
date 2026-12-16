@@ -153,3 +153,10 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Laporan harian, bulanan, dan tahunan hanya dapat diakses Admin.
 - Kasir dapat memasukkan pengeluaran harian yang menunggu pemeriksaan Admin; hanya pengeluaran yang disetujui masuk laporan final. Admin memasukkan pengeluaran dan catatan penggunaan/modal; klasifikasi harus membedakan beban, persediaan, aset, setoran/penarikan modal, dan perpindahan dana.
 - Laba-rugi tidak boleh menyamakan seluruh arus kas keluar dengan beban atau setoran modal dengan pendapatan.
+
+## Ketentuan basis pendapatan dan modal
+- Pendapatan dicatat berdasarkan tanggal uang diterima (basis kas), termasuk DP dan pembayaran sebagian; sisa tagihan yang belum dibayar ditampilkan terpisah.
+- Refund yang benar-benar dibayar menjadi pengurang penerimaan pada tanggal refund dan harus tertaut ke transaksi asal.
+- Admin mencatat modal awal, tambahan, dan penarikan; saldo modal berjalan = modal awal + tambahan - penarikan. Modal tidak boleh dicampur dengan pendapatan atau beban usaha.
+- Input pengeluaran oleh Kasir wajib menyertakan lampiran bukti lokal sebelum dapat dikirim ke Admin. Lampiran harus ikut backup/restore.
+- Laporan penerimaan, tagihan, arus kas, modal, dan laba/rugi harus dibedakan. Kebijakan pengakuan HPP/biaya langsung dan persediaan/aset perlu diselesaikan konsisten sebelum implementasi laporan final.
