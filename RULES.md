@@ -10,6 +10,7 @@
 ## 2. Ketentuan bisnis yang diputuskan
 - Grooming: HPP 30%, income 70%.
 - Penitipan: tarif berbeda menurut tipe kamar VIP/Normal.
+- Satu transaksi dapat memuat gabungan item grooming, penitipan, dan transaksi lainnya.
 - Operasional aplikasi: offline-only.
 - Harga layanan workbook hanya referensi historis dan harus dapat dikonfigurasi.
 - Tarif pekerja Rp5.000/ekor adalah referensi workbook, belum dianggap tarif aktif.
@@ -28,7 +29,17 @@
 11. Cetak nota/bill harus tetap tersedia secara offline untuk printer yang terhubung secara lokal.
 12. Sediakan jalur alternatif PDF/simpan/bagikan jika printer tidak tersedia.
 
-## 4. Integritas data dan keuangan
+## 4. Model transaksi gabungan
+1. Gunakan satu transaksi induk dengan nomor transaksi unik; transaksi dapat memuat satu atau lebih item.
+2. Item dalam transaksi dapat berasal dari kategori grooming, penitipan, dan lainnya, termasuk kombinasi beberapa kategori sekaligus.
+3. Setiap item menyimpan kategori, deskripsi/rincian, kuantitas, harga satuan, subtotal, diskon bila ada, dan snapshot nilainya.
+4. Satu transaksi induk memiliki satu ringkasan total tagihan dan satu riwayat pembayaran; nota/bill menampilkan seluruh item secara terperinci.
+5. Item penitipan tetap memiliki relasi operasional sendiri untuk reservasi, jadwal, check-in, checkout, tipe kamar, dan okupansi; penggabungan tagihan tidak menghapus alur tersebut.
+6. Item grooming tetap menyimpan rincian kucing, layanan/treatment, serta dasar perhitungan HPP/income.
+7. Item kategori lainnya dapat berupa produk atau jasa di luar grooming/penitipan; catat nama/deskripsi, kuantitas, dan harga yang diberikan pengguna. Jangan mengasumsikan tarif atau perlakuan HPP yang belum disepakati.
+8. Laporan keuangan harus dapat mengelompokkan nilai berdasarkan kategori item tanpa menggandakan pembayaran atau pendapatan.
+
+## 5. Integritas data dan keuangan
 1. Nomor transaksi unik.
 2. Penyimpanan transaksi, detail, dan pembayaran harus atomik.
 3. Pembayaran parsial memiliki riwayat.
@@ -39,8 +50,8 @@
 8. Nota lama harus mempertahankan snapshot rincian, harga, dan total saat transaksi dibuat; perubahan harga master tidak boleh mengubah nota historis.
 9. Cetak ulang nota harus mengambil data transaksi tersimpan, bukan menghitung ulang menggunakan harga master terbaru.
 
-## 5. Nota dan bill
-1. Nota tersedia untuk transaksi grooming; bill/tagihan tersedia untuk penitipan, termasuk tagihan berjalan bila diperlukan dan tagihan final saat checkout.
+## 6. Nota dan bill
+1. Satu nota/bill gabungan diterbitkan untuk transaksi induk dan memuat seluruh item grooming, penitipan, serta lainnya. Untuk penitipan, tagihan berjalan dan tagihan final saat checkout tetap didukung.
 2. Sediakan pratinjau sebelum cetak dan opsi cetak ulang.
 3. Isi minimal: nama usaha, nomor transaksi, tanggal/waktu, customer, rincian kucing/layanan atau masa penitipan, kuantitas, harga, subtotal, potongan bila ada, total, pembayaran, metode pembayaran, sisa, dan status pembayaran.
 4. Informasi yang belum tersedia tidak boleh direkayasa; tampilkan hanya data yang valid.
@@ -50,14 +61,14 @@
 8. Kegagalan cetak harus menampilkan alasan dan opsi mencoba lagi; jangan membuat transaksi atau pembayaran baru hanya karena cetak ulang.
 9. Nota pembayaran berikutnya dapat diterbitkan sebagai bukti pembayaran tambahan tanpa mengubah nota transaksi awal.
 
-## 6. Keamanan dan privasi
+## 7. Keamanan dan privasi
 1. Terapkan autentikasi lokal dan hak akses.
 2. Jangan menaruh kredensial/token/data sensitif di repository.
 3. Jangan mengumpulkan data pribadi berlebihan.
 4. Backup dapat dipulihkan.
 5. Penghapusan, pembatalan, restore, dan koreksi keuangan meminta konfirmasi.
 
-## 7. Aturan pengerjaan asisten
+## 8. Aturan pengerjaan asisten
 1. Dahulukan blocker, dependensi, integritas database, rumus keuangan, dan acceptance criteria.
 2. Kerjakan tugas independen paralel bila aman.
 3. Jangan mengulang pemeriksaan yang masih valid.
@@ -69,8 +80,8 @@
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
-## 8. Definition of Done
+## 9. Definition of Done
 Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilaporkan, dokumentasi diperbarui, perubahan tercatat di Git, dan status verifikasi dilaporkan.
 
-## 9. Kebijakan offline
+## 10. Kebijakan offline
 Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan backup cloud; backup pada perangkat yang sama tetap berisiko jika perangkat hilang/rusak.
