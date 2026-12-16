@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -97,7 +98,13 @@ private fun PosApp() {
             }
         ) { padding ->
             when (selectedTab) {
-                0 -> DashboardScreen(Modifier.padding(padding))
+                0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
+                    selectedTab = when (moduleTitle) {
+                        "Transaksi baru" -> 1
+                        "Customer & kucing" -> 2
+                        else -> 3
+                    }
+                }
                 1 -> TransactionScreen(
                     Modifier.padding(padding),
                     repository,
@@ -120,7 +127,7 @@ private fun PosApp() {
 }
 
 @Composable
-private fun DashboardScreen(modifier: Modifier = Modifier) {
+private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (String) -> Unit = {}) {
     val modules = listOf(
         Module("Transaksi baru", "Grooming, penitipan, item lain", Icons.Default.PointOfSale),
         Module("Customer & kucing", "Profil dan riwayat layanan", Icons.Default.Pets),
@@ -152,7 +159,7 @@ private fun DashboardScreen(modifier: Modifier = Modifier) {
             modules.chunked(2).forEach { rowModules ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     rowModules.forEach { module ->
-                        ModuleCard(module, Modifier.weight(1f))
+                        ModuleCard(module, Modifier.weight(1f), onClick = { onModuleClick(module.title) })
                     }
                     if (rowModules.size == 1) Spacer(Modifier.weight(1f))
                 }
@@ -174,8 +181,8 @@ private fun DashboardScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ModuleCard(module: Module, modifier: Modifier = Modifier) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = modifier) {
+private fun ModuleCard(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = modifier.clickable(onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Box(Modifier.size(38.dp).background(Color(0xFFE8F0EB), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Icon(module.icon, contentDescription = null, tint = Green)
