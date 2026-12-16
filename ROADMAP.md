@@ -64,7 +64,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 ## Tahap 6 — Modul item penitipan
 - Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
-- Hitung durasi sejak tanggal/waktu check-in yang dicatat, satu hari tagihan untuk setiap 24 jam yang telah selesai; validasi kapasitas kamar yang dapat diatur Admin.
+- Hitung durasi sejak timestamp check-in: setiap 24 jam penuh adalah satu hari tagihan; sisa 6 jam atau lebih menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari. Validasi kapasitas kamar yang dapat diatur Admin.
 - Tambahan makanan, vitamin/obat, grooming, transport; pembayaran bertahap.
 - Sediakan bill penitipan: estimasi/tagihan berjalan dan bill final saat checkout, dengan riwayat pembayaran serta sisa tagihan.
 - Sediakan pratinjau, cetak ulang, dan PDF.
@@ -135,7 +135,7 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Peran Admin/Kasir: Admin memiliki akses penuh. Kasir memakai akun individual dan boleh menjalankan transaksi, memilih item, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun pengguna.
 - Semua tarif/harga dikelola Admin: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk dan layanan lainnya. Admin mengatur kode, nama, satuan, harga, dan status item. Kasir memilih item aktif; tidak boleh mengubah harga.
 - Snapshot transaksi wajib menyimpan nilai historis item dan HPP yang berlaku agar perubahan master tidak mengubah transaksi/nota lama.
-- Durasi penitipan dimulai dari timestamp check-in; satu hari tagihan untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi belum mencapai 24 jam berikutnya perlu dikonfirmasi.
+- Durasi penitipan dimulai dari timestamp check-in; setiap 24 jam penuh dihitung satu hari tagihan. Sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan; sisa kurang dari 6 jam tidak menambah hari.
 - Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
 - Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi.
 - Perubahan tanggal penitipan setelah DP: sistem menghitung ulang biaya; perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi, tanpa kredit/refund otomatis; keputusan wajib diaudit.
