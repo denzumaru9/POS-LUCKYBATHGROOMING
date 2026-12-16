@@ -3,6 +3,8 @@ package com.luckybathgrooming.pos
 import android.os.Bundle
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.TransactionLineEntity
+import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
@@ -203,6 +205,13 @@ private fun TransactionScreen(
     val lines = remember { mutableStateListOf<DraftLine>() }
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    var selectedTransactionId by remember { mutableStateOf<Long?>(null) }
+    var detailLines by remember { mutableStateOf<List<TransactionLineEntity>>(emptyList()) }
+    var detailPayments by remember { mutableStateOf<List<TransactionPaymentEntity>>(emptyList()) }
+    var detailPaymentAmount by remember { mutableStateOf("") }
+    var detailPaymentMethod by remember { mutableStateOf("Tunai") }
+    var detailMessage by remember { mutableStateOf("") }
+    var detailLoading by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("Grooming") }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
@@ -216,6 +225,25 @@ private fun TransactionScreen(
     val excess = (paid - subtotal).coerceAtLeast(0L)
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
     val selectedCat = cats.firstOrNull { it.catId == selectedCatId }
+
+    LaunchedEffect(selectedTransactionId) {
+        val id = selectedTransactionId
+        if (id != null) {
+            detailLoading = true
+            try {
+                detailLines = transactionRepository.getLines(id)
+                detailPayments = transactionRepository.getPayments(id)
+                detailMessage = ""
+            } catch (error: Exception) {
+                detailMessage = error.message ?: "Detail transaksi gagal dimuat."
+            } finally {
+                detailLoading = false
+            }
+        } else {
+            detailLines = emptyList()
+            detailPayments = emptyList()
+        }
+    }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -336,7 +364,7 @@ private fun TransactionScreen(
             SummaryRow("Sudah dibayar", Rupiah.format(paid), false)
             SummaryRow("Sisa tagihan", Rupiah.format(remaining), true)
             if (excess > 0L) Text("Kelebihan pembayaran: ${Rupiah.format(excess)} — perlu keputusan Admin, tidak otomatis menjadi saldo customer.", color = Color(0xFF9A6426), fontSize = 12.sp)
-            if (paid > 0L) Text("Metode draft: $paymentMethod. Pembayaran nyata belum dicatat.", color = Muted, fontSize = 11.sp)
+            if (paid > 0L) Text("Metode pembayaran awal: $paymentMethod.", color = Muted, fontSize = 11.sp)
         }
         if (validationMessage.isNotBlank()) {
             Text(validationMessage, color = if (validationMessage.startsWith("Item")) Green else Color(0xFFB34F48), fontSize = 12.sp)
@@ -426,8 +454,121 @@ private fun TransactionScreen(
                             fontSize = 11.sp
                         )
                         SummaryRow("Total", Rupiah.format(transaction.totalAmount), true)
+                        OutlinedButton(
+                            onClick = {
+                                selectedTransactionId = if (selectedTransactionId == transaction.transactionId) null else transaction.transactionId
+                                detailPaymentAmount = ""
+                                detailMessage = ""
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.ReceiptLong, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (selectedTransactionId == transaction.transactionId) "Tutup detail" else "Detail & pembayaran")
+                        }
                     }
                     if (transaction != savedTransactions.take(10).last()) HorizontalDivider(color = Color(0xFFE9EDEA))
+                }
+            }
+        }
+        val selectedTransaction = savedTransactions.firstOrNull { it.transactionId == selectedTransactionId }
+        if (selectedTransaction != null) {
+            FormSection("Detail transaksi ${selectedTransaction.transactionCode}") {
+                if (detailLoading) {
+                    CircularProgressIndicator(color = Green)
+                } else {
+                    Text("Customer: ${selectedTransaction.customerNameSnapshot}", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text("Rincian item", color = Muted, fontSize = 12.sp)
+                    detailLines.forEach { line ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(line.itemNameSnapshot, color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${line.category} • ${line.quantity} × ${Rupiah.format(line.unitPriceSnapshot)}" +
+                                    (line.catNameSnapshot?.let { " • Kucing: $it" } ?: ""),
+                                color = Muted,
+                                fontSize = 11.sp
+                            )
+                            SummaryRow("Jumlah", Rupiah.format(line.lineTotalSnapshot), false)
+                        }
+                    }
+                    HorizontalDivider(color = Color(0xFFE9EDEA))
+                    SummaryRow("Total bill", Rupiah.format(selectedTransaction.totalAmount), true)
+                    Text("Riwayat pembayaran", color = Muted, fontSize = 12.sp)
+                    if (detailPayments.isEmpty()) {
+                        Text("Belum ada pembayaran.", color = Muted, fontSize = 12.sp)
+                    } else {
+                        detailPayments.forEach { payment ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(payment.method, color = Ink, fontSize = 12.sp)
+                                    Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(payment.receivedAtEpochMillis)), color = Muted, fontSize = 10.sp)
+                                }
+                                Text(Rupiah.format(payment.amount), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    val paidForDetail = detailPayments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+                    val outstanding = (selectedTransaction.totalAmount - paidForDetail).coerceAtLeast(0L)
+                    SummaryRow("Sudah diterima", Rupiah.format(paidForDetail), false)
+                    SummaryRow("Sisa tagihan", Rupiah.format(outstanding), true)
+                    if (outstanding > 0L) {
+                        Text("Catat pembayaran lanjutan", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Tunai", "Transfer", "QRIS").forEach { method ->
+                                FilterChip(
+                                    selected = detailPaymentMethod == method,
+                                    onClick = { detailPaymentMethod = method },
+                                    label = { Text(method, fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = detailPaymentAmount,
+                            onValueChange = { detailPaymentAmount = it.filter(Char::isDigit) },
+                            label = { Text("Nominal pembayaran (Rp)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Button(
+                            onClick = {
+                                val amount = detailPaymentAmount.toLongOrNull()
+                                if (amount == null || amount <= 0L) {
+                                    detailMessage = "Masukkan nominal pembayaran lebih dari nol."
+                                } else if (amount > outstanding) {
+                                    detailMessage = "Nominal melebihi sisa tagihan."
+                                } else {
+                                    scope.launch {
+                                        detailLoading = true
+                                        try {
+                                            transactionRepository.addPayment(
+                                                transactionId = selectedTransaction.transactionId,
+                                                amount = amount,
+                                                method = detailPaymentMethod,
+                                                receivedAtEpochMillis = System.currentTimeMillis()
+                                            )
+                                            detailPaymentAmount = ""
+                                            detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
+                                            detailMessage = "Pembayaran berhasil dicatat."
+                                        } catch (error: Exception) {
+                                            detailMessage = error.message ?: "Pembayaran gagal dicatat."
+                                        } finally {
+                                            detailLoading = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Green)
+                        ) {
+                            Icon(Icons.Default.Payments, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Simpan pembayaran")
+                        }
+                    }
+                    if (detailMessage.isNotBlank()) {
+                        Text(detailMessage, color = if (detailMessage.contains("berhasil")) Green else Color(0xFFB34F48), fontSize = 12.sp)
+                    }
                 }
             }
         }
