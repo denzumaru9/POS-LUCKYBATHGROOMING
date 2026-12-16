@@ -234,3 +234,12 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Form Transaksi Baru kini memilih customer dari daftar customer terdaftar dan menampilkan kucing berdasarkan customer terpilih.
 - Item kategori Grooming atau Penitipan memerlukan pilihan kucing saat draft diperiksa; item umum/produk tetap dapat memakai transaksi tanpa kucing.
 - Data masih in-memory. Belum ada persistensi Room, penyimpanan transaksi, atau pengujian build Android.
+
+
+### Fondasi database lokal Room — tahap awal
+- Dependensi Room 2.8.5 dan KSP ditambahkan menggunakan panduan resmi Android Developers.
+- Entity `CustomerEntity` dan `CatEntity` dibuat; setiap kucing memiliki foreign key ke customer. Penghapusan customer yang masih memiliki kucing dibatasi oleh foreign key RESTRICT.
+- DAO menyediakan observasi Flow, penambahan data, dan pencarian customer/kucing.
+- `PosDatabase` menyediakan database lokal bernama `pos_luckybathgrooming.db`.
+- `CustomerCatRepository` menangani validasi nama dan memastikan customer ada sebelum kucing ditambahkan.
+- Catatan penting: layar Compose saat ini masih memakai state sementara. Repository Room belum dihubungkan ke layar. Build Gradle, KSP generation, migrasi, dan uji perangkat belum dijalankan.
