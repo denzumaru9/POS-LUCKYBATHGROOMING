@@ -58,7 +58,8 @@ class TransactionRepository(
         lines: List<NewTransactionLine>,
         paymentAmount: Long,
         paymentMethod: String,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        paymentReference: String = ""
     ): Long {
         val customer = customerCatDao.getCustomer(customerId)
             ?: throw IllegalArgumentException("Customer tidak ditemukan.")
@@ -115,7 +116,8 @@ class TransactionRepository(
                 transactionId = 0L,
                 amount = paymentAmount,
                 method = paymentMethod,
-                receivedAtEpochMillis = nowEpochMillis
+                receivedAtEpochMillis = nowEpochMillis,
+                reference = paymentReference.trim()
             )
         } else null
         return transactionDao.insertCompleteBill(header, lineEntities, payment)
