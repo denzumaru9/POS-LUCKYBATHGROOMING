@@ -25,6 +25,23 @@ class TransactionRepository(
     fun observeTransactions(): Flow<List<PosTransactionEntity>> =
         transactionDao.observeTransactions()
 
+    suspend fun addPayment(
+        transactionId: Long,
+        amount: Long,
+        method: String,
+        receivedAtEpochMillis: Long,
+        reference: String = ""
+    ): Long {
+        require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+        return transactionDao.appendPayment(
+            transactionId,
+            amount,
+            method,
+            receivedAtEpochMillis,
+            reference.trim()
+        )
+    }
+
     suspend fun createBill(
         customerId: Long,
         lines: List<NewTransactionLine>,
