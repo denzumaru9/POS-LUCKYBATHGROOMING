@@ -207,3 +207,12 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+## Implementasi UI awal
+
+- Fondasi project Android Kotlin + Jetpack Compose berada pada branch `feature/android-ui-foundation`.
+- Layar pertama: dashboard offline dengan navigasi Beranda, Transaksi, Data, dan Lainnya serta pintasan modul.
+- Layar selain dashboard masih berupa placeholder; belum ada data transaksi nyata atau database Room.
+- Lihat `UI_SPEC.md` untuk struktur layar dan batasan arsitektur.
+- Belum dinyatakan build-valid atau siap dipasang; sinkronisasi Gradle dan uji pada Android Studio/perangkat masih diperlukan.
