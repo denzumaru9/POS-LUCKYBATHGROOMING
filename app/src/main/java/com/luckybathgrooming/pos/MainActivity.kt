@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
 private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null) {
-    val total: Long get() = qty * unitPrice
+    val total: Long get() = Math.multiplyExact(qty.toLong(), unitPrice)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -229,8 +229,12 @@ private fun TransactionScreen(
     var paymentAmount by remember { mutableStateOf("") }
     var paymentReference by remember { mutableStateOf("") }
     var validationMessage by remember { mutableStateOf("") }
-    val subtotal = lines.sumOf { it.total }
-    val paid = paymentAmount.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+    val subtotalCalculation = runCatching {
+        lines.fold(0L) { total, line -> Math.addExact(total, line.total) }
+    }
+    val subtotal = subtotalCalculation.getOrNull() ?: 0L
+    val parsedPaymentAmount = paymentAmount.toLongOrNull()
+    val paid = parsedPaymentAmount?.coerceAtLeast(0L) ?: 0L
     val remaining = (subtotal - paid).coerceAtLeast(0L)
     val excess = (paid - subtotal).coerceAtLeast(0L)
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
@@ -326,8 +330,13 @@ private fun TransactionScreen(
                 onClick = {
                     val qty = quantity.toIntOrNull() ?: 0
                     val price = unitPrice.toLongOrNull() ?: -1L
+                    val lineTotal = if (qty > 0 && price >= 0L) {
+                        runCatching { Math.multiplyExact(qty.toLong(), price) }.getOrNull()
+                    } else null
                     if (itemName.isBlank() || qty < 1 || price < 0L) {
                         validationMessage = "Isi nama item, qty minimal 1, dan harga yang valid."
+                    } else if (lineTotal == null) {
+                        validationMessage = "Total item terlalu besar untuk diproses. Periksa qty dan harga."
                     } else if ((category == "Grooming" || category == "Penitipan") && selectedCat == null) {
                         validationMessage = "Pilih kucing terlebih dahulu untuk item Grooming atau Penitipan."
                     } else {
@@ -385,7 +394,7 @@ private fun TransactionScreen(
                 }
             }
             HorizontalDivider(color = Color(0xFFE0E6E1))
-            SummaryRow("Subtotal", Rupiah.format(subtotal), true)
+            SummaryRow("Subtotal", if (subtotalCalculation.isSuccess) Rupiah.format(subtotal) else "Nominal terlalu besar", true)
         }
         FormSection("4. Pembayaran") {
             Text("Metode pembayaran", color = Muted, fontSize = 12.sp)
@@ -403,6 +412,12 @@ private fun TransactionScreen(
             )
             if (paid > 0L) OutlinedTextField(value = paymentReference, onValueChange = { paymentReference = it }, label = { Text("Referensi pembayaran (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             SummaryRow("Sudah dibayar", Rupiah.format(paid), false)
+            if (paymentAmount.isNotBlank() && parsedPaymentAmount == null) {
+                Text("Nominal pembayaran terlalu besar atau tidak valid.", color = Color(0xFFB34F48), fontSize = 12.sp)
+            }
+            if (subtotalCalculation.isFailure) {
+                Text("Total bill melebihi batas nominal yang didukung.", color = Color(0xFFB34F48), fontSize = 12.sp)
+            }
             SummaryRow("Sisa tagihan", Rupiah.format(remaining), true)
             if (excess > 0L) Text("Kelebihan pembayaran: ${Rupiah.format(excess)} — perlu keputusan Admin, tidak otomatis menjadi saldo customer.", color = Color(0xFF9A6426), fontSize = 12.sp)
             if (paid > 0L) Text("Metode pembayaran awal: $paymentMethod.", color = Muted, fontSize = 11.sp)
@@ -415,6 +430,8 @@ private fun TransactionScreen(
                 val problem = when {
                     selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
+                    subtotalCalculation.isFailure -> "Total bill melebihi batas nominal yang didukung."
+                    paymentAmount.isNotBlank() && parsedPaymentAmount == null -> "Nominal pembayaran terlalu besar atau tidak valid."
                     lines.any { (it.category == "Grooming" || it.category == "Penitipan") && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
                     paid > subtotal -> "Pembayaran awal tidak boleh melebihi total bill. Kelebihan perlu keputusan Admin."
                     else -> ""
