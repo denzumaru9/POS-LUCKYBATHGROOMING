@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -284,7 +285,7 @@ private fun TransactionScreen(
                     )
                 }
                 if (selectedCustomer != null) {
-                    Text("Pilih kucing (opsional untuk item umum)", color = Muted, fontSize = 12.sp)
+                    Text("Kucing default untuk item Grooming/Penitipan baru", color = Muted, fontSize = 12.sp)
                     if (cats.isEmpty()) {
                         Text("Customer ini belum memiliki data kucing.", color = Muted, fontSize = 12.sp)
                     } else {
@@ -355,7 +356,7 @@ private fun TransactionScreen(
                             Text("${line.category} • ${line.qty} × ${Rupiah.format(line.unitPrice)}", color = Muted, fontSize = 11.sp)
                             if (line.category == "Grooming" || line.category == "Penitipan") {
                                 Text("Kucing untuk item ini:", color = Muted, fontSize = 10.sp)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     cats.forEach { cat ->
                                         FilterChip(
                                             selected = line.catId == cat.catId,
