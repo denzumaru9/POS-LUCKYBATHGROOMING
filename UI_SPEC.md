@@ -82,3 +82,9 @@ Workflow GitHub Actions telah diperbaiki agar memakai Android SDK Manager dari l
 - Satu bill dapat memuat layanan untuk beberapa kucing milik customer yang sama.
 - Customer harus dipilih sebelum item layanan; mengganti customer akan membersihkan draft item agar relasi kucing dari customer sebelumnya tidak terbawa.
 - Repository tetap memvalidasi bahwa setiap cat_id benar-benar milik customer transaksi.
+
+
+### Referensi pembayaran
+- Form pembayaran awal dan pembayaran lanjutan menyediakan kolom referensi opsional.
+- Referensi tersimpan pada baris pembayaran dan ditampilkan pada detail transaksi bila terisi.
+- Kolom ini belum menggantikan bukti transfer atau verifikasi QRIS. Identitas pencatat akan diisi setelah autentikasi pengguna tersedia.
