@@ -10,8 +10,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 1 — Analisis proses bisnis dan validasi aturan
 - Petakan alur grooming, penitipan, pembayaran, kas, laporan, kalender, dan upah.
-- Validasi aturan hitung hari inap, tarif VIP/Normal, layanan tambahan, pembayaran parsial, dan dasar HPP.
-- Konfirmasi apakah HPP 30% berlaku pada jasa saja atau termasuk treatment tambahan.
+- Validasi tarif VIP/Normal, aturan durasi 24 jam sejak check-in, layanan tambahan, pembayaran parsial, dan dasar HPP.
+- Tetapkan HPP grooming yang dapat dikonfigurasi Admin dan hanya berlaku pada jasa grooming, bukan add-on.
 - Konfirmasi tarif pekerja per ekor dan kebutuhan multi-kucing per transaksi.
 - Tetapkan `nota vanilla.pdf` sebagai referensi format faktur standar: identitas/logo usaha, alamat, telepon, email, customer, nama kucing (bisa lebih dari satu), judul faktur, tabel No/Kode/Nama/Satuan/Qty/Harga/Jumlah, subtotal, biaya tambahan seperti ongkos kirim, dan total.
 - Rincian pembayaran, metode, sisa, serta status pembayaran ditampilkan bila relevan.
@@ -40,7 +40,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 4 — Master data
 - Customer dan kontak; profil kucing; layanan dan harga; tipe kamar dan kapasitas; karyawan dan pengaturan upah.
-- Pengaturan identitas usaha untuk nota: nama usaha, alamat, nomor kontak, dan teks footer opsional.
+- Pengaturan identitas usaha untuk nota/laporan: nama usaha, alamat, telepon, email, dan nomor rekening bank; simpan nilai aktual secara lokal.
+- Admin mengatur tarif upah dan aturan alokasi/distribusi pekerja.
 - Pengaturan printer: jenis koneksi yang didukung, perangkat terpasang, lebar kertas 58/80 mm jika kompatibel, jumlah salinan, dan opsi cetak otomatis/manual.
 - Pengelolaan akun pengguna/kasir oleh admin: nama pengguna unik dan pengaturan akses akun.
 - Hasil: CRUD master data dan validasi duplikasi.
@@ -63,7 +64,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 ## Tahap 6 — Modul item penitipan
 - Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
-- Hitung durasi sesuai aturan hari inap yang telah disetujui.
+- Hitung durasi sejak tanggal/waktu check-in yang dicatat, satu hari tagihan untuk setiap 24 jam yang telah selesai; validasi kapasitas kamar yang dapat diatur Admin.
 - Tambahan makanan, vitamin/obat, grooming, transport; pembayaran bertahap.
 - Sediakan bill penitipan: estimasi/tagihan berjalan dan bill final saat checkout, dengan riwayat pembayaran serta sisa tagihan.
 - Sediakan pratinjau, cetak ulang, dan PDF.
@@ -134,6 +135,7 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Peran Admin/Kasir: Admin memiliki akses penuh. Kasir memakai akun individual dan boleh menjalankan transaksi, memilih item, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun pengguna.
 - Semua tarif/harga dikelola Admin: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk dan layanan lainnya. Admin mengatur kode, nama, satuan, harga, dan status item. Kasir memilih item aktif; tidak boleh mengubah harga.
 - Snapshot transaksi wajib menyimpan nilai historis item dan HPP yang berlaku agar perubahan master tidak mengubah transaksi/nota lama.
-- Durasi penitipan memakai tanggal kalender. Aturan inklusif/eksklusif tanggal check-in/check-out harus dikonfirmasi sebelum rumus final dibuat.
+- Durasi penitipan dimulai dari timestamp check-in; satu hari tagihan untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi belum mencapai 24 jam berikutnya perlu dikonfirmasi.
 - Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
-- Pembatalan dan refund dicatat per transaksi dengan nominal, alasan, metode/referensi, waktu, serta pengguna pelaksana. Hak persetujuan kasir/admin masih perlu diputuskan.
+- Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi.
+- Perubahan tanggal penitipan setelah DP: sistem menghitung ulang biaya; perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi, tanpa kredit/refund otomatis; keputusan wajib diaudit.
