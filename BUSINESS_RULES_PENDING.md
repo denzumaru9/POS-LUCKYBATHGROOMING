@@ -13,8 +13,9 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Snapshot harga dan rincian transaksi harus mempertahankan nilai historis.
 
 ### Grooming dan penitipan
-- HPP grooming dapat dikonfigurasi Admin dan hanya berlaku pada jasa grooming, bukan add-on.
-- HPP 30% / income 70% adalah nilai acuan awal, bukan angka permanen yang tidak dapat diubah.
+- Admin cukup memasukkan persentase HPP grooming satu kali melalui menu Pengaturan HPP; sistem menerapkannya otomatis pada transaksi grooming baru.
+- Admin boleh mengubah persentase kapan saja. Perubahan hanya berlaku untuk transaksi setelah perubahan; transaksi lama mempertahankan snapshot persentase dan nominal HPP saat transaksi dibuat.
+- HPP hanya diterapkan pada jasa grooming, bukan add-on/treatment tambahan. Angka 30% HPP / 70% income dari workbook hanya referensi historis, bukan nilai aktif otomatis.
 - Tarif penitipan berbeda untuk kamar VIP dan Normal; tarif dikelola Admin.
 - Durasi penitipan dimulai dari tanggal dan waktu check-in yang dimasukkan/dicatat.
 - Setiap 24 jam penuh sejak waktu check-in dihitung sebagai satu hari tagihan; sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari.
