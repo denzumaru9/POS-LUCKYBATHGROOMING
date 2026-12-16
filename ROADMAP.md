@@ -34,7 +34,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
 - Implementasikan login lokal dengan akun bernama untuk setiap pengguna dan kontrol hak akses berbasis peran.
 - Admin memiliki akses penuh untuk mengelola seluruh aplikasi, master data, pengguna/kasir, harga, laporan, keuangan, pengaturan, backup/restore, dan printer.
-- Kasir hanya memiliki akses ke alur transaksi: membuat/mengelola transaksi, menerima pembayaran, serta melihat/mencetak nota transaksi; tidak dapat membuka menu pengaturan/admin.
+- Kasir memakai akun individual; boleh menjalankan transaksi, mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun/hak akses pengguna lain.
 - Simpan identitas akun kasir pada setiap transaksi dan catatan pembayaran agar aktivitas dapat ditelusuri.
 - Hasil: database stabil, migrasi teruji, akses dasar berfungsi.
 
