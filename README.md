@@ -227,3 +227,10 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Setelah customer dipilih, layar menampilkan kucing yang terkait dan memungkinkan penambahan kucing beserta catatan opsional.
 - Relasi satu-ke-banyak disimulasikan menggunakan customer_id pada state UI. Belum ada penyimpanan Room/SQLite; data hilang ketika Activity/app dibuat ulang.
 - Fitur ini adalah fondasi UI, bukan data operasional produksi. Validasi domain, pencarian, edit/hapus, riwayat layanan, dan integrasi transaksi masih harus dibuat.
+
+
+### Integrasi Customer & Kucing dengan draft transaksi
+- State daftar customer dan kucing dipindahkan ke tingkat aplikasi sehingga tetap tersedia saat berpindah antara tab Data dan Transaksi selama sesi aplikasi berjalan.
+- Form Transaksi Baru kini memilih customer dari daftar customer terdaftar dan menampilkan kucing berdasarkan customer terpilih.
+- Item kategori Grooming atau Penitipan memerlukan pilihan kucing saat draft diperiksa; item umum/produk tetap dapat memakai transaksi tanpa kucing.
+- Data masih in-memory. Belum ada persistensi Room, penyimpanan transaksi, atau pengujian build Android.
