@@ -1,0 +1,100 @@
+# Roadmap Pengerjaan — POS Luckybathgrooming
+
+Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika aman, tetapi acceptance gate tetap harus dipenuhi.
+
+## Tahap 0 — Inisialisasi dan spesifikasi
+- Tetapkan ruang lingkup, aturan, command, dan struktur dokumentasi.
+- Catat enam lembar Excel sebagai sumber proses bisnis.
+- Pisahkan fakta workbook, keputusan pemilik, dan rekomendasi teknis.
+- Hasil: README, ROADMAP, RULES, COMMANDS, daftar pertanyaan bisnis.
+
+## Tahap 1 — Analisis proses bisnis dan validasi aturan
+- Petakan alur grooming, penitipan, pembayaran, kas, laporan, kalender, dan upah.
+- Validasi aturan hitung hari inap, tarif VIP/Normal, layanan tambahan, pembayaran parsial, dan dasar HPP.
+- Konfirmasi apakah HPP 30% berlaku pada jasa saja atau termasuk treatment tambahan.
+- Konfirmasi tarif pekerja per ekor dan kebutuhan multi-kucing per transaksi.
+- Hasil: spesifikasi bisnis tervalidasi dan kamus data.
+
+## Tahap 2 — Fondasi Android
+- Buat proyek Android Kotlin + Jetpack Compose.
+- Tetapkan arsitektur berlapis: UI, domain/use cases, data/repository.
+- Siapkan dependency injection, navigasi, tema, format Rupiah, dan penanganan error.
+- Tetapkan minimum Android SDK setelah kompatibilitas perangkat ditentukan.
+- Hasil: aplikasi dapat dibangun dan dijalankan pada emulator/perangkat.
+
+## Tahap 3 — Database lokal dan keamanan
+- Implementasikan Room/SQLite dan skema awal.
+- Entitas: users, customers, cats, services, rooms, orders, payments, expenses, employees, wages, settings, audit_logs.
+- Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
+- Implementasikan PIN/login lokal dan peran administrator/kasir.
+- Hasil: database stabil, migrasi teruji, akses dasar berfungsi.
+
+## Tahap 4 — Master data
+- Customer dan kontak; profil kucing; layanan dan harga; tipe kamar dan kapasitas; karyawan dan pengaturan upah.
+- Hasil: CRUD master data dan validasi duplikasi.
+
+## Tahap 5 — Transaksi grooming
+- Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
+- Hitung subtotal, total, HPP 30%, dan income 70% sesuai aturan terkonfirmasi.
+- Riwayat pembayaran dan nota.
+- Hasil: transaksi grooming end-to-end dan uji hitung.
+
+## Tahap 6 — Transaksi penitipan
+- Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
+- Pilih tipe kamar dan validasi kapasitas/bentrok.
+- Hitung durasi sesuai aturan hari inap yang telah disetujui.
+- Tambahan makanan, vitamin/obat, grooming, transport; pembayaran bertahap.
+- Hasil: siklus penitipan end-to-end dan uji kalender/biaya.
+
+## Tahap 7 — Keuangan dan kas
+- Catat pendapatan grooming, penitipan, transport, dan lainnya.
+- Catat HPP grooming, transport, dan pengeluaran lainnya.
+- Pisahkan kas tunai dan transfer.
+- Hubungkan transaksi operasional ke buku kas tanpa pencatatan ganda.
+- Koreksi melalui reversal/penyesuaian dengan audit trail.
+- Hasil: saldo dan rekap dapat direkonsiliasi.
+
+## Tahap 8 — Kalender dan okupansi
+- Kalender bulanan dan tampilan per kamar.
+- Status reservasi, terisi, checkout, dan batal.
+- Peringatan bentrok dan kapasitas penuh.
+- Hasil: kalender konsisten dengan transaksi penitipan.
+
+## Tahap 9 — Pengupahan
+- Rekap kucing menginap per periode/pekerja sesuai aturan yang disetujui.
+- Hitung subtotal, kasbon, transport, dan total upah.
+- Tarif dapat diatur; Rp5.000/ekor dari workbook hanya nilai referensi historis.
+- Hasil: rincian upah dan laporan periode.
+
+## Tahap 10 — Dashboard dan laporan
+- Ringkasan harian/bulanan, pendapatan, pengeluaran, HPP, income, saldo kas.
+- Laporan grooming, penitipan, okupansi, pembayaran tertunggak, dan upah.
+- Ekspor PDF dan format spreadsheet.
+- Hasil: laporan dapat ditelusuri ke transaksi sumber.
+
+## Tahap 11 — Backup, restore, dan ketahanan offline
+- Ekspor backup database ke lokasi pilihan pengguna.
+- Impor/restore dengan validasi dan konfirmasi.
+- Strategi backup sebelum migrasi.
+- Uji aplikasi saat perangkat restart dan tanpa koneksi internet.
+- Dokumentasikan risiko kehilangan perangkat/file.
+- Hasil: backup/restore terbukti berfungsi.
+
+## Tahap 12 — Pengujian penerimaan dan rilis APK
+- Uji unit rumus/use case; integrasi database, transaksi atomik, migrasi, dan relasi.
+- Uji UI alur kasir.
+- Uji offline, input salah, pembayaran parsial, pembatalan, dan restore.
+- Rekonsiliasi laporan dengan sampel workbook.
+- Build release APK, catat versi, checksum, dan panduan instalasi.
+- Hasil: acceptance checklist lulus dan APK siap dipasang.
+
+## Kriteria selesai proyek
+- Seluruh modul wajib berfungsi tanpa internet.
+- Tidak ada transaksi hilang atau tercatat ganda.
+- Rumus keuangan teruji dan dapat ditelusuri.
+- Kalender mencerminkan okupansi sebenarnya.
+- Backup dan restore berhasil diuji.
+- APK release berhasil dibangun dan diuji pada perangkat target.
+- Dokumentasi penggunaan dan pemulihan tersedia.
+
+Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa persetujuan pemilik.
