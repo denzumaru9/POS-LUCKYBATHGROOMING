@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
 
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
+private data class CustomerRecord(val id: Int, val name: String, val phone: String)
+private data class CatRecord(val id: Int, val customerId: Int, val name: String, val notes: String)
 private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long) {
     val total: Long get() = qty * unitPrice
 }
@@ -80,7 +82,7 @@ private fun PosApp() {
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
                 1 -> TransactionScreen(Modifier.padding(padding))
-                2 -> PlaceholderScreen("Data", "Kelola customer, kucing, produk, dan persediaan.")
+                2 -> CustomerScreen(Modifier.padding(padding))
                 else -> PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
             }
         }
@@ -301,6 +303,117 @@ private fun SummaryRow(label: String, value: String, emphasized: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = if (emphasized) Ink else Muted, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal)
         Text(value, color = Ink, fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium)
+    }
+}
+
+
+@Composable
+private fun CustomerScreen(modifier: Modifier = Modifier) {
+    val customers = remember { mutableStateListOf<CustomerRecord>() }
+    val cats = remember { mutableStateListOf<CatRecord>() }
+    var selectedCustomerId by remember { mutableIntStateOf(-1) }
+    var customerName by remember { mutableStateOf("") }
+    var customerPhone by remember { mutableStateOf("") }
+    var catName by remember { mutableStateOf("") }
+    var catNotes by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
+    val selectedCats = cats.filter { it.customerId == selectedCustomerId }
+
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Customer & kucing", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Satu customer dapat memiliki beberapa kucing.", color = Muted, fontSize = 13.sp)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF1EC)), shape = RoundedCornerShape(14.dp)) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Info, contentDescription = null, tint = Green)
+                Spacer(Modifier.width(8.dp))
+                Text("Data ini masih sementara di memori perangkat dan akan hilang saat aplikasi dimulai ulang.", color = Ink, fontSize = 12.sp)
+            }
+        }
+        FormSection("Daftar customer") {
+            if (customers.isEmpty()) {
+                Text("Belum ada customer. Tambahkan melalui formulir di bawah.", color = Muted, fontSize = 13.sp)
+            } else {
+                customers.forEach { customer ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(customer.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text(customer.phone.ifBlank { "Nomor telepon belum diisi" }, color = Muted, fontSize = 12.sp)
+                        }
+                        FilterChip(
+                            selected = selectedCustomerId == customer.id,
+                            onClick = { selectedCustomerId = customer.id; message = "" },
+                            label = { Text(if (selectedCustomerId == customer.id) "Dipilih" else "Pilih") }
+                        )
+                    }
+                    if (customer.id != customers.last().id) HorizontalDivider(color = Color(0xFFE9EDEA))
+                }
+            }
+        }
+        FormSection("Tambah customer") {
+            OutlinedTextField(customerName, { customerName = it; message = "" }, label = { Text("Nama customer *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(customerPhone, { customerPhone = it }, label = { Text("Nomor telepon (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Button(
+                onClick = {
+                    if (customerName.isBlank()) {
+                        message = "Nama customer wajib diisi."
+                    } else {
+                        val nextId = (customers.maxOfOrNull { it.id } ?: 0) + 1
+                        customers.add(CustomerRecord(nextId, customerName.trim(), customerPhone.trim()))
+                        selectedCustomerId = nextId
+                        customerName = ""
+                        customerPhone = ""
+                        message = "Customer ditambahkan ke data sementara."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Green)
+            ) { Icon(Icons.Default.PersonAdd, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Simpan customer sementara") }
+        }
+        FormSection("Kucing milik customer") {
+            if (selectedCustomer == null) {
+                Text("Pilih atau tambahkan customer terlebih dahulu.", color = Muted, fontSize = 13.sp)
+            } else {
+                Text("Customer: ${selectedCustomer.name}", color = Green, fontWeight = FontWeight.SemiBold)
+                if (selectedCats.isEmpty()) {
+                    Text("Belum ada kucing terdaftar untuk customer ini.", color = Muted, fontSize = 13.sp)
+                } else {
+                    selectedCats.forEach { cat ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Pets, contentDescription = null, tint = Green)
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(cat.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                                if (cat.notes.isNotBlank()) Text(cat.notes, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(catName, { catName = it; message = "" }, label = { Text("Nama kucing *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(catNotes, { catNotes = it }, label = { Text("Catatan (opsional)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(
+                    onClick = {
+                        if (catName.isBlank()) {
+                            message = "Nama kucing wajib diisi."
+                        } else {
+                            val nextId = (cats.maxOfOrNull { it.id } ?: 0) + 1
+                            cats.add(CatRecord(nextId, selectedCustomer.id, catName.trim(), catNotes.trim()))
+                            catName = ""
+                            catNotes = ""
+                            message = "Kucing ditautkan ke customer terpilih."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Icon(Icons.Default.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Tambah kucing") }
+            }
+        }
+        if (message.isNotBlank()) Text(message, color = if (message.contains("wajib")) Color(0xFFB34F48) else Green, fontSize = 12.sp)
+        Text("Catatan: relasi customer_id sudah disimulasikan pada state UI; penyimpanan Room dan validasi domain belum dibuat.", color = Muted, fontSize = 11.sp)
     }
 }
 
