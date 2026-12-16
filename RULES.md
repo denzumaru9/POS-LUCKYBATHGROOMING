@@ -23,6 +23,10 @@
 6. Nilai uang disimpan sebagai integer rupiah.
 7. Tanggal/waktu ditangani konsisten.
 8. Perhitungan bisnis berada di domain layer, bukan tersebar di UI.
+9. Modul cetak harus terpisah dari logika transaksi melalui abstraksi printer.
+10. Koneksi printer tidak boleh menjadi syarat menyimpan transaksi atau pembayaran.
+11. Cetak nota/bill harus tetap tersedia secara offline untuk printer yang terhubung secara lokal.
+12. Sediakan jalur alternatif PDF/simpan/bagikan jika printer tidak tersedia.
 
 ## 4. Integritas data dan keuangan
 1. Nomor transaksi unik.
@@ -32,15 +36,28 @@
 5. Jangan menghapus transaksi keuangan terposting tanpa jejak; gunakan reversal dan audit log.
 6. Rumus diuji dengan nilai normal, batas, dan kosong.
 7. Tampilkan total, sudah dibayar, dan sisa secara terpisah.
+8. Nota lama harus mempertahankan snapshot rincian, harga, dan total saat transaksi dibuat; perubahan harga master tidak boleh mengubah nota historis.
+9. Cetak ulang nota harus mengambil data transaksi tersimpan, bukan menghitung ulang menggunakan harga master terbaru.
 
-## 5. Keamanan dan privasi
+## 5. Nota dan bill
+1. Nota tersedia untuk transaksi grooming; bill/tagihan tersedia untuk penitipan, termasuk tagihan berjalan bila diperlukan dan tagihan final saat checkout.
+2. Sediakan pratinjau sebelum cetak dan opsi cetak ulang.
+3. Isi minimal: nama usaha, nomor transaksi, tanggal/waktu, customer, rincian kucing/layanan atau masa penitipan, kuantitas, harga, subtotal, potongan bila ada, total, pembayaran, metode pembayaran, sisa, dan status pembayaran.
+4. Informasi yang belum tersedia tidak boleh direkayasa; tampilkan hanya data yang valid.
+5. Sediakan format thermal 58/80 mm sesuai kemampuan printer dan PDF sebagai alternatif.
+6. Printer thermal Bluetooth menjadi target dukungan utama; dukungan USB OTG atau Wi-Fi hanya ditambahkan setelah kompatibilitas perangkat/printer ditentukan.
+7. Pengaturan printer harus memungkinkan pemilihan perangkat dan uji cetak.
+8. Kegagalan cetak harus menampilkan alasan dan opsi mencoba lagi; jangan membuat transaksi atau pembayaran baru hanya karena cetak ulang.
+9. Nota pembayaran berikutnya dapat diterbitkan sebagai bukti pembayaran tambahan tanpa mengubah nota transaksi awal.
+
+## 6. Keamanan dan privasi
 1. Terapkan autentikasi lokal dan hak akses.
 2. Jangan menaruh kredensial/token/data sensitif di repository.
 3. Jangan mengumpulkan data pribadi berlebihan.
 4. Backup dapat dipulihkan.
 5. Penghapusan, pembatalan, restore, dan koreksi keuangan meminta konfirmasi.
 
-## 6. Aturan pengerjaan asisten
+## 7. Aturan pengerjaan asisten
 1. Dahulukan blocker, dependensi, integritas database, rumus keuangan, dan acceptance criteria.
 2. Kerjakan tugas independen paralel bila aman.
 3. Jangan mengulang pemeriksaan yang masih valid.
@@ -52,8 +69,8 @@
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
-## 7. Definition of Done
+## 8. Definition of Done
 Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilaporkan, dokumentasi diperbarui, perubahan tercatat di Git, dan status verifikasi dilaporkan.
 
-## 8. Kebijakan offline
+## 9. Kebijakan offline
 Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan backup cloud; backup pada perangkat yang sama tetap berisiko jika perangkat hilang/rusak.
