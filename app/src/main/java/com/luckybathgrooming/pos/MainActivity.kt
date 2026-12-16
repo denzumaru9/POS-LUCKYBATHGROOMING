@@ -307,6 +307,7 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
             onClick = {
                 validationMessage = when {
                     selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
+                    lines.any { it.category == "Grooming" || it.category == "Penitipan" } && selectedCat == null -> "Pilih kucing untuk item Grooming atau Penitipan."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
                     paid > subtotal -> "Draft valid, tetapi kelebihan pembayaran memerlukan keputusan Admin."
                     else -> "Draft bill valid untuk ditinjau. Belum disimpan sebagai transaksi."
