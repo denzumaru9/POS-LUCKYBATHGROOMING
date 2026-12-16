@@ -54,6 +54,8 @@ private fun PosApp() {
         MainTab("Lainnya", Icons.Default.MoreHoriz)
     )
     var selectedTab by remember { mutableIntStateOf(0) }
+    val customers = remember { mutableStateListOf<CustomerRecord>() }
+    val cats = remember { mutableStateListOf<CatRecord>() }
 
     MaterialTheme {
         Scaffold(
@@ -81,8 +83,8 @@ private fun PosApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
-                1 -> TransactionScreen(Modifier.padding(padding))
-                2 -> CustomerScreen(Modifier.padding(padding))
+                1 -> TransactionScreen(Modifier.padding(padding), customers, cats)
+                2 -> CustomerScreen(Modifier.padding(padding), customers, cats)
                 else -> PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
             }
         }
@@ -157,10 +159,13 @@ private fun ModuleCard(module: Module, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TransactionScreen(modifier: Modifier = Modifier) {
+private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<CustomerRecord>, cats: List<CatRecord>) {
     val lines = remember { mutableStateListOf<DraftLine>() }
-    var customer by remember { mutableStateOf("") }
-    var catName by remember { mutableStateOf("") }
+    var selectedCustomerId by remember { mutableIntStateOf(-1) }
+    var selectedCatId by remember { mutableIntStateOf(-1) }
+    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
+    val availableCats = cats.filter { it.customerId == selectedCustomerId }
+    val selectedCat = availableCats.firstOrNull { it.id == selectedCatId }
     var category by remember { mutableStateOf("Grooming") }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
@@ -189,8 +194,37 @@ private fun TransactionScreen(modifier: Modifier = Modifier) {
             }
         }
         FormSection("1. Customer dan kucing") {
-            OutlinedTextField(value = customer, onValueChange = { customer = it; validationMessage = "" }, label = { Text("Nama customer *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = catName, onValueChange = { catName = it }, label = { Text("Nama kucing (opsional untuk item umum)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            if (customers.isEmpty()) {
+                Text("Belum ada customer. Tambahkan melalui menu Data terlebih dahulu.", color = Muted, fontSize = 13.sp)
+            } else {
+                Text("Pilih customer *", color = Muted, fontSize = 12.sp)
+                customers.forEach { record ->
+                    FilterChip(
+                        selected = selectedCustomerId == record.id,
+                        onClick = {
+                            selectedCustomerId = record.id
+                            selectedCatId = -1
+                            validationMessage = ""
+                        },
+                        label = { Text(record.name) }
+                    )
+                }
+                if (selectedCustomer != null) {
+                    Text("Pilih kucing (opsional untuk item umum)", color = Muted, fontSize = 12.sp)
+                    if (availableCats.isEmpty()) {
+                        Text("Customer ini belum memiliki data kucing.", color = Muted, fontSize = 12.sp)
+                    } else {
+                        availableCats.forEach { record ->
+                            FilterChip(
+                                selected = selectedCatId == record.id,
+                                onClick = { selectedCatId = record.id },
+                                label = { Text(record.name) }
+                            )
+                        }
+                    }
+                    Text("Terpilih: ${selectedCustomer.name}" + (selectedCat?.let { " • ${it.name}" } ?: ""), color = Green, fontSize = 12.sp)
+                }
+            }
         }
         FormSection("2. Tambahkan item ke bill") {
             Text("Kategori", color = Muted, fontSize = 12.sp)
@@ -272,7 +306,7 @@ private fun TransactionScreen(modifier: Modifier = Modifier) {
         OutlinedButton(
             onClick = {
                 validationMessage = when {
-                    customer.isBlank() -> "Nama customer wajib diisi."
+                    selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
                     paid > subtotal -> "Draft valid, tetapi kelebihan pembayaran memerlukan keputusan Admin."
                     else -> "Draft bill valid untuk ditinjau. Belum disimpan sebagai transaksi."
@@ -308,9 +342,7 @@ private fun SummaryRow(label: String, value: String, emphasized: Boolean) {
 
 
 @Composable
-private fun CustomerScreen(modifier: Modifier = Modifier) {
-    val customers = remember { mutableStateListOf<CustomerRecord>() }
-    val cats = remember { mutableStateListOf<CatRecord>() }
+private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList<CustomerRecord>, cats: MutableList<CatRecord>) {
     var selectedCustomerId by remember { mutableIntStateOf(-1) }
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }
