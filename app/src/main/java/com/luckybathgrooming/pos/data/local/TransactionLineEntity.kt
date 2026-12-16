@@ -31,5 +31,6 @@ data class TransactionLineEntity(
     val quantity: Int,
     val unitPriceSnapshot: Long,
     val lineTotalSnapshot: Long,
-    val catId: Long?
+    val catId: Long?,
+    val catNameSnapshot: String?
 )
