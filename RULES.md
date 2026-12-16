@@ -126,9 +126,10 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 
 ### 12.4 Durasi dan kapasitas penitipan
 1. Perhitungan durasi dimulai dari tanggal dan waktu check-in yang dimasukkan/dicatat pada sistem.
-2. Satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai sejak waktu check-in.
-3. Jangan mengganti aturan ini dengan hitungan jumlah malam atau sekadar selisih tanggal kalender.
-4. Kebijakan pembulatan untuk sisa durasi yang belum mencapai 24 jam berikutnya harus mengikuti keputusan pemilik; jangan mengarang aturan tambahan.
+2. Setiap 24 jam penuh sejak waktu check-in dihitung sebagai satu hari tagihan.
+3. Setelah periode 24 jam penuh dihitung, sisa durasi 6 jam atau lebih dibulatkan menjadi satu hari tagihan tambahan; sisa kurang dari 6 jam tidak menambah hari tagihan.
+4. Ambang 6 jam bersifat inklusif (tepat 6 jam sudah menambah satu hari tagihan).
+5. Jangan mengganti aturan ini dengan hitungan jumlah malam atau sekadar selisih tanggal kalender.
 5. Jumlah kamar dan kapasitas setiap tipe kamar (VIP/Normal) dapat dikonfigurasi Admin. Sistem harus memvalidasi ketersediaan dan mencegah kapasitas terlampaui.
 
 ### 12.5 Pembayaran, DP, pembatalan, dan refund
