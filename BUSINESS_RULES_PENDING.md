@@ -17,7 +17,7 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - HPP 30% / income 70% adalah nilai acuan awal, bukan angka permanen yang tidak dapat diubah.
 - Tarif penitipan berbeda untuk kamar VIP dan Normal; tarif dikelola Admin.
 - Durasi penitipan dimulai dari tanggal dan waktu check-in yang dimasukkan/dicatat.
-- Satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai sejak check-in.
+- Setiap 24 jam penuh sejak waktu check-in dihitung sebagai satu hari tagihan; sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari.
 - Jumlah kamar dan kapasitas per tipe kamar dapat dikonfigurasi Admin; sistem harus memvalidasi ketersediaan.
 - Tarif upah dan aturan distribusi/alokasi pekerja dapat dikonfigurasi Admin. Rp5.000/ekor dari workbook adalah referensi historis, bukan tarif aktif yang otomatis berlaku.
 
@@ -35,7 +35,6 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 
 ## Hal yang masih perlu dikonfirmasi
 1. Tarif grooming dan tarif penitipan VIP/Normal yang berlaku saat ini.
-2. Kebijakan pembulatan untuk sisa durasi penitipan yang belum mencapai periode 24 jam berikutnya (contoh: durasi 25 jam).
 3. Rumus rinci upah pekerja dan aturan pembagian/alokasi kucing ke pekerja.
 4. Kebijakan biaya pembatalan, penalti, atau DP hangus (jika ada); jangan mengasumsikan kebijakan.
 5. Detail operasional QRIS yang dapat digunakan secara offline/lokal dan kompatibilitas perangkat/printer terkait.
