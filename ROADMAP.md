@@ -11,7 +11,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 ## Tahap 1 — Analisis proses bisnis dan validasi aturan
 - Petakan alur grooming, penitipan, pembayaran, kas, laporan, kalender, dan upah.
 - Validasi tarif VIP/Normal, aturan durasi 24 jam sejak check-in, layanan tambahan, pembayaran parsial, dan dasar HPP.
-- Tetapkan HPP grooming yang dapat dikonfigurasi Admin dan hanya berlaku pada jasa grooming, bukan add-on.
+- Tetapkan alur Pengaturan HPP: Admin memasukkan persentase satu kali; sistem menerapkan otomatis pada jasa grooming untuk transaksi baru; perubahan berikutnya hanya berlaku ke transaksi setelah perubahan; snapshot HPP historis tidak berubah. HPP tidak berlaku pada add-on. Nilai 30% dari workbook hanya referensi historis.
 - Konfirmasi tarif pekerja per ekor dan kebutuhan multi-kucing per transaksi.
 - Tetapkan `nota vanilla.pdf` sebagai referensi format faktur standar: identitas/logo usaha, alamat, telepon, email, customer, nama kucing (bisa lebih dari satu), judul faktur, tabel No/Kode/Nama/Satuan/Qty/Harga/Jumlah, subtotal, biaya tambahan seperti ongkos kirim, dan total.
 - Rincian pembayaran, metode, sisa, serta status pembayaran ditampilkan bila relevan.
@@ -54,7 +54,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 5 — Modul item grooming
 - Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
-- Hitung subtotal dan total; terapkan HPP grooming sesuai konfigurasi Admin hanya pada jasa grooming (bukan add-on), lalu hitung income sesuai aturan yang berlaku.
+- Hitung subtotal dan total; sistem mengambil persentase HPP aktif dari Pengaturan HPP dan menghitung otomatis HPP pada jasa grooming saja (bukan add-on). Simpan snapshot persentase, dasar hitung, dan nominal HPP agar perubahan konfigurasi tidak mengubah transaksi lama.
 - Riwayat pembayaran dan nota.
 - Sediakan pratinjau nota, cetak ulang, serta ekspor/simpan nota PDF.
 - Gunakan format faktur standar dari `nota vanilla.pdf`: header logo/nama usaha dan kontak; customer; nama satu atau lebih kucing; judul faktur; tabel No, Kode, Nama, Satuan, Qty, Harga, Jumlah; subtotal; biaya tambahan (misalnya ongkos kirim) bila ada; dan total.
@@ -142,7 +142,8 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Relasi customer-kucing: satu customer dapat memiliki banyak kucing; setiap kucing memiliki customer_id. Kasir dapat menambahkan customer dan kucing, lalu memilih kucing milik customer saat transaksi. Riwayat operasional dikaitkan ke keduanya.
 - Peran Admin/Kasir: Admin memiliki akses penuh. Kasir memakai akun individual dan boleh menjalankan transaksi, memilih item, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun pengguna.
 - Semua tarif/harga dikelola Admin: grooming, HPP grooming, penitipan VIP/Normal, ongkos kirim/biaya tambahan, produk dan layanan lainnya. Admin mengatur kode, nama, satuan, harga, dan status item. Kasir memilih item aktif; tidak boleh mengubah harga.
-- Snapshot transaksi wajib menyimpan nilai historis item dan HPP yang berlaku agar perubahan master tidak mengubah transaksi/nota lama.
+- Snapshot transaksi wajib menyimpan nilai historis item, persentase HPP, dasar perhitungan, dan nominal HPP yang berlaku agar perubahan master/Pengaturan HPP tidak mengubah transaksi/nota lama.
+- Pengaturan HPP: persentase dimasukkan Admin melalui menu khusus dan diterapkan otomatis pada transaksi grooming baru; perubahan hanya berlaku setelah waktu perubahan disimpan. Kasir tidak dapat mengubahnya.
 - Durasi penitipan dimulai dari timestamp check-in; setiap 24 jam penuh dihitung satu hari tagihan. Sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan; sisa kurang dari 6 jam tidak menambah hari.
 - Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
 - Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi.
