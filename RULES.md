@@ -20,7 +20,7 @@
 2. Admin memiliki hak akses penuh untuk mengatur seluruh aplikasi, termasuk master data, layanan/harga, akun pengguna, laporan, keuangan, pengaturan, printer, serta backup/restore.
 3. Setiap kasir menggunakan akun bernama masing-masing; akun kasir tidak boleh dipakai bersama jika aktivitas perlu ditelusuri per orang.
 4. Kasir dapat membuat/menjalankan transaksi, memilih item aktif, menerima/mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing.
-5. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau mengelola akun/hak akses pengguna lain.
+5. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan laba-rugi atau laporan keuangan bulanan/tahunan, backup/restore, atau mengelola akun/hak akses pengguna lain. Pengecualian terbatas: Kasir boleh membuka laporan/catatan pengeluaran harian dan menginput pengeluaran harian untuk diperiksa Admin.
 6. Setiap transaksi dan pembayaran harus menyimpan identitas akun kasir yang menjalankannya.
 7. Admin mengelola pembuatan, perubahan akses, penonaktifan, dan pemulihan akses akun kasir.
 8. Hak akses diperiksa pada lapisan aplikasi/domain, bukan hanya dengan menyembunyikan tombol di UI.
@@ -112,7 +112,7 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 ### 12.2 Peran dan batas kasir
 1. Setiap kasir menggunakan akun individual dengan username sendiri.
 2. Kasir boleh membuat/menjalankan transaksi gabungan, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing.
-3. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau mengelola akun/hak akses pengguna lain.
+3. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan laba-rugi atau laporan keuangan bulanan/tahunan, backup/restore, atau mengelola akun/hak akses pengguna lain. Kasir hanya boleh mengakses dan menginput catatan pengeluaran harian yang berstatus menunggu pemeriksaan Admin.
 4. Identitas kasir dicatat pada transaksi dan setiap pembayaran.
 5. Batasan akses harus ditegakkan pada domain/use case dan repository/data layer yang relevan, bukan hanya melalui penyembunyian menu UI.
 
@@ -155,13 +155,13 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 
 
 ## 15. Laporan keuangan dan pencatatan pengeluaran oleh Admin
-1. Admin memiliki akses ke laporan harian, bulanan, dan tahunan. Kasir tidak dapat membuka laporan administratif/keuangan.
+1. Admin memiliki akses penuh ke laporan harian, bulanan, dan tahunan, termasuk laba-rugi dan seluruh rincian keuangan. Kasir hanya boleh mengakses laporan/catatan pengeluaran harian; Kasir tidak boleh melihat pendapatan, laba-rugi, saldo keuangan menyeluruh, atau laporan bulanan/tahunan.
 2. Setiap periode laporan menampilkan ringkasan dan rincian yang dapat ditelusuri ke transaksi atau catatan sumber: pendapatan, HPP/biaya langsung yang telah ditentukan, pengeluaran operasional, laba/rugi, penerimaan pembayaran, pengeluaran kas, dan saldo/posisi dana yang relevan.
 3. Laporan laba-rugi dihitung dengan rumus: pendapatan usaha - HPP/biaya langsung - beban operasional = laba/rugi bersih operasional. Komponen yang belum memiliki aturan atau nilai yang disetujui tidak boleh dikarang atau dihitung ganda.
-4. Admin dapat memasukkan, mengubah melalui jejak audit, dan membatalkan melalui reversal catatan pengeluaran. Setiap catatan minimal memuat tanggal/waktu, kategori, uraian/tujuan, nominal rupiah, metode/sumber dana, penerima atau referensi bila ada, pengguna Admin pencatat, dan waktu pencatatan.
+4. Kasir dapat menginput pengeluaran harian dengan tanggal/waktu, kategori yang disediakan, uraian/tujuan, nominal rupiah, metode/sumber dana, penerima/bukti/referensi bila ada, dan identitas Kasir. Catatan Kasir berstatus MENUNGGU PEMERIKSAAN dan belum masuk ke laporan keuangan final/laba-rugi sebelum disahkan Admin. Admin memeriksa keabsahan, bukti, kategori, dan nominal lalu menyetujui atau menolak dengan alasan. Admin juga dapat mencatat pengeluaran sendiri. Koreksi/pembatalan wajib memiliki jejak audit.
 5. Kategori pengeluaran dapat dikelola Admin. Bedakan biaya operasional, biaya langsung/HPP, pembelian persediaan, pembelian aset/peralatan, dan perpindahan dana/modal. Klasifikasi menentukan apakah catatan memengaruhi laba-rugi, persediaan/aset, atau hanya arus kas.
 6. Admin dapat mencatat modal awal/tambahan dan penggunaan/alokasi dana modal secara terpisah. Setoran modal bukan pendapatan usaha dan penggunaan dana bukan otomatis beban laba-rugi; perlakuannya mengikuti klasifikasi transaksi sebenarnya.
 7. Hindari pencatatan ganda: pengeluaran yang sudah tercatat sebagai pembelian/transaksi atau pembayaran tidak boleh dimasukkan lagi sebagai beban tanpa hubungan/referensi yang jelas.
 8. Laporan periode harus membedakan tanggal transaksi/terjadinya pendapatan atau biaya dari tanggal uang diterima/dibayarkan. Dasar pengakuan final untuk kondisi khusus yang belum ditetapkan harus dapat dikonfigurasi/ditentukan sebelum implementasi akuntansi final.
 9. Laporan harian, bulanan, dan tahunan dapat ditinjau dan diekspor/dicetak sebagai PDF; data sumber tetap tersimpan lokal dan offline.
-10. Semua pencatatan, koreksi, dan pembatalan pengeluaran/modal memiliki audit trail; catatan terposting tidak dihapus diam-diam.
+10. Status catatan pengeluaran minimal MENUNGGU PEMERIKSAAN, DISETUJUI, atau DITOLAK. Hanya catatan DISETUJUI yang masuk ke laporan keuangan final. Simpan penginput, pemeriksa/approver Admin, waktu pemeriksaan, alasan keputusan, dan metadata perubahan. Semua koreksi/pembatalan memiliki audit trail; catatan tidak dihapus diam-diam.
