@@ -26,7 +26,7 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 
 ## Pengguna dan hak akses
 - **Admin:** memiliki akses penuh untuk mengatur seluruh aplikasi, data master, layanan dan harga, pengguna/kasir, pengaturan, laporan, keuangan, backup/restore, serta konfigurasi printer.
-- **Kasir:** masuk menggunakan akun dengan nama pengguna masing-masing dan hanya menggunakan fitur operasional transaksi: membuat/mengelola transaksi sesuai alur kasir, menerima pembayaran, serta melihat/mencetak nota transaksi. Kasir tidak memiliki akses ke pengaturan admin atau pengelolaan data sistem.
+- **Kasir:** masuk menggunakan akun individual dengan nama pengguna masing-masing. Kasir boleh membuat/menjalankan transaksi, memilih item grooming/penitipan/lainnya, menerima dan mencatat pembayaran, melihat/mencetak nota, serta menambahkan data customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun/hak akses pengguna lain.
 - Aktivitas transaksi dicatat bersama identitas akun kasir yang menjalankannya.
 
 ## Teknologi yang direncanakan
