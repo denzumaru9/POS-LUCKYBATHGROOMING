@@ -67,6 +67,7 @@ class TransactionRepository(
             }
         }
         val subtotal = lines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
+        require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         require(paymentAmount in 0L..subtotal) {
             "Pembayaran awal tidak boleh melebihi total bill."
         }
