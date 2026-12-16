@@ -61,3 +61,9 @@ Status: fondasi UI dan layar draft transaksi gabungan sedang dibangun pada branc
 
 ### Verifikasi build
 Workflow GitHub Actions untuk assemble debug telah ditambahkan. Belum ada workflow run yang dapat diverifikasi untuk branch ini; build, KSP, dan migrasi Room tetap berstatus belum teruji.
+
+
+### Riwayat transaksi — tampilan awal
+- Layar Transaksi menampilkan hingga 10 transaksi terbaru dari Flow Room, termasuk kode transaksi, snapshot nama customer, waktu, total, dan status pembayaran.
+- Layar detail transaksi, rincian pembayaran, pencatatan pembayaran lanjutan dari UI, refund, dan pembatalan belum tersedia.
+- Pemilihan kucing pada form saat ini masih satu kucing aktif untuk seluruh item layanan terkait; pemilihan beberapa kucing per bill masih perlu diselesaikan.
