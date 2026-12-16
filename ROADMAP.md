@@ -54,7 +54,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 5 — Modul item grooming
 - Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
-- Hitung subtotal, total, HPP 30%, dan income 70% sesuai aturan terkonfirmasi.
+- Hitung subtotal dan total; terapkan HPP grooming sesuai konfigurasi Admin hanya pada jasa grooming (bukan add-on), lalu hitung income sesuai aturan yang berlaku.
 - Riwayat pembayaran dan nota.
 - Sediakan pratinjau nota, cetak ulang, serta ekspor/simpan nota PDF.
 - Gunakan format faktur standar dari `nota vanilla.pdf`: header logo/nama usaha dan kontak; customer; nama satu atau lebih kucing; judul faktur; tabel No, Kode, Nama, Satuan, Qty, Harga, Jumlah; subtotal; biaya tambahan (misalnya ongkos kirim) bila ada; dan total.
