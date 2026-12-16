@@ -85,3 +85,9 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Admin mencatat modal awal, tambahan, dan penarikan. Saldo modal berjalan dihitung dari modal awal + tambahan - penarikan; modal bukan pendapatan atau beban usaha.
 - Bukti pengeluaran Kasir wajib dilampirkan sebelum pengajuan dapat dikirim ke Admin. Lampiran disimpan lokal, terkait dengan catatan, dan disertakan dalam backup/restore.
 - Laporan penerimaan, tagihan, arus kas, modal, dan laba/rugi ditampilkan terpisah. Perlakuan HPP/biaya langsung serta persediaan/aset harus konsisten dan ditetapkan sebelum implementasi laporan final.
+
+## Alokasi dana dan kendali penggunaan Kasir
+- Setiap penerimaan langsung dicatat. Admin menetapkan alokasi dana berdasarkan tujuan, batas nominal, sumber, periode, dan petugas.
+- Kasir hanya boleh menggunakan dana yang telah dialokasikan dan disetujui Admin. Sistem membatasi penggunaan hingga sisa alokasi dan menolak penggunaan tanpa alokasi aktif.
+- Setiap realisasi wajib dicatat serta dilengkapi bukti sebelum dikirim untuk pemeriksaan. Persetujuan alokasi bukan pengesahan otomatis; Admin tetap memeriksa dan menyetujui/menolak realisasi.
+- Nilai alokasi, realisasi, sisa dana, perubahan, dan keputusan Admin harus dapat ditelusuri melalui audit trail.
