@@ -34,7 +34,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
 - Implementasikan login lokal dengan akun bernama untuk setiap pengguna dan kontrol hak akses berbasis peran.
 - Admin memiliki akses penuh untuk mengelola seluruh aplikasi, master data, pengguna/kasir, harga, laporan, keuangan, pengaturan, backup/restore, dan printer.
-- Kasir memakai akun individual; boleh menjalankan transaksi, mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan administratif, backup/restore, atau akun/hak akses pengguna lain.
+- Kasir memakai akun individual; boleh menjalankan transaksi, mencatat pembayaran, melihat/mencetak nota, serta menambahkan customer dan kucing. Kasir tidak boleh mengubah pengaturan admin, master data/harga, laporan laba-rugi/pendapatan dan laporan bulanan/tahunan, backup/restore, atau akun/hak akses pengguna lain. Kasir boleh mengakses serta menginput pengeluaran harian untuk pemeriksaan Admin.
 - Simpan identitas akun kasir pada setiap transaksi dan catatan pembayaran agar aktivitas dapat ditelusuri.
 - Hasil: database stabil, migrasi teruji, akses dasar berfungsi.
 
@@ -73,6 +73,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 ## Tahap 7 — Keuangan dan kas
 - Catat pendapatan grooming, penitipan, transport, dan lainnya.
 - Catat HPP grooming, biaya langsung, dan pengeluaran operasional dengan klasifikasi yang benar.
+- Kasir dapat menginput pengeluaran harian beserta bukti/referensi; status awal menunggu pemeriksaan Admin. Admin memeriksa, menyetujui/menolak dengan alasan, dan seluruh keputusan diaudit.
 - Admin dapat memasukkan pengeluaran/penggunaan dana dengan tanggal, kategori, uraian, nominal, metode/sumber dana, dan identitas pencatat.
 - Sediakan pencatatan modal awal/tambahan dan penggunaan/alokasi/penarikan modal secara terpisah dari pendapatan dan beban.
 - Bedakan laporan laba-rugi dari arus kas; setoran modal bukan pendapatan dan penggunaan dana tidak otomatis menjadi beban.
@@ -94,7 +95,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Hasil: rincian upah dan laporan periode.
 
 ## Tahap 10 — Dashboard dan laporan
-- Sediakan laporan harian, bulanan, dan tahunan khusus Admin.
+- Sediakan laporan harian, bulanan, dan tahunan khusus Admin untuk seluruh ringkasan keuangan dan laba-rugi. Kasir hanya dapat mengakses laporan/catatan pengeluaran harian.
 - Hitung laba/rugi berdasarkan pendapatan, HPP/biaya langsung, dan beban operasional; tampilkan rumus dan rincian sumber.
 - Tampilkan laporan arus kas/penerimaan/pengeluaran secara terpisah dari laba-rugi.
 - Tampilkan ringkasan modal awal/tambahan dan penggunaan/alokasi/penarikan modal secara terpisah.
@@ -150,5 +151,5 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 
 ### Ketentuan tambahan laporan dan pengeluaran
 - Laporan harian, bulanan, dan tahunan hanya dapat diakses Admin.
-- Admin memasukkan pengeluaran dan catatan penggunaan/modal; klasifikasi harus membedakan beban, persediaan, aset, setoran/penarikan modal, dan perpindahan dana.
+- Kasir dapat memasukkan pengeluaran harian yang menunggu pemeriksaan Admin; hanya pengeluaran yang disetujui masuk laporan final. Admin memasukkan pengeluaran dan catatan penggunaan/modal; klasifikasi harus membedakan beban, persediaan, aset, setoran/penarikan modal, dan perpindahan dana.
 - Laba-rugi tidak boleh menyamakan seluruh arus kas keluar dengan beban atau setoran modal dengan pendapatan.
