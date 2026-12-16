@@ -212,7 +212,10 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 ## Implementasi UI awal
 
 - Fondasi project Android Kotlin + Jetpack Compose berada pada branch `feature/android-ui-foundation`.
-- Layar pertama: dashboard offline dengan navigasi Beranda, Transaksi, Data, dan Lainnya serta pintasan modul.
-- Layar selain dashboard masih berupa placeholder; belum ada data transaksi nyata atau database Room.
+- Dashboard offline memiliki navigasi Beranda, Transaksi, Data, dan Lainnya.
+- Layar **Transaksi Baru** kini memiliki draft bill gabungan: customer/kucing, kategori Grooming/Penitipan/Produk/Lainnya, daftar item, kuantitas, harga, subtotal, metode pembayaran draft, DP/pembayaran sebagian, sisa tagihan, dan penanda kelebihan bayar yang memerlukan keputusan Admin.
+- Validasi awal memeriksa customer, minimal satu item, kuantitas, dan harga. Item draft dapat dihapus sebelum ditinjau.
+- Seluruh data layar transaksi masih sementara di memori; tombol pemeriksaan hanya memvalidasi draft dan tidak membuat transaksi atau pembayaran nyata.
+- Layar Data dan Lainnya masih placeholder. Belum ada database Room, autentikasi, atau role enforcement.
 - Lihat `UI_SPEC.md` untuk struktur layar dan batasan arsitektur.
 - Belum dinyatakan build-valid atau siap dipasang; sinkronisasi Gradle dan uji pada Android Studio/perangkat masih diperlukan.
