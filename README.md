@@ -24,6 +24,11 @@ Setiap item tetap memiliki rincian, kategori, harga, dan perlakuan operasional m
 
 Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 
+## Pengguna dan hak akses
+- **Admin:** memiliki akses penuh untuk mengatur seluruh aplikasi, data master, layanan dan harga, pengguna/kasir, pengaturan, laporan, keuangan, backup/restore, serta konfigurasi printer.
+- **Kasir:** masuk menggunakan akun dengan nama pengguna masing-masing dan hanya menggunakan fitur operasional transaksi: membuat/mengelola transaksi sesuai alur kasir, menerima pembayaran, serta melihat/mencetak nota transaksi. Kasir tidak memiliki akses ke pengaturan admin atau pengelolaan data sistem.
+- Aktivitas transaksi dicatat bersama identitas akun kasir yang menjalankannya.
+
 ## Teknologi yang direncanakan
 - Android native: Kotlin
 - UI: Jetpack Compose
