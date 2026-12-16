@@ -219,3 +219,11 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Layar Data dan Lainnya masih placeholder. Belum ada database Room, autentikasi, atau role enforcement.
 - Lihat `UI_SPEC.md` untuk struktur layar dan batasan arsitektur.
 - Belum dinyatakan build-valid atau siap dipasang; sinkronisasi Gradle dan uji pada Android Studio/perangkat masih diperlukan.
+
+
+### Layar Customer & Kucing — implementasi awal
+- Tab Data kini menampilkan layar Customer & Kucing, bukan placeholder.
+- Pengguna dapat menambahkan customer dengan nama wajib dan nomor telepon opsional, lalu memilih customer dari daftar.
+- Setelah customer dipilih, layar menampilkan kucing yang terkait dan memungkinkan penambahan kucing beserta catatan opsional.
+- Relasi satu-ke-banyak disimulasikan menggunakan customer_id pada state UI. Belum ada penyimpanan Room/SQLite; data hilang ketika Activity/app dibuat ulang.
+- Fitur ini adalah fondasi UI, bukan data operasional produksi. Validasi domain, pencarian, edit/hapus, riwayat layanan, dan integrasi transaksi masih harus dibuat.
