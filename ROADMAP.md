@@ -160,3 +160,10 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Admin mencatat modal awal, tambahan, dan penarikan; saldo modal berjalan = modal awal + tambahan - penarikan. Modal tidak boleh dicampur dengan pendapatan atau beban usaha.
 - Input pengeluaran oleh Kasir wajib menyertakan lampiran bukti lokal sebelum dapat dikirim ke Admin. Lampiran harus ikut backup/restore.
 - Laporan penerimaan, tagihan, arus kas, modal, dan laba/rugi harus dibedakan. Kebijakan pengakuan HPP/biaya langsung dan persediaan/aset perlu diselesaikan konsisten sebelum implementasi laporan final.
+
+### Alokasi dana dan kendali penggunaan Kasir
+- Setiap penerimaan dicatat langsung. Admin mengalokasikan dana berdasarkan tujuan, nominal/batas, sumber, periode, dan petugas.
+- Kasir hanya dapat menggunakan dana yang sudah dialokasikan dan disetujui Admin; sistem mencegah penggunaan tanpa alokasi aktif atau melebihi sisa alokasi.
+- Sistem melacak nilai alokasi, realisasi, dan sisa. Setiap realisasi wajib memiliki bukti dan diajukan untuk pemeriksaan Admin.
+- Persetujuan alokasi tidak sama dengan pengesahan pengeluaran. Admin tetap menyetujui/menolak bukti realisasi dengan alasan dan audit trail.
+- Perubahan alokasi dan koreksi realisasi harus tercatat; hak akses ditegakkan di domain/use case.
