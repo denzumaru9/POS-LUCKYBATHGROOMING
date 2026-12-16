@@ -165,3 +165,12 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 8. Laporan periode harus membedakan tanggal transaksi/terjadinya pendapatan atau biaya dari tanggal uang diterima/dibayarkan. Dasar pengakuan final untuk kondisi khusus yang belum ditetapkan harus dapat dikonfigurasi/ditentukan sebelum implementasi akuntansi final.
 9. Laporan harian, bulanan, dan tahunan dapat ditinjau dan diekspor/dicetak sebagai PDF; data sumber tetap tersimpan lokal dan offline.
 10. Status catatan pengeluaran minimal MENUNGGU PEMERIKSAAN, DISETUJUI, atau DITOLAK. Hanya catatan DISETUJUI yang masuk ke laporan keuangan final. Simpan penginput, pemeriksa/approver Admin, waktu pemeriksaan, alasan keputusan, dan metadata perubahan. Semua koreksi/pembatalan memiliki audit trail; catatan tidak dihapus diam-diam.
+
+## 16. Dasar pengakuan pendapatan dan pencatatan modal
+1. Dasar pengakuan pendapatan menggunakan basis kas: pendapatan dicatat pada tanggal uang benar-benar diterima. DP, pembayaran sebagian, dan pelunasan masing-masing diakui pada tanggal penerimaan masing-masing.
+2. Pembayaran yang belum diterima bukan pendapatan yang telah diterima; tampilkan sebagai tagihan/piutang atau sisa pembayaran secara terpisah. Jangan mengakui nilai transaksi penuh hanya karena layanan telah selesai.
+3. Refund yang telah disahkan dan benar-benar dibayarkan dicatat sebagai pengurang penerimaan/pendapatan terkait dan arus kas keluar pada tanggal refund, dengan referensi ke transaksi/pembayaran asal. Pembatalan tanpa refund tidak boleh otomatis membuat pengeluaran kas.
+4. Admin wajib dapat mencatat modal awal dan setiap penambahan modal, serta penarikan/pengurangan modal bila terjadi. Catat tanggal/waktu, nominal, jenis, sumber dana/metode, keterangan, referensi/bukti bila ada, dan identitas Admin.
+5. Saldo modal berjalan dihitung dari modal awal ditambah penambahan modal dikurangi penarikan modal yang tercatat. Setoran modal bukan pendapatan usaha; penarikan modal bukan beban operasional.
+6. Setiap pengajuan pengeluaran oleh Kasir wajib menyertakan bukti pendukung berupa lampiran foto/dokumen atau bukti digital yang dapat disimpan lokal. Sistem tidak boleh mengirim pengajuan ke antrean pemeriksaan jika bukti belum dilampirkan. Admin dapat menolak bukti yang tidak sah/tidak terbaca dengan alasan.
+7. Bukti pengeluaran disimpan secara lokal dan dihubungkan ke catatan pengeluaran; backup/restore harus mencakup lampiran agar riwayat tetap dapat diverifikasi.
