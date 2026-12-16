@@ -47,7 +47,7 @@ interface TransactionDao {
         require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
-        val alreadyPaid = getPayments(transactionId).sumOf { it.amount }
+        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val newPaid = Math.addExact(alreadyPaid, amount)
         require(newPaid <= transaction.totalAmount) {
             "Pembayaran melebihi sisa tagihan."
