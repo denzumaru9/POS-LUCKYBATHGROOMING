@@ -13,6 +13,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Validasi aturan hitung hari inap, tarif VIP/Normal, layanan tambahan, pembayaran parsial, dan dasar HPP.
 - Konfirmasi apakah HPP 30% berlaku pada jasa saja atau termasuk treatment tambahan.
 - Konfirmasi tarif pekerja per ekor dan kebutuhan multi-kucing per transaksi.
+- Tentukan format isi nota/bill dan identitas usaha yang akan ditampilkan.
 - Hasil: spesifikasi bisnis tervalidasi dan kamus data.
 
 ## Tahap 2 — Fondasi Android
@@ -20,31 +21,39 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tetapkan arsitektur berlapis: UI, domain/use cases, data/repository.
 - Siapkan dependency injection, navigasi, tema, format Rupiah, dan penanganan error.
 - Tetapkan minimum Android SDK setelah kompatibilitas perangkat ditentukan.
+- Siapkan antarmuka printer (printer abstraction) agar modul transaksi tidak bergantung pada merek/model printer.
 - Hasil: aplikasi dapat dibangun dan dijalankan pada emulator/perangkat.
 
 ## Tahap 3 — Database lokal dan keamanan
 - Implementasikan Room/SQLite dan skema awal.
 - Entitas: users, customers, cats, services, rooms, orders, payments, expenses, employees, wages, settings, audit_logs.
+- Simpan snapshot nama layanan, harga, jumlah, diskon, total, dan rincian pembayaran pada transaksi agar nota lama tidak berubah ketika master harga diedit.
 - Terapkan transaksi database atomik, validasi, migrasi skema, dan indeks.
 - Implementasikan PIN/login lokal dan peran administrator/kasir.
 - Hasil: database stabil, migrasi teruji, akses dasar berfungsi.
 
 ## Tahap 4 — Master data
 - Customer dan kontak; profil kucing; layanan dan harga; tipe kamar dan kapasitas; karyawan dan pengaturan upah.
+- Pengaturan identitas usaha untuk nota: nama usaha, alamat, nomor kontak, dan teks footer opsional.
+- Pengaturan printer: jenis koneksi yang didukung, perangkat terpasang, lebar kertas 58/80 mm jika kompatibel, jumlah salinan, dan opsi cetak otomatis/manual.
 - Hasil: CRUD master data dan validasi duplikasi.
 
 ## Tahap 5 — Transaksi grooming
 - Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
 - Hitung subtotal, total, HPP 30%, dan income 70% sesuai aturan terkonfirmasi.
 - Riwayat pembayaran dan nota.
-- Hasil: transaksi grooming end-to-end dan uji hitung.
+- Sediakan pratinjau nota, cetak ulang, serta ekspor/simpan nota PDF.
+- Nota memuat nomor/tanggal, customer, rincian kucing dan layanan, kuantitas/harga, subtotal, diskon bila ada, total, pembayaran, metode, sisa, dan status lunas/belum lunas.
+- Hasil: transaksi grooming end-to-end dan uji hitung/cetak.
 
 ## Tahap 6 — Transaksi penitipan
 - Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
 - Hitung durasi sesuai aturan hari inap yang telah disetujui.
 - Tambahan makanan, vitamin/obat, grooming, transport; pembayaran bertahap.
-- Hasil: siklus penitipan end-to-end dan uji kalender/biaya.
+- Sediakan bill penitipan: estimasi/tagihan berjalan dan bill final saat checkout, dengan riwayat pembayaran serta sisa tagihan.
+- Sediakan pratinjau, cetak ulang, dan PDF.
+- Hasil: siklus penitipan end-to-end dan uji kalender/biaya/cetak.
 
 ## Tahap 7 — Keuangan dan kas
 - Catat pendapatan grooming, penitipan, transport, dan lainnya.
@@ -70,6 +79,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Ringkasan harian/bulanan, pendapatan, pengeluaran, HPP, income, saldo kas.
 - Laporan grooming, penitipan, okupansi, pembayaran tertunggak, dan upah.
 - Ekspor PDF dan format spreadsheet.
+- Laporan dapat dipratinjau, disimpan sebagai PDF, dan dicetak melalui layanan cetak Android bila tersedia.
 - Hasil: laporan dapat ditelusuri ke transaksi sumber.
 
 ## Tahap 11 — Backup, restore, dan ketahanan offline
@@ -84,6 +94,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Uji unit rumus/use case; integrasi database, transaksi atomik, migrasi, dan relasi.
 - Uji UI alur kasir.
 - Uji offline, input salah, pembayaran parsial, pembatalan, dan restore.
+- Uji nota grooming, bill penitipan, cetak ulang, PDF, dan koneksi printer yang didukung.
+- Uji kondisi printer mati/tidak terhubung: transaksi tetap tersimpan dan nota tetap dapat dicetak kemudian.
 - Rekonsiliasi laporan dengan sampel workbook.
 - Build release APK, catat versi, checksum, dan panduan instalasi.
 - Hasil: acceptance checklist lulus dan APK siap dipasang.
@@ -93,6 +105,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tidak ada transaksi hilang atau tercatat ganda.
 - Rumus keuangan teruji dan dapat ditelusuri.
 - Kalender mencerminkan okupansi sebenarnya.
+- Nota/bill grooming dan penitipan dapat dipratinjau, dicetak, dan disimpan sebagai PDF.
+- Gangguan printer tidak menggagalkan transaksi.
 - Backup dan restore berhasil diuji.
 - APK release berhasil dibangun dan diuji pada perangkat target.
 - Dokumentasi penggunaan dan pemulihan tersedia.
