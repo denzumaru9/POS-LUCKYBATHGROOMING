@@ -68,3 +68,12 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - DP dan pelunasan dicatat sebagai entri pembayaran terpisah. Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi, dan jangan menghapus jejak pembayaran.
 - Jika tanggal penitipan berubah setelah DP/pembayaran, sistem menghitung ulang biaya; seluruh perlakuan atas kelebihan pembayaran ditentukan Admin berdasarkan kondisi transaksi. Tidak ada kredit/refund otomatis; keputusan dan alasan wajib diaudit.
 - Admin dapat mengatur tarif upah dan aturan alokasi pekerja serta profil usaha (nama, alamat, telepon, email, nomor rekening bank). Nilai privat disimpan lokal dan tidak dimasukkan ke repository.
+
+
+## Laporan keuangan dan pengeluaran Admin
+- Admin memiliki laporan harian, bulanan, dan tahunan yang memuat pendapatan, HPP/biaya langsung, beban operasional, laba/rugi, penerimaan pembayaran, pengeluaran kas, dan rincian sumber.
+- Admin dapat memasukkan pengeluaran/penggunaan dana dengan tanggal, kategori, uraian, nominal, sumber/metode dana, dan identitas pencatat.
+- Modal awal/tambahan serta penggunaan/alokasi/penarikan modal dicatat terpisah dari pendapatan dan beban. Setoran modal bukan pendapatan; penggunaan dana tidak otomatis menjadi beban.
+- Pengeluaran diklasifikasikan sebagai biaya operasional, biaya langsung/HPP, persediaan, aset/peralatan, atau perpindahan dana untuk mencegah laba-rugi keliru dan pencatatan ganda.
+- Laporan keuangan dan fungsi input pengeluaran/modal hanya tersedia untuk Admin; data disimpan lokal dan offline.
+- Dasar pengakuan pendapatan/biaya untuk DP, pembayaran bertahap, dan penitipan lintas periode masih memerlukan keputusan sebelum akuntansi final diterapkan.
