@@ -16,7 +16,7 @@ interface TransactionDao {
     suspend fun insertLines(lines: List<TransactionLineEntity>)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertPayment(payment: TransactionPaymentEntity)
+    suspend fun insertPayment(payment: TransactionPaymentEntity): Long
 
     @Transaction
     suspend fun insertCompleteBill(
