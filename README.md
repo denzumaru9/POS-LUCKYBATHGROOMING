@@ -257,3 +257,13 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Customer dan kucing: menggunakan database lokal Room.
 - Draft bill dan input pembayaran: masih state sementara; tombol pemeriksaan tidak menyimpan transaksi atau pembayaran.
 - UI dan database belum dinyatakan build-valid sampai Gradle/KSP berhasil dijalankan dan diuji.
+
+
+### Penyimpanan transaksi dan pembayaran — tahap awal
+- Room v2 menambahkan tabel `pos_transactions`, `transaction_lines`, dan `transaction_payments`.
+- Transaksi menyimpan snapshot identitas customer; detail item menyimpan snapshot nama/harga dan snapshot nama kucing jika terkait. Perubahan master data di kemudian hari tidak mengubah snapshot yang sudah disimpan.
+- Header, seluruh detail bill, dan pembayaran awal ditulis dalam satu transaksi database atomik.
+- Pembayaran awal boleh nol (status UNPAID), sebagian (PARTIAL), atau lunas (PAID). Pembayaran disimpan terpisah dari header transaksi.
+- Repository juga menyediakan pencatatan pembayaran lanjutan secara atomik, memperbarui status, dan menolak nominal yang melampaui sisa tagihan.
+- UI Transaksi Baru kini menyimpan bill ke database lokal; ini belum mencakup daftar riwayat, layar detail, refund, pembatalan, otorisasi Admin/Kasir, snapshot tarif/HPP, atau inventory.
+- Belum ada klaim build sukses. Gradle sync, KSP, migrasi Room, dan pengujian Android masih harus dijalankan.
