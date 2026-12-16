@@ -385,3 +385,16 @@ flowchart TD
 5. Kasir mengisi rincian penggunaan dan wajib melampirkan bukti sebelum mengirim pengajuan pemeriksaan.
 6. Admin memeriksa bukti dan rincian, lalu menyetujui atau menolak dengan alasan. Persetujuan alokasi sebelumnya bukan pengesahan otomatis atas realisasi.
 7. Perubahan/pembatalan alokasi hanya oleh Admin dengan catatan audit; seluruh alokasi, realisasi, keputusan, dan sisa dana dapat ditelusuri.
+
+
+## 17. Pengaturan dinamis Admin dan QRIS lokal
+- Menu Pengaturan Admin menyediakan tarif grooming, tarif penitipan VIP/Normal, daftar sumber dana alokasi Kasir, serta kebijakan DP hangus/pembatalan/penalti.
+- Setiap perubahan konfigurasi memiliki waktu efektif dan identitas Admin. Transaksi/reservasi menyimpan snapshot konfigurasi yang dipakai sehingga perubahan tidak mengubah data historis.
+- Admin mengunggah gambar QRIS; file disimpan pada penyimpanan lokal aplikasi. Kasir membuka gambar QRIS dari perangkat saat customer akan membayar, tanpa membutuhkan koneksi internet untuk menampilkan gambar.
+- Setelah customer melakukan pembayaran melalui aplikasi/perangkat pembayaran eksternal, Kasir mencatat pembayaran berdasarkan konfirmasi yang diterima. Gambar QRIS yang ditampilkan tidak otomatis membuktikan pembayaran berhasil.
+- Login menggunakan ID dan password lokal. Password disimpan dalam bentuk hash yang aman; desain penguncian akun dan pemulihan akses Admin harus ditetapkan sebelum implementasi.
+- Laporan harian, bulanan, dan tahunan dapat diekspor menjadi PDF dari data lokal. Ekspor laporan keuangan lengkap hanya tersedia bagi Admin.
+
+## 18. Pengujian yang ditunda
+- Uji kompatibilitas printer Bluetooth 58/80 mm dilakukan pada tahap pengujian perangkat yang ditentukan kemudian.
+- Acceptance testing end-to-end transaksi gabungan, pembayaran parsial, refund, dan pemulihan data dilaksanakan pada tahap pengujian akhir. Semua skenario tetap menjadi gerbang wajib sebelum rilis APK.
