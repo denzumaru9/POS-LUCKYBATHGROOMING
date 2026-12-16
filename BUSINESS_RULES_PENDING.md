@@ -53,4 +53,15 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Admin dapat memasukkan pengeluaran dan penggunaan/alokasi dana/modal dengan tanggal, kategori, uraian, nominal, sumber/metode dana, serta identitas pencatat.
 - Pengeluaran harus diklasifikasikan agar biaya operasional, HPP/biaya langsung, persediaan, aset, dan perpindahan dana tidak tercampur.
 - Setoran modal bukan pendapatan usaha; penggunaan modal tidak otomatis menjadi beban laba-rugi. Laporan arus kas dan laba-rugi harus dibedakan.
-- Kasir tidak memiliki akses ke laporan keuangan atau fungsi input pengeluaran/modal Admin.
+- Kasir boleh mengakses laporan/catatan pengeluaran harian dan menginput pengeluaran harian. Setiap input Kasir berstatus menunggu pemeriksaan dan pengesahan Admin.
+- Kasir tidak boleh melihat pendapatan, laba-rugi, saldo keuangan menyeluruh, atau laporan bulanan/tahunan.
+- Admin memeriksa bukti, nominal, kategori, dan kewajaran pengeluaran; Admin menyetujui atau menolak dengan alasan. Hanya catatan yang disetujui masuk ke laporan keuangan final dan laba-rugi.
+
+
+## Keputusan baru: akses laporan pengeluaran harian oleh Kasir
+- Kasir dapat membuka daftar/laporan pengeluaran harian dan memasukkan catatan pengeluaran harian.
+- Input Kasir wajib menyimpan tanggal/waktu, kategori, uraian, nominal, metode/sumber dana, bukti atau referensi bila ada, serta identitas Kasir.
+- Setiap input Kasir berstatus MENUNGGU PEMERIKSAAN sampai Admin memeriksa dan menyetujui atau menolaknya dengan alasan.
+- Hanya pengeluaran berstatus DISETUJUI yang masuk ke laporan keuangan final dan perhitungan laba-rugi.
+- Kasir tidak dapat menyetujui catatan sendiri, mengubah hasil pemeriksaan Admin, melihat pendapatan/laba-rugi/saldo keuangan menyeluruh, atau membuka laporan bulanan/tahunan.
+- Admin tetap dapat menginput pengeluaran dan mengelola kategori serta melakukan koreksi/reversal dengan audit trail.
