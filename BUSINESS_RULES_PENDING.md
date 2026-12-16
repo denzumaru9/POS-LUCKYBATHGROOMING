@@ -77,3 +77,11 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 ### Catatan implementasi akuntansi
 - Laporan penerimaan berbasis tanggal uang diterima harus dibedakan dari laporan operasional layanan dan daftar tagihan belum dibayar.
 - Laba/rugi berbasis kas harus konsisten dengan basis penerimaan yang dipilih; jangan mencampur pendapatan berbasis kas dengan beban berbasis akrual tanpa penjelasan. Kebijakan waktu pengakuan HPP/biaya langsung dan pembelian persediaan/aset masih perlu dirinci sebelum implementasi laporan final.
+
+### Aturan final alokasi dana Kasir
+- **Kasir hanya boleh menggunakan dana yang telah dialokasikan dan disetujui Admin.** Tidak ada penggunaan dana bebas dari seluruh penerimaan kas.
+- Admin menetapkan tujuan/kategori, nominal atau batas, sumber dana, periode berlaku, serta petugas penerima alokasi.
+- Sistem menampilkan saldo alokasi awal, realisasi penggunaan, dan sisa alokasi; menolak penggunaan yang tidak memiliki alokasi aktif atau melebihi sisanya.
+- Setiap realisasi tetap harus dicatat dan disertai bukti sebelum diajukan. Persetujuan alokasi tidak menggantikan pemeriksaan keabsahan bukti oleh Admin.
+- Admin menyetujui/menolak realisasi pengeluaran dengan alasan. Perubahan alokasi dan keputusan pemeriksaan memiliki audit trail.
+- Dana yang belum dialokasikan atau belum disetujui tidak boleh digunakan Kasir.
