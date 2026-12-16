@@ -243,8 +243,13 @@ private fun TransactionScreen(
     LaunchedEffect(selectedCustomerId) {
         if (previousCustomerId != selectedCustomerId) {
             lines.clear()
+            paymentAmount = ""
+            paymentReference = ""
+            itemName = ""
+            quantity = "1"
+            unitPrice = ""
             previousCustomerId = selectedCustomerId
-            validationMessage = "Customer berubah; draft item dibersihkan agar relasi kucing tidak tertukar."
+            validationMessage = "Customer berubah; draft item dan pembayaran direset agar tidak tertaut ke customer yang salah."
         }
     }
 
