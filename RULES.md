@@ -184,3 +184,14 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 - Persetujuan alokasi dana bukan pengesahan bukti pengeluaran. Admin tetap memeriksa keabsahan setiap realisasi pengeluaran dan menyetujui/menolak dengan alasan; hanya realisasi yang disetujui masuk laporan pengeluaran final.
 - Perubahan, penambahan, pembatalan, atau penarikan alokasi hanya dapat dilakukan Admin dan harus menyimpan riwayat audit. Sisa alokasi dan realisasi harus dapat ditelusuri.
 - Hak akses dan batas alokasi wajib ditegakkan pada lapisan domain/use case/database, bukan hanya dengan menyembunyikan menu.
+
+
+## Pengaturan dinamis Admin, QRIS, autentikasi, dan ekspor laporan
+1. Admin dapat memasukkan dan mengubah tarif grooming serta tarif penitipan untuk kamar VIP dan Normal kapan saja melalui pengaturan aplikasi. Nilai baru berlaku untuk transaksi/reservasi baru setelah disimpan; transaksi dan reservasi lama mempertahankan snapshot tarif yang telah disepakati.
+2. Admin dapat mengatur sumber dana yang tersedia untuk alokasi kepada Kasir kapan saja. Setiap perubahan sumber dan alokasi harus memiliki identitas Admin, waktu, dan audit trail. Kasir tetap hanya dapat menggunakan dana yang telah dialokasikan dan disetujui Admin.
+3. Admin dapat memasukkan dan mengubah kebijakan DP hangus, pembatalan, dan penalti kapan saja melalui pengaturan. Kebijakan yang berlaku pada saat transaksi/reservasi dibuat harus disimpan sebagai snapshot; perubahan kebijakan tidak diterapkan surut pada transaksi/reservasi lama. Penerapan pada kasus khusus tetap mengikuti keputusan Admin dan wajib tercatat.
+4. Admin dapat mengunggah/mengganti gambar QRIS. Gambar disimpan di penyimpanan lokal aplikasi dan dapat ditampilkan Kasir saat customer akan membayar. Menampilkan QRIS tidak memerlukan internet; aplikasi hanya mencatat pembayaran setelah Kasir memperoleh konfirmasi pembayaran sesuai prosedur usaha. Jangan menganggap tampilan QRIS sebagai bukti pembayaran berhasil.
+5. Autentikasi lokal menggunakan ID pengguna dan password. Setiap aktivitas penting harus mencatat identitas akun. Password tidak boleh disimpan dalam bentuk teks biasa; gunakan penyimpanan hash password yang aman. Kebijakan penguncian akun dan pemulihan akses Admin perlu dirancang sebelum implementasi autentikasi.
+6. Laporan harian, bulanan, dan tahunan tersedia secara offline dan dapat diekspor menjadi PDF. File PDF dibuat dari data lokal sesuai hak akses; laporan keuangan lengkap hanya dapat diekspor Admin.
+7. Uji kompatibilitas printer Bluetooth 58/80 mm ditunda ke tahap pengujian perangkat.
+8. Acceptance testing end-to-end untuk transaksi gabungan, pembayaran parsial, refund, dan pemulihan data ditunda ke tahap pengujian akhir; penundaan tidak menghapus kewajiban pengujian sebelum rilis.
