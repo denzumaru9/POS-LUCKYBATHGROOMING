@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,8 +41,6 @@ class MainActivity : ComponentActivity() {
 
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
-private data class CustomerRecord(val id: Int, val name: String, val phone: String)
-private data class CatRecord(val id: Int, val customerId: Int, val name: String, val notes: String)
 private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long) {
     val total: Long get() = qty * unitPrice
 }
@@ -47,6 +48,12 @@ private data class DraftLine(val category: String, val name: String, val qty: In
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PosApp() {
+    val context = LocalContext.current
+    val repository = remember {
+        CustomerCatRepository(PosDatabase.getInstance(context).customerCatDao())
+    }
+    var selectedCustomerId by remember { mutableLongStateOf(0L) }
+    var selectedCatId by remember { mutableLongStateOf(0L) }
     val tabs = listOf(
         MainTab("Beranda", Icons.Default.Home),
         MainTab("Transaksi", Icons.Default.PointOfSale),
@@ -54,8 +61,6 @@ private fun PosApp() {
         MainTab("Lainnya", Icons.Default.MoreHoriz)
     )
     var selectedTab by remember { mutableIntStateOf(0) }
-    val customers = remember { mutableStateListOf<CustomerRecord>() }
-    val cats = remember { mutableStateListOf<CatRecord>() }
 
     MaterialTheme {
         Scaffold(
@@ -83,8 +88,20 @@ private fun PosApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding))
-                1 -> TransactionScreen(Modifier.padding(padding), customers, cats)
-                2 -> CustomerScreen(Modifier.padding(padding), customers, cats)
+                1 -> TransactionScreen(
+                    Modifier.padding(padding),
+                    repository,
+                    selectedCustomerId,
+                    { selectedCustomerId = it; selectedCatId = 0L },
+                    selectedCatId,
+                    { selectedCatId = it }
+                )
+                2 -> CustomerScreen(
+                    Modifier.padding(padding),
+                    repository,
+                    selectedCustomerId,
+                    { selectedCustomerId = it; selectedCatId = 0L }
+                )
                 else -> PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
             }
         }
@@ -159,13 +176,21 @@ private fun ModuleCard(module: Module, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<CustomerRecord>, cats: List<CatRecord>) {
+private fun TransactionScreen(
+    modifier: Modifier = Modifier,
+    repository: CustomerCatRepository,
+    selectedCustomerId: Long,
+    onCustomerSelected: (Long) -> Unit,
+    selectedCatId: Long,
+    onCatSelected: (Long) -> Unit
+) {
+    val customers by repository.observeCustomers().collectAsState(initial = emptyList())
+    val catsFlow = remember(selectedCustomerId) {
+        if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
+        else flowOf(emptyList())
+    }
+    val cats by catsFlow.collectAsState(initial = emptyList())
     val lines = remember { mutableStateListOf<DraftLine>() }
-    var selectedCustomerId by remember { mutableIntStateOf(-1) }
-    var selectedCatId by remember { mutableIntStateOf(-1) }
-    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
-    val availableCats = cats.filter { it.customerId == selectedCustomerId }
-    val selectedCat = availableCats.firstOrNull { it.id == selectedCatId }
     var category by remember { mutableStateOf("Grooming") }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
@@ -177,6 +202,8 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
     val paid = paymentAmount.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
     val remaining = (subtotal - paid).coerceAtLeast(0L)
     val excess = (paid - subtotal).coerceAtLeast(0L)
+    val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
+    val selectedCat = cats.firstOrNull { it.catId == selectedCatId }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -190,7 +217,7 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = Green)
                 Spacer(Modifier.width(8.dp))
-                Text("Mode rancangan: data hanya tersimpan sementara di layar, belum masuk database.", color = Ink, fontSize = 12.sp)
+                Text("Customer dan kucing dibaca dari database lokal Room. Draft transaksi belum disimpan.", color = Ink, fontSize = 12.sp)
             }
         }
         FormSection("1. Customer dan kucing") {
@@ -200,10 +227,9 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
                 Text("Pilih customer *", color = Muted, fontSize = 12.sp)
                 customers.forEach { record ->
                     FilterChip(
-                        selected = selectedCustomerId == record.id,
+                        selected = selectedCustomerId == record.customerId,
                         onClick = {
-                            selectedCustomerId = record.id
-                            selectedCatId = -1
+                            onCustomerSelected(record.customerId)
                             validationMessage = ""
                         },
                         label = { Text(record.name) }
@@ -211,13 +237,13 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
                 }
                 if (selectedCustomer != null) {
                     Text("Pilih kucing (opsional untuk item umum)", color = Muted, fontSize = 12.sp)
-                    if (availableCats.isEmpty()) {
+                    if (cats.isEmpty()) {
                         Text("Customer ini belum memiliki data kucing.", color = Muted, fontSize = 12.sp)
                     } else {
-                        availableCats.forEach { record ->
+                        cats.forEach { record ->
                             FilterChip(
-                                selected = selectedCatId == record.id,
-                                onClick = { selectedCatId = record.id },
+                                selected = selectedCatId == record.catId,
+                                onClick = { onCatSelected(record.catId) },
                                 label = { Text(record.name) }
                             )
                         }
@@ -307,8 +333,8 @@ private fun TransactionScreen(modifier: Modifier = Modifier, customers: List<Cus
             onClick = {
                 validationMessage = when {
                     selectedCustomer == null -> "Pilih customer terdaftar terlebih dahulu."
-                    lines.any { it.category == "Grooming" || it.category == "Penitipan" } && selectedCat == null -> "Pilih kucing untuk item Grooming atau Penitipan."
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
+                    lines.any { it.category == "Grooming" || it.category == "Penitipan" } && selectedCat == null -> "Pilih kucing untuk item Grooming atau Penitipan."
                     paid > subtotal -> "Draft valid, tetapi kelebihan pembayaran memerlukan keputusan Admin."
                     else -> "Draft bill valid untuk ditinjau. Belum disimpan sebagai transaksi."
                 }
@@ -343,15 +369,24 @@ private fun SummaryRow(label: String, value: String, emphasized: Boolean) {
 
 
 @Composable
-private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList<CustomerRecord>, cats: MutableList<CatRecord>) {
-    var selectedCustomerId by remember { mutableIntStateOf(-1) }
+private fun CustomerScreen(
+    modifier: Modifier = Modifier,
+    repository: CustomerCatRepository,
+    selectedCustomerId: Long,
+    onCustomerSelected: (Long) -> Unit
+) {
+    val customers by repository.observeCustomers().collectAsState(initial = emptyList())
+    val catsFlow = remember(selectedCustomerId) {
+        if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
+        else flowOf(emptyList())
+    }
+    val cats by catsFlow.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }
     var catName by remember { mutableStateOf("") }
     var catNotes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
-    val selectedCats = cats.filter { it.customerId == selectedCustomerId }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -359,14 +394,7 @@ private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Customer & kucing", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text("Satu customer dapat memiliki beberapa kucing.", color = Muted, fontSize = 13.sp)
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF1EC)), shape = RoundedCornerShape(14.dp)) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Info, contentDescription = null, tint = Green)
-                Spacer(Modifier.width(8.dp))
-                Text("Data ini masih sementara di memori perangkat dan akan hilang saat aplikasi dimulai ulang.", color = Ink, fontSize = 12.sp)
-            }
+            Text("Data disimpan secara lokal pada database Room.", color = Muted, fontSize = 13.sp)
         }
         FormSection("Daftar customer") {
             if (customers.isEmpty()) {
@@ -379,12 +407,12 @@ private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList
                             Text(customer.phone.ifBlank { "Nomor telepon belum diisi" }, color = Muted, fontSize = 12.sp)
                         }
                         FilterChip(
-                            selected = selectedCustomerId == customer.id,
-                            onClick = { selectedCustomerId = customer.id; message = "" },
-                            label = { Text(if (selectedCustomerId == customer.id) "Dipilih" else "Pilih") }
+                            selected = selectedCustomerId == customer.customerId,
+                            onClick = { onCustomerSelected(customer.customerId); message = "" },
+                            label = { Text(if (selectedCustomerId == customer.customerId) "Dipilih" else "Pilih") }
                         )
                     }
-                    if (customer.id != customers.last().id) HorizontalDivider(color = Color(0xFFE9EDEA))
+                    if (customer.customerId != customers.last().customerId) HorizontalDivider(color = Color(0xFFE9EDEA))
                 }
             }
         }
@@ -393,30 +421,32 @@ private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList
             OutlinedTextField(customerPhone, { customerPhone = it }, label = { Text("Nomor telepon (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Button(
                 onClick = {
-                    if (customerName.isBlank()) {
-                        message = "Nama customer wajib diisi."
-                    } else {
-                        val nextId = (customers.maxOfOrNull { it.id } ?: 0) + 1
-                        customers.add(CustomerRecord(nextId, customerName.trim(), customerPhone.trim()))
-                        selectedCustomerId = nextId
-                        customerName = ""
-                        customerPhone = ""
-                        message = "Customer ditambahkan ke data sementara."
+                    scope.launch {
+                        try {
+                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis())
+                            onCustomerSelected(id)
+                            customerName = ""
+                            customerPhone = ""
+                            message = "Customer berhasil disimpan di database lokal."
+                        } catch (error: Exception) {
+                            message = error.message ?: "Customer gagal disimpan."
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Green)
-            ) { Icon(Icons.Default.PersonAdd, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Simpan customer sementara") }
+            ) { Icon(Icons.Default.PersonAdd, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Simpan customer") }
         }
         FormSection("Kucing milik customer") {
+            val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
             if (selectedCustomer == null) {
                 Text("Pilih atau tambahkan customer terlebih dahulu.", color = Muted, fontSize = 13.sp)
             } else {
                 Text("Customer: ${selectedCustomer.name}", color = Green, fontWeight = FontWeight.SemiBold)
-                if (selectedCats.isEmpty()) {
+                if (cats.isEmpty()) {
                     Text("Belum ada kucing terdaftar untuk customer ini.", color = Muted, fontSize = 13.sp)
                 } else {
-                    selectedCats.forEach { cat ->
+                    cats.forEach { cat ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Pets, contentDescription = null, tint = Green)
                             Spacer(Modifier.width(10.dp))
@@ -431,22 +461,22 @@ private fun CustomerScreen(modifier: Modifier = Modifier, customers: MutableList
                 OutlinedTextField(catNotes, { catNotes = it }, label = { Text("Catatan (opsional)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = {
-                        if (catName.isBlank()) {
-                            message = "Nama kucing wajib diisi."
-                        } else {
-                            val nextId = (cats.maxOfOrNull { it.id } ?: 0) + 1
-                            cats.add(CatRecord(nextId, selectedCustomer.id, catName.trim(), catNotes.trim()))
-                            catName = ""
-                            catNotes = ""
-                            message = "Kucing ditautkan ke customer terpilih."
+                        scope.launch {
+                            try {
+                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis())
+                                catName = ""
+                                catNotes = ""
+                                message = "Kucing berhasil disimpan dan ditautkan ke customer."
+                            } catch (error: Exception) {
+                                message = error.message ?: "Kucing gagal disimpan."
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Icon(Icons.Default.Add, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Tambah kucing") }
             }
         }
-        if (message.isNotBlank()) Text(message, color = if (message.contains("wajib")) Color(0xFFB34F48) else Green, fontSize = 12.sp)
-        Text("Catatan: relasi customer_id sudah disimulasikan pada state UI; penyimpanan Room dan validasi domain belum dibuat.", color = Muted, fontSize = 11.sp)
+        if (message.isNotBlank()) Text(message, color = if (message.contains("wajib") || message.contains("gagal")) Color(0xFFB34F48) else Green, fontSize = 12.sp)
     }
 }
 
