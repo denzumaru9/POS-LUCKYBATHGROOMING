@@ -74,3 +74,10 @@ Workflow GitHub Actions untuk assemble debug telah ditambahkan. Belum ada workfl
 - Detail menampilkan snapshot customer, item, kategori, kuantitas, harga, jumlah, snapshot kucing, riwayat penerimaan pembayaran, total diterima, dan sisa tagihan.
 - Pembayaran lanjutan dapat dicatat dari detail transaksi dengan metode Tunai/Transfer/QRIS. Repository memvalidasi nominal terhadap sisa tagihan dan menyimpan pembayaran sebagai catatan terpisah.
 - Refund, pembatalan, approval Admin, bukti transfer, referensi pembayaran wajib, dan identitas kasir masih belum diimplementasikan.
+
+
+### Dukungan beberapa kucing dalam satu bill
+- Setiap baris Grooming/Penitipan kini menyimpan pilihan cat_id masing-masing, bukan memakai satu kucing global untuk seluruh bill.
+- Satu bill dapat memuat layanan untuk beberapa kucing milik customer yang sama.
+- Customer harus dipilih sebelum item layanan; mengganti customer akan membersihkan draft item agar relasi kucing dari customer sebelumnya tidak terbawa.
+- Repository tetap memvalidasi bahwa setiap cat_id benar-benar milik customer transaksi.
