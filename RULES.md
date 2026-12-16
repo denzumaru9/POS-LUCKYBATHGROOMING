@@ -94,17 +94,6 @@
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
-## 13. Perubahan tanggal penitipan setelah pembayaran
-1. Jika customer mengubah tanggal penitipan setelah membayar DP atau pembayaran lain, sistem menghitung ulang biaya berdasarkan jadwal baru dan menampilkan selisih/kelebihan atau kekurangan pembayaran.
-2. Perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi. Sistem tidak otomatis mengubahnya menjadi kredit, saldo pelanggan, atau refund.
-3. Admin dapat menentukan tindakan sesuai kondisi kasus; keputusan dan alasannya wajib dicatat bersama nominal, waktu, identitas Admin, serta referensi transaksi.
-4. Jika tindakan berupa refund, tetap terapkan approval dan pencatatan refund terpisah; histori pembayaran awal tidak boleh dihapus.
-
-## 14. Profil usaha dan konfigurasi upah
-1. Admin dapat mengatur nama usaha, alamat, nomor telepon, email, dan nomor rekening bank untuk ditampilkan pada nota/laporan yang relevan.
-2. Simpan nilai konfigurasi usaha secara lokal. Jangan memasukkan nilai aktual, nomor rekening, atau data privat ke repository.
-3. Admin dapat mengatur tarif upah pekerja dan aturan distribusi/alokasinya. Rumus rinci yang belum ditentukan tidak boleh di-hardcode.
-
 ## 10. Definition of Done
 Implementasi sesuai spesifikasi, pengujian relevan lulus, blocker kritis dilaporkan, dokumentasi diperbarui, perubahan tercatat di Git, dan status verifikasi dilaporkan.
 
@@ -140,7 +129,7 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 2. Satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai sejak waktu check-in.
 3. Jangan mengganti aturan ini dengan hitungan jumlah malam atau sekadar selisih tanggal kalender.
 4. Kebijakan pembulatan untuk sisa durasi yang belum mencapai 24 jam berikutnya harus mengikuti keputusan pemilik; jangan mengarang aturan tambahan.
-5. Jumlah kamar dan kapasitas setiap tipe kamar (VIP/Normal) dapat dikonfigurasi Admin. Sistem harus memvalidasi ketersediaan dan mencegah kapasitas terlampaui. Jangan mengasumsikan inklusif atau eksklusif.
+5. Jumlah kamar dan kapasitas setiap tipe kamar (VIP/Normal) dapat dikonfigurasi Admin. Sistem harus memvalidasi ketersediaan dan mencegah kapasitas terlampaui.
 
 ### 12.5 Pembayaran, DP, pembatalan, dan refund
 1. Admin mengatur metode pembayaran aktif: cash, transfer bank, dan QRIS, beserta detail transfer dan konfigurasi QRIS yang dibutuhkan.
@@ -151,3 +140,14 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 6. Catat pemohon/pelaksana, Admin pemberi persetujuan, alasan, nominal, waktu, serta metode/referensi pembayaran atau refund.
 7. Refund dicatat sebagai arus pengembalian/penyesuaian tersendiri; jangan menghapus pembayaran awal atau mengubah histori secara diam-diam.
 8. Sistem wajib menerapkan approval gate Admin pada domain/use case, bukan hanya UI.
+
+## 13. Perubahan tanggal penitipan setelah pembayaran
+1. Jika customer mengubah tanggal penitipan setelah membayar DP atau pembayaran lain, sistem menghitung ulang biaya berdasarkan jadwal baru dan menampilkan selisih/kelebihan atau kekurangan pembayaran.
+2. Perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi. Sistem tidak otomatis mengubahnya menjadi kredit, saldo pelanggan, atau refund.
+3. Admin dapat menentukan tindakan sesuai kondisi kasus; keputusan dan alasannya wajib dicatat bersama nominal, waktu, identitas Admin, serta referensi transaksi.
+4. Jika tindakan berupa refund, tetap terapkan approval dan pencatatan refund terpisah; histori pembayaran awal tidak boleh dihapus.
+
+## 14. Profil usaha dan konfigurasi upah
+1. Admin dapat mengatur nama usaha, alamat, nomor telepon, email, dan nomor rekening bank untuk ditampilkan pada nota/laporan yang relevan.
+2. Simpan nilai konfigurasi usaha secara lokal. Jangan memasukkan nilai aktual, nomor rekening, atau data privat ke repository.
+3. Admin dapat mengatur tarif upah pekerja dan aturan distribusi/alokasinya. Rumus rinci yang belum ditentukan tidak boleh di-hardcode.
