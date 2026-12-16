@@ -1,0 +1,45 @@
+# Kerangka UI POS Luckybathgrooming
+
+Status: fondasi awal pada branch `feature/android-ui-foundation`.
+
+## Prinsip
+- Android native Kotlin + Jetpack Compose, dioptimalkan untuk ponsel Android.
+- Offline-only; tidak ada ketergantungan cloud/server/internet.
+- UI dipisah dari domain/use case dan repository.
+- Dashboard awal menggunakan placeholder, bukan angka transaksi nyata.
+- Form dan daftar harus mendukung scroll, validasi, empty/loading/error state.
+
+## Navigasi utama
+1. Beranda — ringkasan operasional sesuai role.
+2. Transaksi — bill gabungan grooming, penitipan, produk, dan biaya lain.
+3. Data — customer, kucing, produk, stok.
+4. Lainnya — kalender penitipan, upah/absensi, pengeluaran, laporan, pengaturan.
+
+## Layar bertahap
+- Login dan sesi Admin/Kasir.
+- Dashboard role-aware.
+- Transaksi gabungan, pemilihan customer/kucing, item, diskon, DP, multi-payment.
+- Riwayat/detail transaksi dan nota.
+- Customer/kucing dan riwayat layanan.
+- Kalender check-in/check-out VIP/Normal.
+- Produk/stok dengan product_id berbeda meskipun nama sama.
+- Absensi, upah tetap harian, alokasi pickup, pengambilan upah, saldo kekurangan.
+- Pengeluaran dengan bukti dan persetujuan Admin.
+- Laporan harian/bulanan/tahunan, arus kas, laba-rugi dan modal.
+- Pengaturan tarif, HPP, pembayaran, profil, pengguna, backup/restore.
+
+## Arsitektur target
+- `presentation/`: Compose screens, components, navigation, UI state.
+- `domain/`: entities, rules, use cases, validation.
+- `data/`: Room entities/DAO, repositories, local files, backup.
+- Perhitungan HPP, hari tagihan, saldo upah, dan hak akses wajib berada di domain/use case, bukan composable.
+- Integrasi Room dilakukan setelah kerangka layar stabil.
+
+## Hak akses
+- Admin: pengaturan, master data/harga, laporan finansial, approval pengeluaran, backup/restore, akun.
+- Kasir: transaksi, pembayaran, customer/kucing, nota, pengajuan pengeluaran dengan bukti. Tidak boleh menyetujui pengeluaran atau melihat laporan keuangan Admin.
+
+## Status
+- Project Gradle Android dan Activity Compose mulai dibuat.
+- Database Room, autentikasi, transaksi nyata, role enforcement, printer, PDF, backup dan laporan belum diimplementasikan.
+- Build Android dan uji perangkat masih wajib dilakukan.
