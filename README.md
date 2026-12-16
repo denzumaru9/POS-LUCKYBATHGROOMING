@@ -12,7 +12,7 @@ Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
 - UPAH KERJA PENITIPAN
 
 ## Keputusan awal
-- Grooming: HPP 30%, income 70%.
+- Grooming: HPP awal 30% / income 70% sebagai acuan; HPP dapat diatur Admin dan hanya berlaku pada jasa grooming, bukan add-on.
 - Penitipan: tarif berbeda berdasarkan tipe kamar (VIP dan Normal).
 - Operasional: offline-only, tanpa ketergantungan internet/server cloud.
 - Backup: ekspor dan pemulihan data lokal wajib tersedia.
@@ -61,8 +61,10 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Transaksi menyimpan snapshot item, kode, satuan, kuantitas, harga satuan, HPP yang berlaku, diskon/biaya, dan jumlah saat transaksi dibuat. Perubahan master tidak boleh mengubah transaksi atau nota historis.
 
 ### Kalender penitipan, pembayaran, dan penyesuaian
-- Durasi penitipan dihitung berdasarkan tanggal kalender, bukan otomatis berdasarkan jumlah malam. Aturan apakah tanggal check-in dan check-out keduanya dihitung masih harus ditetapkan secara eksplisit sebelum implementasi rumus.
+- Durasi penitipan dimulai dari tanggal/waktu check-in yang dicatat; satu hari tagihan dihitung untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi di luar kelipatan 24 jam masih perlu dikonfirmasi.
+- Jumlah kamar dan kapasitas per tipe kamar dapat dikonfigurasi Admin.
 - Admin mengatur metode pembayaran yang tersedia: cash, transfer bank, dan QRIS, termasuk detail tujuan transfer dan konfigurasi QRIS yang diperlukan.
 - Satu transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan kombinasi beberapa metode pembayaran. Sistem menghitung total dibayar, sisa, dan status secara otomatis.
-- DP, pelunasan, pembatalan, dan refund dicatat sesuai kondisi transaksi. Simpan nominal, metode, waktu, alasan/referensi, dan pengguna yang melakukan tindakan; jangan menghapus jejak pembayaran.
-- Kewenangan kasir untuk menyetujui/menjalankan pembatalan atau refund masih menunggu keputusan pemilik.
+- DP dan pelunasan dicatat sebagai entri pembayaran terpisah. Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi, dan jangan menghapus jejak pembayaran.
+- Jika tanggal penitipan berubah setelah DP/pembayaran, sistem menghitung ulang biaya; seluruh perlakuan atas kelebihan pembayaran ditentukan Admin berdasarkan kondisi transaksi. Tidak ada kredit/refund otomatis; keputusan dan alasan wajib diaudit.
+- Admin dapat mengatur tarif upah dan aturan alokasi pekerja serta profil usaha (nama, alamat, telepon, email, nomor rekening bank). Nilai privat disimpan lokal dan tidak dimasukkan ke repository.
