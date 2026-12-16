@@ -91,3 +91,11 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Kasir hanya boleh menggunakan dana yang telah dialokasikan dan disetujui Admin. Sistem membatasi penggunaan hingga sisa alokasi dan menolak penggunaan tanpa alokasi aktif.
 - Setiap realisasi wajib dicatat serta dilengkapi bukti sebelum dikirim untuk pemeriksaan. Persetujuan alokasi bukan pengesahan otomatis; Admin tetap memeriksa dan menyetujui/menolak realisasi.
 - Nilai alokasi, realisasi, sisa dana, perubahan, dan keputusan Admin harus dapat ditelusuri melalui audit trail.
+
+
+## Pengaturan Admin, QRIS, autentikasi, dan laporan
+- Admin dapat mengubah tarif grooming, penitipan VIP/Normal, sumber dana alokasi Kasir, serta kebijakan DP hangus/pembatalan/penalti kapan saja. Perubahan berlaku untuk transaksi/reservasi baru; data lama menyimpan snapshot konfigurasi.
+- Admin mengunggah gambar QRIS yang disimpan lokal. Kasir dapat menampilkannya tanpa internet; pembayaran hanya dicatat setelah ada konfirmasi pembayaran.
+- Login lokal menggunakan ID dan password. Password disimpan dalam bentuk hash aman, bukan teks biasa.
+- Laporan harian, bulanan, dan tahunan dapat diekspor ke PDF secara offline. Laporan keuangan lengkap hanya dapat diakses/diekspor Admin.
+- Uji printer Bluetooth 58/80 mm dan acceptance testing end-to-end ditunda ke tahap pengujian yang ditetapkan roadmap; tetap wajib sebelum rilis.
