@@ -183,10 +183,11 @@ BUAT TRANSAKSI
     Ambil hanya item aktif dari master yang dikelola Admin.
     Ambil harga dan HPP yang berlaku dari konfigurasi Admin.
     Jika PENITIPAN:
-      Pilih kucing, tanggal kalender, dan tipe kamar.
+      Pilih kucing, jadwal check-in/check-out, dan tipe kamar.
       Validasi kapasitas/ketersediaan.
-      Hitung jumlah tanggal menggunakan aturan kalender
-      yang telah dikonfirmasi; jangan mengasumsikan batas tanggal.
+      Hitung durasi dari timestamp check-in yang dicatat.
+      Setiap 24 jam penuh yang telah berlalu dihitung sebagai 1 hari tagihan.
+      Jangan gunakan pergantian tanggal kalender sebagai dasar durasi tagihan.
     Masukkan kuantitas.
     Hitung line_total = harga_snapshot * quantity.
     Simpan rincian item sementara.
@@ -239,7 +240,7 @@ SELESAI
 - outstanding = grand_total - net_paid, dengan penanganan kelebihan bayar/refund sebagai status tersendiri, bukan saldo negatif tanpa penjelasan.
 - Semua nilai uang disimpan sebagai integer rupiah.
 - Harga/HPP snapshot disimpan pada saat item dikonfirmasi; perubahan master hanya berlaku untuk transaksi berikutnya.
-- Durasi penitipan dimulai dari tanggal/waktu check-in yang dicatat; satu hari tagihan untuk setiap periode 24 jam yang telah selesai. Kebijakan pembulatan sisa durasi di luar kelipatan 24 jam masih perlu dikonfirmasi.
+- Durasi tagihan penitipan dihitung dari timestamp check-in yang dicatat: setiap 24 jam penuh yang telah berlalu dihitung sebagai 1 hari tagihan. Sisa durasi yang belum mencapai 24 jam berikutnya tidak dihitung sebagai satu hari penuh tambahan; kebijakan pembulatan/penagihan sisa tersebut tetap perlu keputusan pemilik.
 - Pembayaran dapat terdiri dari DP dan pelunasan, dengan metode yang sama atau berbeda (cash, transfer, QRIS) selama diaktifkan Admin.
 
 ## 9. Entitas database yang disarankan
