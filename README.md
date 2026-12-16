@@ -78,3 +78,10 @@ Status: dokumentasi dasar disusun; implementasi belum dimulai.
 - Pengeluaran diklasifikasikan sebagai biaya operasional, biaya langsung/HPP, persediaan, aset/peralatan, atau perpindahan dana untuk mencegah laba-rugi keliru dan pencatatan ganda.
 - Laporan laba-rugi, pendapatan, saldo keuangan menyeluruh, serta laporan bulanan/tahunan hanya tersedia untuk Admin. Kasir hanya dapat membuka dan menginput pengeluaran harian yang menunggu pemeriksaan Admin. Data disimpan lokal dan offline.
 - Dasar pengakuan pendapatan/biaya untuk DP, pembayaran bertahap, dan penitipan lintas periode masih memerlukan keputusan sebelum akuntansi final diterapkan.
+
+## Dasar pendapatan, modal, dan bukti pengeluaran
+- Pendapatan diakui saat uang diterima (basis kas). DP, pembayaran sebagian, dan pelunasan dicatat pada tanggal penerimaan masing-masing; tagihan yang belum dibayar ditampilkan terpisah.
+- Refund yang benar-benar dibayar dicatat sebagai pengurang penerimaan dan arus kas keluar, tertaut ke pembayaran asal.
+- Admin mencatat modal awal, tambahan, dan penarikan. Saldo modal berjalan dihitung dari modal awal + tambahan - penarikan; modal bukan pendapatan atau beban usaha.
+- Bukti pengeluaran Kasir wajib dilampirkan sebelum pengajuan dapat dikirim ke Admin. Lampiran disimpan lokal, terkait dengan catatan, dan disertakan dalam backup/restore.
+- Laporan penerimaan, tagihan, arus kas, modal, dan laba/rugi ditampilkan terpisah. Perlakuan HPP/biaya langsung serta persediaan/aset harus konsisten dan ditetapkan sebelum implementasi laporan final.
