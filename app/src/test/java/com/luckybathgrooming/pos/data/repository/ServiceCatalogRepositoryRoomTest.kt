@@ -85,6 +85,46 @@ class ServiceCatalogRepositoryRoomTest {
     }
 
     @Test
+    fun catalogUpdateRollsBackWhenAuditInsertFails() = runBlocking {
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        database.openHelper.writableDatabase.execSQL(
+            """CREATE TRIGGER fail_catalog_update_audit
+                BEFORE INSERT ON audit_events
+                WHEN NEW.eventType = 'SERVICE_CATALOG_UPDATED'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced audit failure');
+                END"""
+        )
+
+        val original = database.serviceCatalogDao().findById(id)!!
+        assertThrows(RuntimeException::class.java) {
+            runBlocking { repository.update(admin, original.copy(name = "Changed"), 20L) }
+        }
+        assertEquals("Basic", database.serviceCatalogDao().findById(id)?.name)
+        assertEquals(1, database.auditEventDao().count())
+    }
+
+    @Test
+    fun catalogActivationRollsBackWhenAuditInsertFails() = runBlocking {
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        repository.setActive(admin, id, false, 15L)
+        database.openHelper.writableDatabase.execSQL(
+            """CREATE TRIGGER fail_catalog_activation_audit
+                BEFORE INSERT ON audit_events
+                WHEN NEW.eventType = 'SERVICE_CATALOG_ACTIVATED'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced audit failure');
+                END"""
+        )
+
+        assertThrows(RuntimeException::class.java) {
+            runBlocking { repository.setActive(admin, id, true, 20L) }
+        }
+        assertEquals(false, database.serviceCatalogDao().findById(id)?.active)
+        assertEquals(2, database.auditEventDao().count())
+    }
+
+    @Test
     fun duplicateItemCodeIsRejectedCaseInsensitively() = runBlocking {
         repository.add(admin, "GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
         assertThrows(IllegalArgumentException::class.java) {
