@@ -1,28 +1,76 @@
 package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
+import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.paymentStatus
+import androidx.room.withTransaction
+import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
+
+data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)
 
 data class NewTransactionLine(
     val category: String,
     val itemName: String,
     val quantity: Int,
     val unitPrice: Long,
-    val catId: Long? = null
+    val catId: Long? = null,
+    val catalogItemId: Long? = null
 ) {
     val lineTotal: Long get() = Math.multiplyExact(quantity.toLong(), unitPrice)
 }
 
 class TransactionRepository(
     private val transactionDao: TransactionDao,
-    private val customerCatDao: CustomerCatDao
+    private val customerCatDao: CustomerCatDao,
+    private val serviceCatalogDao: ServiceCatalogDao,
+    private val database: PosDatabase
 ) {
+    /** Resolves bill lines from active catalog records so transaction prices are sourced
+     * from local master data and copied into immutable transaction snapshots. */
+    suspend fun createBillFromCatalog(
+        customerId: Long,
+        catalogItems: List<CatalogTransactionLine>,
+        paymentAmount: Long,
+        paymentMethod: String,
+        nowEpochMillis: Long,
+        paymentReference: String = ""
+    ): Long {
+        val catalog = serviceCatalogDao
+        require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
+        // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
+        // between resolving the master item and committing the bill.
+        return database.withTransaction {
+            val resolvedLines = catalogItems.map { requested ->
+                require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
+                val item = catalog.findById(requested.itemId)
+                    ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
+                require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
+                NewTransactionLine(
+                    category = item.category,
+                    itemName = item.name,
+                    quantity = requested.quantity,
+                    unitPrice = item.priceRupiah,
+                    catId = requested.catId,
+                    catalogItemId = item.itemId
+                )
+            }
+            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
+        }
+    }
+
+    fun observeCatalogActive(): Flow<List<ServiceCatalogEntity>> =
+        serviceCatalogDao?.observeActive() ?: flowOf(emptyList())
+
     fun observeTransactions(): Flow<List<PosTransactionEntity>> =
         transactionDao.observeTransactions()
 
@@ -63,11 +111,16 @@ class TransactionRepository(
         val customer = customerCatDao.getCustomer(customerId)
             ?: throw IllegalArgumentException("Customer tidak ditemukan.")
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
-        lines.forEach { line ->
+        val normalizedLines = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
+        normalizedLines.forEach { line ->
             require(line.itemName.isNotBlank()) { "Nama item wajib diisi." }
             require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
             require(line.unitPrice >= 0L) { "Harga item tidak valid." }
-            if (line.category == "Grooming" || line.category == "Penitipan") {
+            if (ServiceCatalogCategory.requiresCat(line.category)) {
                 require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
             }
             if (line.catId != null) {
@@ -77,7 +130,7 @@ class TransactionRepository(
                 }
             }
         }
-        val subtotal = lines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
+        val subtotal = normalizedLines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
         require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         require(paymentAmount in 0L..subtotal) {
             "Pembayaran awal tidak boleh melebihi total bill."
@@ -94,7 +147,7 @@ class TransactionRepository(
             totalAmount = subtotal,
             status = status
         )
-        val lineEntities = lines.map { line ->
+        val lineEntities = normalizedLines.map { line ->
             TransactionLineEntity(
                 transactionId = 0L,
                 category = line.category,
@@ -103,7 +156,8 @@ class TransactionRepository(
                 unitPriceSnapshot = line.unitPrice,
                 lineTotalSnapshot = line.lineTotal,
                 catId = line.catId,
-                catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name }
+                catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
+                catalogItemId = line.catalogItemId
             )
         }
         val payment = if (paymentAmount > 0L) {

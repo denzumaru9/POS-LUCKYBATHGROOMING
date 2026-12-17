@@ -32,6 +32,16 @@ android {
         buildConfigField("String", "CREATOR_PASSWORD", "\"\"")
     }
     buildFeatures { compose = true; buildConfig = true }
+
+    // Robolectric fetches Android runtime jars outside Gradle's dependency
+    // resolver. Use Maven Central's canonical host rather than repo1's alias.
+    testOptions {
+        unitTests.all { testTask ->
+            testTask.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            testTask.systemProperty("robolectric.dependency.repo.id", "central")
+            testTask.systemProperty("robolectric.logging.enabled", "true")
+        }
+    }
     buildTypes {
         debug {
             buildConfigField("String", "CREATOR_USERNAME", asBuildConfigString(creatorUsername))
@@ -73,5 +83,6 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.sqlite:sqlite-framework:2.7.1")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -4,9 +4,11 @@ import android.os.Bundle
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
+import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
+import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -54,18 +56,21 @@ class MainActivity : ComponentActivity() {
 
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
-private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null) {
+private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null, val catalogItemId: Long? = null) {
     val total: Long get() = Math.multiplyExact(qty.toLong(), unitPrice)
 }
+
+private fun requiresCat(category: String): Boolean = ServiceCatalogCategory.requiresCat(category)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PosApp() {
     val context = LocalContext.current
-    val database = remember { PosDatabase.getInstance(context) }
-    val repository = remember { CustomerCatRepository(database.customerCatDao()) }
-    val transactionRepository = remember { TransactionRepository(database.transactionDao(), database.customerCatDao()) }
-    val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao(), database.auditEventDao()) }
+    val appContainer = remember { PosAppContainer(context) }
+    val database = appContainer.database
+    val repository = appContainer.customerCatRepository
+    val transactionRepository = appContainer.transactionRepository
+    val authRepository = appContainer.authRepository
     var hasUsers by remember { mutableStateOf<Boolean?>(null) }
     var currentUser by remember { mutableStateOf<com.luckybathgrooming.pos.security.AuthenticatedUser?>(null) }
     LaunchedEffect(Unit) {
@@ -88,7 +93,8 @@ private fun PosApp() {
     }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStaffManagement by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false }
+    var showServiceCatalog by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -121,6 +127,7 @@ private fun PosApp() {
                                 Text(currentUser?.role?.name.orEmpty(), fontSize = 9.sp, color = Muted)
                             }
                             TextButton(onClick = {
+                                authRepository.logout()
                                 currentUser = null
                                 selectedCustomerId = 0L
                                 selectedCatId = 0L
@@ -170,7 +177,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        if (showStaffManagement && currentUser != null) {
+                        if (showServiceCatalog) {
+                            ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showServiceCatalog = false })
+                        } else if (showStaffManagement && currentUser != null) {
                             com.luckybathgrooming.pos.StaffManagementScreen(
                                 modifier = Modifier.padding(padding),
                                 actor = currentUser!!,
@@ -183,6 +192,11 @@ private fun PosApp() {
                                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                CompactAction(
+                                    "Master layanan & item",
+                                    "Tambah, ubah harga, aktifkan atau nonaktifkan katalog",
+                                    Icons.Default.Inventory2
+                                ) { showServiceCatalog = true }
                                 CompactAction(
                                     "Pengelolaan staf & audit",
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
@@ -278,6 +292,7 @@ private fun TransactionScreen(
 ) {
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
+    val catalogItems by transactionRepository.observeCatalogActive().collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
         else flowOf(emptyList<CatEntity>())
@@ -294,11 +309,11 @@ private fun TransactionScreen(
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
     var detailMessage by remember { mutableStateOf("") }
     var detailLoading by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("Grooming") }
-    var categoryExpanded by remember { mutableStateOf(false) }
     var customerExpanded by remember { mutableStateOf(false) }
     var customerQuery by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
+    var selectedCatalogItemId by remember { mutableLongStateOf(0L) }
+    var catalogExpanded by remember { mutableStateOf(false) }
     var quantity by remember { mutableStateOf("1") }
     var unitPrice by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Tunai") }
@@ -443,22 +458,35 @@ private fun TransactionScreen(
             }
         }
         FormSection("2. Tambahkan item ke bill") {
-            Text("Kategori", color = Muted, fontSize = 12.sp)
+            Text("Pilih layanan / barang dari master katalog", color = Muted, fontSize = 12.sp)
+            val selectedCatalogItem = catalogItems.firstOrNull { it.itemId == selectedCatalogItemId }
             Box {
-                OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(category, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih kategori")
+                OutlinedButton(onClick = { catalogExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(selectedCatalogItem?.let { "${it.itemCode} • ${it.name}" } ?: "Pilih item katalog", modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih item katalog")
                 }
-                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    listOf("Grooming", "Penitipan", "Produk", "Lainnya").forEach { option ->
-                        DropdownMenuItem(text = { Text(option) }, onClick = { category = option; categoryExpanded = false })
+                DropdownMenu(expanded = catalogExpanded, onDismissRequest = { catalogExpanded = false }) {
+                    catalogItems.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text("${item.itemCode} • ${item.name} • ${Rupiah.format(item.priceRupiah)}") },
+                            onClick = {
+                                selectedCatalogItemId = item.itemId
+                                itemName = item.name
+                                unitPrice = item.priceRupiah.toString()
+                                catalogExpanded = false
+                            }
+                        )
                     }
                 }
             }
-            OutlinedTextField(value = itemName, onValueChange = { itemName = it }, label = { Text("Nama layanan / barang *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            if (catalogItems.isEmpty()) {
+                Text("Katalog aktif masih kosong. Admin perlu menambahkan layanan/barang dahulu.", color = Color(0xFFB34F48), fontSize = 12.sp)
+            } else if (selectedCatalogItem != null) {
+                Text("Harga master: ${Rupiah.format(selectedCatalogItem.priceRupiah)} • kategori: ${selectedCatalogItem.category}", color = Green, fontSize = 12.sp)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = quantity, onValueChange = { quantity = it.filter(Char::isDigit) }, label = { Text("Qty") }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(value = unitPrice, onValueChange = { unitPrice = it.filter(Char::isDigit) }, label = { Text("Harga satuan (Rp)") }, modifier = Modifier.weight(2f), singleLine = true)
+                OutlinedTextField(value = unitPrice, onValueChange = {}, readOnly = true, label = { Text("Harga master (Rp)") }, modifier = Modifier.weight(2f), singleLine = true)
             }
             Button(
                 onClick = {
@@ -467,20 +495,21 @@ private fun TransactionScreen(
                     val lineTotal = if (qty > 0 && price >= 0L) {
                         runCatching { Math.multiplyExact(qty.toLong(), price) }.getOrNull()
                     } else null
-                    if (itemName.isBlank() || qty < 1 || price < 0L) {
+                    if (selectedCatalogItem == null || itemName.isBlank() || qty < 1 || price < 0L) {
                         validationMessage = "Isi nama item, qty minimal 1, dan harga yang valid."
                     } else if (lineTotal == null) {
                         validationMessage = "Total item terlalu besar untuk diproses. Periksa qty dan harga."
-                    } else if ((category == "Grooming" || category == "Penitipan") && selectedCat == null) {
+                    } else if (requiresCat(selectedCatalogItem.category) && selectedCat == null) {
                         validationMessage = "Pilih kucing terlebih dahulu untuk item Grooming atau Penitipan."
                     } else {
                         lines.add(
                             DraftLine(
-                                category,
-                                itemName.trim(),
+                                selectedCatalogItem.category,
+                                selectedCatalogItem.name,
                                 qty,
-                                price,
-                                selectedCatId.takeIf { category == "Grooming" || category == "Penitipan" }
+                                selectedCatalogItem.priceRupiah,
+                                selectedCatId.takeIf { requiresCat(selectedCatalogItem.category) },
+                                selectedCatalogItem.itemId
                             )
                         )
                         itemName = ""
@@ -506,7 +535,7 @@ private fun TransactionScreen(
                         Column(Modifier.weight(1f)) {
                             Text(line.name, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text("${line.category} • ${line.qty} × ${Rupiah.format(line.unitPrice)}", color = Muted, fontSize = 11.sp)
-                            if (line.category == "Grooming" || line.category == "Penitipan") {
+                            if (requiresCat(line.category)) {
                                 Text("Kucing untuk item ini:", color = Muted, fontSize = 10.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     cats.forEach { cat ->
@@ -566,7 +595,7 @@ private fun TransactionScreen(
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
                     subtotalCalculation.isFailure -> "Total bill melebihi batas nominal yang didukung."
                     paymentAmount.isNotBlank() && parsedPaymentAmount == null -> "Nominal pembayaran terlalu besar atau tidak valid."
-                    lines.any { (it.category == "Grooming" || it.category == "Penitipan") && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
+                    lines.any { requiresCat(it.category) && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
                     paid > subtotal -> "Pembayaran awal tidak boleh melebihi total bill. Kelebihan perlu keputusan Admin."
                     else -> ""
                 }
@@ -577,14 +606,12 @@ private fun TransactionScreen(
                     validationMessage = "Menyimpan transaksi lokal..."
                     scope.launch {
                         try {
-                            transactionRepository.createBill(
+                            transactionRepository.createBillFromCatalog(
                                 customerId = selectedCustomerId,
-                                lines = lines.map { line ->
-                                    NewTransactionLine(
-                                        category = line.category,
-                                        itemName = line.name,
+                                catalogItems = lines.map { line ->
+                                    CatalogTransactionLine(
+                                        itemId = line.catalogItemId ?: throw IllegalArgumentException("Item bill harus berasal dari katalog aktif."),
                                         quantity = line.qty,
-                                        unitPrice = line.unitPrice,
                                         catId = line.catId
                                     )
                                 },

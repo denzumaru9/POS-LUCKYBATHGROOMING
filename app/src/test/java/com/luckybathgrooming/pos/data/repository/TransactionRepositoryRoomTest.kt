@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +32,9 @@ class TransactionRepositoryRoomTest {
             .build()
         repository = TransactionRepository(
             database.transactionDao(),
-            database.customerCatDao()
+            database.customerCatDao(),
+            database.serviceCatalogDao(),
+            database
         )
     }
 
@@ -86,6 +89,176 @@ class TransactionRepositoryRoomTest {
         assertEquals("Milo", lines.first().catNameSnapshot)
         assertEquals(50_000L, payments.single().amount)
         assertEquals("Tunai", payments.single().method)
+    }
+
+
+    @Test
+    fun createBillFromCatalogUsesCurrentMasterPriceAndStoresSnapshot() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Catalog Customer", createdAtEpochMillis = 1L)
+        )
+        val catId = database.customerCatDao().insertCat(
+            com.luckybathgrooming.pos.data.local.CatEntity(
+                customerId = customerId,
+                name = "Luna",
+                createdAtEpochMillis = 1L
+            )
+        )
+        val catalogItemId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "GRM-001",
+                name = "Grooming Standard",
+                category = " gRoOmInG ",
+                unit = "sesi",
+                priceRupiah = 125_000L,
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+
+        val transactionId = repository.createBillFromCatalog(
+            customerId = customerId,
+            catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 1, catId = catId)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 2L
+        )
+        val savedLine = repository.getLines(transactionId).single()
+
+        assertEquals("Grooming", savedLine.category)
+        assertEquals("Grooming Standard", savedLine.itemNameSnapshot)
+        assertEquals(125_000L, savedLine.unitPriceSnapshot)
+        assertEquals(125_000L, savedLine.lineTotalSnapshot)
+        assertEquals("Luna", savedLine.catNameSnapshot)
+        assertEquals(catalogItemId, savedLine.catalogItemId)
+    }
+
+    @Test
+    fun sameDisplayNameWithDifferentCatalogIdsRemainDistinctInTransactionLines() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Duplicate Name Customer", createdAtEpochMillis = 1L)
+        )
+        val firstId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "FOOD-001", name = "Snack", category = "Produk", unit = "pcs",
+                priceRupiah = 12000L, createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val secondId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "FOOD-002", name = "Snack", category = "Produk", unit = "pcs",
+                priceRupiah = 15000L, createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val transactionId = repository.createBillFromCatalog(
+            customerId = customerId,
+            catalogItems = listOf(CatalogTransactionLine(firstId, 1), CatalogTransactionLine(secondId, 1)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 3L
+        )
+        val saved = repository.getLines(transactionId)
+        assertEquals(listOf(firstId, secondId), saved.map { it.catalogItemId })
+        assertEquals(listOf(12000L, 15000L), saved.map { it.unitPriceSnapshot })
+        assertEquals(listOf("Snack", "Snack"), saved.map { it.itemNameSnapshot })
+    }
+
+    @Test
+    fun createBillFromCatalogRejectsInactiveItem() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Catalog Customer", createdAtEpochMillis = 1L)
+        )
+        val catalogItemId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "PRD-001",
+                name = "Snack",
+                category = "Produk",
+                unit = "pcs",
+                priceRupiah = 15_000L,
+                active = false,
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+
+        try {
+            repository.createBillFromCatalog(
+                customerId = customerId,
+                catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 1)),
+                paymentAmount = 0L,
+                paymentMethod = "",
+                nowEpochMillis = 2L
+            )
+            throw AssertionError("Inactive catalog item should not be accepted.")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals(
+                "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru.",
+                expected.message
+            )
+        }
+        assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun groomingAndBoardingCategoriesRequireCatRegardlessOfCaseOrWhitespace() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Category Customer", createdAtEpochMillis = 1L)
+        )
+        listOf(" grooming ", "PENITIPAN").forEachIndexed { index, category ->
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repository.createBill(
+                        customerId = customerId,
+                        lines = listOf(
+                            NewTransactionLine(
+                                category = category,
+                                itemName = "Service $index",
+                                quantity = 1,
+                                unitPrice = 10_000L
+                            )
+                        ),
+                        paymentAmount = 0L,
+                        paymentMethod = "",
+                        nowEpochMillis = 10L + index
+                    )
+                }
+            }
+        }
+        assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun unknownCategoryIsRejectedBeforeBillPersistence() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Unknown Category Customer", createdAtEpochMillis = 1L)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.createBill(
+                    customerId = customerId,
+                    lines = listOf(NewTransactionLine("Groomming", "Unknown", 1, 10000L)),
+                    paymentAmount = 0L,
+                    paymentMethod = "",
+                    nowEpochMillis = 2L
+                )
+            }
+        }
+        assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun legacyProductCategoryAliasIsNormalizedToLainnya() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Product Alias Customer", createdAtEpochMillis = 1L)
+        )
+        val transactionId = repository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine(" Produk ", "Snack", 1, 5000L)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 3L
+        )
+        assertEquals("Lainnya", repository.getLines(transactionId).single().category)
     }
 
     @Test

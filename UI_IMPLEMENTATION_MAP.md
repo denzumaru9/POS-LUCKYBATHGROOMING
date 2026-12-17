@@ -23,7 +23,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 | Tahap | Area UI | File/entry point | Status UI | Integrasi yang belum boleh diasumsikan |
 |---|---|---|---|---|
 | 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi sudah ada; lanjutkan hardening | Audit trail, uji perangkat, seluruh otorisasi end-to-end |
-| 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `PendingStagesScreen.kt` → Tahap 4 | Kerangka navigasi dan spesifikasi bagian layar | CRUD, validasi duplikasi, akun staf UI, harga resmi, pengaturan printer |
+| 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `ServiceCatalogScreen.kt` (katalog layanan/item) + `PendingStagesScreen.kt` (modul lain) | CRUD katalog layanan/item lokal terhubung Room; modul master lainnya masih kerangka | Integrasi pemilihan item ke transaksi, kategori resmi, HPP/tarif, master kamar/pekerja, profil usaha, printer, dan acceptance/migration test |
 | 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
 | 7 | Keuangan, kas, pengeluaran, modal, alokasi | `PendingStagesScreen.kt` → Tahap 7 | Kerangka UI dan daftar bagian | Ledger, approval Admin, bukti lokal, rekonsiliasi, audit |
@@ -72,3 +72,81 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Tujuan: mencegah konten layar pengelolaan staf berada di bawah TopAppBar atau NavigationBar.
 - Ini perbaikan layout; tidak mengubah hak akses, skema database, atau aturan bisnis.
 - Perubahan tetap memerlukan CI compile/unit test; APK dan uji perangkat belum diklaim.
+
+
+## Batch fondasi katalog layanan/item — 2026-12-17
+
+- Branch `feature/master-service-catalog-room` menambah entitas `service_catalog`, DAO, dan repository untuk kode unik, nama, kategori, satuan, harga Rupiah, status aktif, serta timestamp.
+- Validasi repository: kode/nama/kategori/satuan wajib, harga tidak negatif, kode dinormalisasi uppercase dan harus unik; item dinonaktifkan tanpa hard delete.
+- Room database dinaikkan dari versi 5 ke 6 melalui migration `MIGRATION_5_6`; transaksi lama tidak diubah dan wajib mempertahankan snapshot harga/nama.
+- Test Room/Robolectric baru meliputi insert/normalisasi, kode duplikat, validasi nama/harga, serta deactivate tanpa menghapus item.
+- UI CRUD katalog Admin/Creator ditambahkan melalui `ServiceCatalogScreen.kt` dan menu Lainnya: add/edit, soft deactivate/reactivate, daftar aktif/nonaktif; penyimpanan menggunakan `ServiceCatalogRepository`.
+- Belum ada integrasi pemilihan katalog pada layar transaksi, test migrasi dari DB v5, atau hasil CI terverifikasi. Tidak ada perubahan role/login atau build APK manual.
+
+
+## UI Master layanan & item — 2026-12-17
+
+- Layar katalog terhubung pada menu Lainnya dan dibatasi navigasi Admin/Creator.
+- Fitur tambah/edit kode, nama, kategori, satuan, harga Rupiah; daftar katalog; nonaktifkan/aktifkan kembali.
+- Repository tetap menjadi validator dan transaksi lama tidak diperbarui retroaktif.
+- CI belum diverifikasi untuk commit UI ini; APK dan device acceptance belum dijalankan.
+
+
+## UI paralel tahap menunggu — 2026-12-17
+
+- Instruksi utama: `UI_STAGE_IMPLEMENTATION_RULES.md`. Wajib dibaca sebelum menambah UI untuk tahap yang menunggu.
+- Single source of truth layar: file ini. Jangan membuat ulang hub `PendingStagesScreen.kt` atau layar transaksi Tahap 5.
+- Draft UI harus dilabeli belum terhubung; jangan aktifkan aksi operasional tanpa repository/use case, role, validasi, audit, error handling, dan test.
+- Tahap 6–12 sudah memiliki outline kebutuhan dalam hub. Implementasi berikutnya menambah draft form/detail pada modul yang sama, bukan hub kedua.
+- Setiap layar wajib mencatat role, source data, validasi, state, audit, test, status dan bukti CI/device.
+- Status katalog Tahap 4: UI CRUD tersedia pada branch ini; integrasi transaksi dan migrasi/test/CI final masih belum terverifikasi.
+
+
+## Draft form UI tahap menunggu — batch 2026-12-17
+
+- `PendingStageDraftScreen.kt`: form draft untuk Tahap 6–12 (penitipan/reservasi, keuangan/kas, kalender, upah, laporan, backup/restore, checklist rilis).
+- `PendingStagesScreen.kt`: tombol membuka draft dari detail modul yang sudah ada; tidak membuat hub/navigation baru.
+- Draft hanya state layar lokal untuk preview; belum menyimpan database, menghitung bisnis, melakukan approval, export, backup/restore, atau acceptance.
+- Role enforcement, repository/domain, audit, validasi operasional dan test integrasi tetap gate aktivasi.
+- Aturan kerja: `UI_STAGE_IMPLEMENTATION_RULES.md`. CI untuk batch ini belum diverifikasi.
+
+
+## Draft pengaturan master data tahap 4 — batch 2026-12-17
+
+- `PendingStageDraftScreen.kt` kini menyediakan draft form konfigurasi HPP grooming, tarif penitipan VIP/Normal, kamar/kapasitas, pekerja/upah harian, identitas usaha, metode pembayaran, dan printer.
+- Draft dibuka dari detail Tahap 4 di `PendingStagesScreen.kt`; tidak menambah hub/menu baru.
+- Form masih local Compose state dan preview-only. Katalog layanan adalah bagian Tahap 4 yang sudah terhubung Room; field konfigurasi lainnya belum tersimpan dan belum menjadi master operasional.
+- HPP grooming tidak berlaku untuk add-on; nilai tarif belum dikarang. CI dan compile untuk commit batch ini harus diperiksa; APK/device test belum dilakukan.
+
+
+## Fondasi offline / Android backup — 2026-12-17
+
+- AndroidManifest.xml tidak meminta permission INTERNET; aplikasi tidak memiliki izin jaringan Android.
+- android:allowBackup="false" mencegah backup/transfer Android otomatis atas data aplikasi. Data bisnis tidak boleh mengandalkan cloud/device backup OS; backup resmi POS direncanakan pada Tahap 11 dengan SAF, validasi, audit, dan kontrol Admin.
+- Status Tahap 2 tetap belum selesai sebelum CI terbaru, APK checkpoint, runtime dan acceptance offline pada vivo Y16 terverifikasi.
+
+
+## Dependency wiring Tahap 2 — 2026-12-17
+
+- PosAppContainer.kt adalah satu composition root untuk PosDatabase dan repository lokal customer/kucing, transaksi, serta auth.
+- MainActivity mengambil dependency dari container; jangan buat database/repository kedua pada layar yang sama.
+- Penambahan container tidak menambah dependency network/cloud dan tidak mengubah domain atau aturan bisnis.
+- CI compile/unit test dan runtime belum diverifikasi untuk commit container ini.
+
+
+## Integrasi katalog aktif pada UI transaksi — 2026-12-17
+
+- Form tambah item transaksi kini memilih item dari master katalog aktif; kategori/nama/harga tampil dari record katalog dan harga bersifat read-only.
+- Master katalog menggunakan pilihan kategori baku `Grooming`, `Penitipan`, dan `Lainnya`; `Produk` dinormalisasi sebagai alias `Lainnya`, kategori lain ditolak repository.
+- Draft detail membawa ID katalog; penyimpanan bill menggunakan `createBillFromCatalog(...)` sehingga repository kembali memverifikasi status aktif dan mengambil harga terbaru saat transaksi disimpan.
+- Catatan kucing tetap diwajibkan oleh validasi domain untuk kategori Grooming/Penitipan.
+- Item katalog nonaktif tidak muncul di pilihan dan tetap ditolak repository jika status berubah sebelum save.
+- Pengeditan draft baris transaksi lama perlu memilih ulang item master sebelum penyimpanan; jalur transaksi manual tidak lagi dipanggil dari form pembuatan bill.
+- UI belum menampilkan unit katalog/aturan multi-item ID untuk varian cost-price; kebutuhan stok dan inventory belum diimplementasikan.
+
+
+## Master layanan & item — enforcement akses
+
+- `ServiceCatalogScreen` menerima aktor login dan dependency staff/audit; seluruh mutasi memanggil `ServiceCatalogRepository` dengan aktor.
+- Repository memverifikasi ulang status dan role tersimpan pada setiap operasi tulis. UI role gate tetap dipertahankan sebagai lapisan pengalaman pengguna, bukan satu-satunya kontrol.
+- Event perubahan dan penolakan akses dicatat pada audit log lokal. Uji role enforcement berjalan melalui Room/Robolectric; tunggu CI terbaru sebelum menyatakan batch tervalidasi.

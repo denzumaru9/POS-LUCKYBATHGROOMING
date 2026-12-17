@@ -32,5 +32,7 @@ data class TransactionLineEntity(
     val unitPriceSnapshot: Long,
     val lineTotalSnapshot: Long,
     val catId: Long?,
-    val catNameSnapshot: String?
+    val catNameSnapshot: String?,
+    /** Source catalog identity; nullable for legacy/manual historical rows. */
+    val catalogItemId: Long? = null
 )

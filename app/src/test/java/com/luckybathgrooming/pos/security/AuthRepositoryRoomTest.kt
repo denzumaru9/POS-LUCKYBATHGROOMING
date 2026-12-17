@@ -52,6 +52,18 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
+    fun trustedSessionUsesExactLoginObjectAndIsInvalidatedOnLogout(): Unit = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val login = repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success
+        val session = login.user
+
+        assertTrue(repository.isCurrentSession(session))
+        assertFalse(repository.isCurrentSession(session.copy()))
+        repository.logout()
+        assertFalse(repository.isCurrentSession(session))
+    }
+
+    @Test
     fun firstAdminCannotBeCreatedTwice(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         assertThrows(IllegalArgumentException::class.java) {

@@ -85,3 +85,28 @@ Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Crea
 ## 5. Catatan implementasi
 
 Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesai diimplementasikan. Status implementasi dan hasil uji harus dilaporkan terpisah. Jangan menandai kontrol sebagai lulus sebelum ada pengujian yang membuktikannya.
+
+
+## Pengamanan data offline pada fondasi Android — 2026-12-17
+
+- AndroidManifest.xml menetapkan android:allowBackup="false" agar database lokal POS tidak masuk mekanisme backup/transfer Android otomatis yang dapat memindahkan data bisnis keluar dari kontrol aplikasi.
+- Aplikasi tidak meminta izin INTERNET; operasi utama tetap lokal dan tidak menyediakan koneksi server/cloud.
+- Backup dan restore data bisnis harus dilakukan melalui fitur eksplisit Tahap 11, dengan pilihan tujuan, validasi, audit, dan konfirmasi Admin. Jangan mengaktifkan Android Auto Backup sebagai pengganti backup POS.
+- Ini penguatan konfigurasi manifest, bukan bukti uji runtime offline atau backup/restore. Validasi CI dan acceptance perangkat tetap wajib.
+
+
+## Enforcement master katalog — 2026-12-17
+
+- Setiap mutasi katalog (tambah, edit, aktif/nonaktif) harus membawa objek sesi yang persis diterbitkan oleh login sukses pada `AuthRepository` aktif; objek hasil `copy()`/rekonstruksi ditolak. Logout dan percobaan login baru menginvalidasi sesi sebelumnya.
+- Setelah validasi identitas sesi di repository, DAO tetap memverifikasi ulang user ID, status aktif, dan role tersimpan (`ADMIN`/`CREATOR`) di dalam transaksi yang sama dengan mutasi katalog dan audit. Pemeriksaan UI saja tidak cukup.
+- Kasir, Karyawan, sesi yang role-nya tidak cocok, akun nonaktif, dan ID akun yang tidak ditemukan ditolak di repository, bukan hanya disembunyikan dari UI.
+- Penolakan akses menghasilkan event `SERVICE_CATALOG_ACCESS_DENIED`; mutasi berhasil menghasilkan event `SERVICE_CATALOG_CREATED`, `SERVICE_CATALOG_UPDATED`, `SERVICE_CATALOG_ACTIVATED`, atau `SERVICE_CATALOG_DEACTIVATED` dengan actor ID dan item ID/kode.
+- Uji repository mencakup Admin yang diizinkan, Creator yang diizinkan untuk tambah/edit/aktif/nonaktif, Kasir dan Karyawan yang ditolak, akun Admin nonaktif, sesi dengan role tidak cocok, serta audit penolakan. Operasi mutasi katalog dan event sukses tetap satu transaksi Room.
+- Kontrol ini hanya membuktikan jalur repository katalog; bukan bukti keamanan seluruh aplikasi atau uji perangkat.
+
+
+## Konsistensi transaksi dari katalog — 2026-12-17
+
+- `createBillFromCatalog()` menjalankan pembacaan item aktif, resolusi harga/nama, validasi customer/kucing, pembuatan snapshot, serta penyimpanan header, rincian, dan pembayaran dalam satu `PosDatabase.withTransaction`.
+- Penulisan katalog dari koneksi Room lain tidak dapat menyela di antara pembacaan master dan commit bill. Harga dan nama yang tersimpan menjadi snapshot transaksi.
+- Tes repository mencakup transaksi dari katalog, item nonaktif, snapshot harga, serta integrasi validasi customer/kucing. Kelulusan penuh tetap bergantung pada JVM suite di CI.

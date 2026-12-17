@@ -77,3 +77,115 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - **Master item/harga, HPP snapshot, refund/cancel approval, ledger, kalender/okupansi, upah/carry-forward, pickup fee, laporan, serta backup/restore masih belum selesai.** Jangan menganggap layar kerangka sebagai fitur bisnis aktif.
 - **Perbaikan layout:** layar Pengelolaan Staf menerima padding dari Scaffold agar konten tidak tertutup TopAppBar atau NavigationBar.
 - **Status verifikasi:** CI terakhir yang diketahui sukses adalah commit `aae733f`; commit dokumen/kerja setelahnya perlu CI baru. Belum ada bukti build APK terbaru maupun uji fisik vivo Y16.
+
+
+## Composition root Android — 2026-12-17
+
+- PosAppContainer.kt ditambahkan sebagai composition root lokal; Room database menggunakan applicationContext dan repository customer/kucing, transaksi, serta autentikasi dibangun dari DAO yang sama.
+- MainActivity.kt menggunakan container untuk wiring dependency. Ini mengurangi pembuatan dependency tersebar dan menjadi fondasi untuk pemisahan UI/domain/data selanjutnya.
+- Tidak ada dependency server/cloud/network ditambahkan. CI untuk commit baru dan APK/runtime/device acceptance belum terverifikasi.
+
+
+## Audit tindak lanjut branch master-service-catalog-room — 2026-12-17
+
+### Bukti implementasi terbaru
+- PR #5 masih draft/open, base `feature/android-ui-foundation`, HEAD `92d079a9d8aa0e976c64d7b15162cb985b415f61`; belum merged.
+- Katalog layanan/item Room dan UI Admin/Creator sudah ada: tambah/edit, aktif/nonaktif, validasi kode unik, nama, kategori, satuan, harga non-negatif, dan snapshot transaksi lama tidak diubah.
+- Room schema saat ini versi 6; migration 5→6 terdaftar pada builder, tetapi belum ada migration test eksplisit yang membuktikan upgrade DB versi 5.
+- CI run #156 untuk HEAD `92d079a` sedang menjalankan JVM unit tests saat audit; belum ada hasil final.
+
+### Temuan risiko/gap yang perlu ditangani
+1. **Katalog belum menjadi sumber harga transaksi.** UI transaksi masih mengizinkan nama/kategori/harga manual; belum memilih item aktif dari `ServiceCatalogDao`, sehingga kontrol Admin atas harga belum ditegakkan end-to-end.
+2. **Kategori katalog bebas teks.** Repository menerima kategori apa pun. Perlu kategori/domain terkontrol atau pemetaan yang divalidasi sebelum kategori dipakai menghitung HPP, penitipan, atau laporan.
+3. **Atribusi pengguna transaksi/pembayaran belum lengkap.** `recordedByUserId` nullable tersedia pada payment entity, tetapi alur aktif belum konsisten mengisinya dengan user login; audit operasional transaksi juga belum lengkap.
+4. **Migration test v5→v6 belum ada/belum terbukti.** Perlu tes upgrade dari database v5, cek tabel/index, data lama tetap utuh, dan validasi Room schema.
+5. **HPP dan snapshot belum ada di line transaksi.** Detail item menyimpan nama, kategori, qty, harga, total, dan catId; belum menyimpan persentase HPP, dasar hitung, nominal HPP, product_id, atau snapshot konfigurasi terkait.
+6. **Validasi dan otorisasi katalog masih terutama melalui jalur UI/repository biasa.** Sebelum produksi, otorisasi Admin/Creator harus ditegakkan pada use case/domain dan repository; UI tersembunyi tidak cukup.
+7. **Modul penitipan, keuangan, kalender, upah, laporan, dan backup/restore masih draft UI atau belum operasional.** Tidak ada bukti transaksi bisnis end-to-end untuk modul tersebut.
+8. **Acceptance perangkat dan APK release belum dilakukan.** CI JVM bukan bukti APK terpasang, offline runtime, printer, atau vivo Y16.
+
+### Prioritas teknis selanjutnya
+- Tunggu hasil CI #156 untuk HEAD saat ini; jangan klaim validasi sukses sebelum hasil final.
+- Tambahkan migration test Room v5→v6 dan test schema/data preservation.
+- Integrasikan item aktif katalog ke transaksi serta validasi category dan role di layer domain/repository; pertahankan snapshot historis.
+- Setelah integrasi, tambahkan snapshot HPP, identitas aktor transaksi/payment, dan audit event dengan test.
+- Lanjutkan implementasi Tahap 6–11 secara bertahap; draft UI tidak boleh dianggap modul siap operasi.
+- Tuntaskan acceptance test akhir dan uji fisik vivo Y16 sebelum release.
+
+
+## Update integrasi katalog transaksi — 2026-12-17
+
+- `TransactionRepository` sekarang menerima `ServiceCatalogDao` dari `PosAppContainer` dan menyediakan API `createBillFromCatalog(...)` untuk membuat bill berdasarkan ID item katalog.
+- API tersebut memverifikasi item ditemukan dan masih aktif, menggunakan kategori/nama/harga tersimpan di master data (bukan nilai harga dari pemanggil), lalu membuat line transaksi melalui validasi bill yang sudah ada.
+- Snapshot transaksi mencatat nama dan harga saat bill dibuat; perubahan harga katalog berikutnya tidak mengubah bill lama.
+- Test repository ditambahkan untuk harga yang berasal dari katalog, snapshot nama/harga/total, relasi catatan kucing, dan penolakan item nonaktif sebelum bill disimpan.
+- **Batas saat ini:** UI Transaksi belum diubah untuk memilih item katalog. Jalur input manual lama masih ada, jadi kontrol harga belum end-to-end. API baru ini adalah fondasi integrasi domain/repository, bukan klaim modul transaksi sudah memakai katalog.
+- Commit implementasi: `c79e01a0d6f852ec621ef1ff6256fbb0a17ef8e`, test: `87bf65e739ea965dff0c85a6491d45b2ae1c031d`, wiring: `e3a43702660752a11f762f76ba9a3107c61348b9`, dokumentasi: `e4807cfdcdc963e4beae4f798a62a6a58a6bb8ae`.
+- CI untuk HEAD terbaru belum selesai/terkonfirmasi saat catatan ini dibuat. Migration test v5→v6, UI pemilihan katalog, kategori/domain validation, dan actor attribution tetap prioritas.
+
+
+## Integrasi UI transaksi dengan katalog aktif — 2026-12-17
+
+- Form transaksi sekarang menampilkan pilihan dari katalog aktif Room, termasuk kode/nama/harga; harga ditampilkan read-only dan kategori ikut berasal dari record master.
+- Draft baris transaksi membawa ID katalog. Saat bill disimpan, UI memanggil `createBillFromCatalog(...)` dan repository mengambil kembali data master serta memvalidasi item masih aktif, sehingga harga terbaru dipakai saat penyimpanan dan snapshot bill tetap independen dari perubahan berikutnya.
+- Validasi relasi kucing untuk Grooming/Penitipan tetap dijalankan pada repository. Item nonaktif tidak tampil pada picker dan akan ditolak bila status berubah sebelum penyimpanan.
+- Jalur manual `createBill(...)` masih tersedia pada repository untuk use case/test lama, tetapi form pembuatan bill aktif telah dialihkan ke katalog.
+- UI_IMPLEMENTATION_MAP.md mencatat alur dan batas. HPP, actor attribution/audit transaksi, stok, multi-product ID/cost price, serta migration test v5→v6 belum dikerjakan.
+- CI #164 untuk commit `7ef5770` sukses pada JVM unit tests (APK step skipped). CI #165 untuk perubahan UI awal sedang berjalan; CI #167 untuk HEAD dokumentasi/integrasi terbaru terdaftar pending. Jangan menganggap HEAD terbaru tervalidasi sebelum run #167 final.
+
+
+## Audit tambahan migrasi katalog — 2026-12-17
+
+- Menambahkan `ServiceCatalogMigrationTest` untuk menjalankan SQL migrasi v5→v6 pada SQLite database ber-versi 5 dan memverifikasi tabel, kolom, indeks, serta insert/read.
+- Tes bersifat terisolasi untuk migration 5→6; belum merupakan Room MigrationTestHelper terhadap schema v5 penuh dan belum membuktikan preservation data tabel lama. CI terbaru untuk batch ini masih harus diverifikasi setelah commit tes.
+
+
+## Security boundary review — catalog CRUD — 2026-12-17
+
+- Current navigation exposes Master Katalog only to Admin/Creator, but `ServiceCatalogRepository` mutation methods accept no authenticated actor and do not re-check account status/role. This is UI-level restriction, not a repository/domain authorization boundary.
+- Before production activation, move catalog mutations behind an authorized use case/repository contract that validates the current actor against persisted active account + role, and test Kasir/Karyawan rejection, inactive-account rejection, Admin/Creator success, and Creator/Admin hierarchy limits. Do not treat hidden navigation as authorization.
+- This review is recorded as a security gap; no role bypass was introduced in this batch. The new migration test validates only the isolated 5→6 catalog SQL, not full Room v5 upgrade preservation.
+- CI run #172 for HEAD `bc9bd6c6b606e6b3833d6bc40879ea60233e6080` is pending; no success claim until it completes.
+
+
+## Atomicity katalog dan audit — 2026-12-17
+
+- Operasi tambah, ubah, aktifkan, dan nonaktifkan katalog kini memakai metode @Transaction pada ServiceCatalogDao untuk menggabungkan perubahan master dengan penulisan audit event.
+- Jika insert audit gagal, perubahan katalog pada transaksi Room yang sama harus ikut rollback. Tes regresi membuat trigger SQLite yang sengaja menggagalkan audit SERVICE_CATALOG_CREATED, lalu memastikan katalog dan audit tidak menyisakan record.
+- Audit penolakan akses tetap dicatat melalui jalur terpisah karena percobaan yang ditolak tidak boleh membatalkan pencatatan penolakan.
+- Batch ini belum menutup kebutuhan migration test Room penuh v5→v6, kategori domain terkontrol, HPP, stok, actor attribution transaksi/payment, dan acceptance perangkat.
+- CI harus diverifikasi terhadap HEAD batch ini; belum ada klaim sukses sebelum hasil GitHub Actions final tersedia.
+
+
+## Audit pembaruan katalog dan snapshot transaksi — 2026-12-17
+
+Catatan ini memperbarui temuan audit historis di atas; status implementasi yang lebih baru adalah:
+- PR #5 tetap draft/open dan belum merged.
+- UI transaksi sudah memilih item aktif dari katalog. Harga pada draft tidak dapat diedit manual; saat penyimpanan repository memvalidasi ulang ID aktif dan mengambil nama/kategori/harga master terbaru.
+- `transaction_lines.catalogItemId` kini menyimpan identitas item sumber pada bill baru, sedangkan nama dan harga tetap disimpan sebagai snapshot. Dua master item dengan nama tampilan sama tidak digabung.
+- Room schema dinaikkan ke versi 7 melalui migrasi 6→7 yang menambahkan kolom nullable; transaksi historis mempertahankan nilai null pada kolom baru.
+- Validasi Grooming/Penitipan pada repository dan DAO menangani kapitalisasi serta spasi tepi secara konsisten.
+- Tes baru mencakup identitas item katalog yang berbeda, migrasi 6→7 yang mempertahankan baris historis, dan rollback atomik katalog/audit untuk create/update/activation.
+- CI #194 untuk batch ini sedang berjalan ketika catatan diperbarui. Jangan menyatakan perubahan versi 7 tervalidasi sampai workflow pada commit kode terkait berakhir sukses.
+- Kategori katalog masih teks bebas; daftar kategori resmi/domain validation belum diputuskan. HPP, tarif penitipan, inventaris/stok, laporan, dan modul operasional lain belum dianggap selesai.
+
+
+## Audit verifikasi lanjutan PR #5 — 2026-12-17
+
+Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit sebelumnya. Catatan lama dipertahankan sebagai riwayat perkembangan, bukan status terkini.
+
+- **Migrasi Room:** ditambahkan tes yang membuat database lengkap versi 5 dengan data customer, kucing, transaksi, rincian, pembayaran, akun staf, dan audit; kemudian membuka database melalui Room dengan migrasi 5→6→7. Pembukaan Room juga menjalankan validasi skema versi 7. Tes memeriksa snapshot transaksi dan pembayaran lama serta memastikan `catalogItemId` pada baris historis tetap NULL. Hasil CI tes ini masih menunggu.
+- **Kategori katalog:** pilihan UI dibatasi ke `Grooming`, `Penitipan`, dan `Lainnya`. Repository menormalkan kapitalisasi/spasi, menerima alias historis `Produk` sebagai `Lainnya`, dan menolak kategori yang tidak dikenal saat tambah/edit. Validasi relasi kucing menggunakan helper domain yang sama pada UI, repository, dan DAO.
+- **Otorisasi katalog:** repository memverifikasi akun tersimpan masih aktif dan role sesi cocok dengan role database serta hanya Admin/Creator yang dapat menulis. Tes ditambah untuk seluruh mutasi Creator, penolakan update/aktivasi Kasir dan Karyawan, serta kategori tidak valid. Mutasi master dan audit sukses atomik dalam Room. Hasil CI untuk tes tambahan masih menunggu.
+- **Dokumentasi:** MASTER_DATA_IMPLEMENTATION.md, SECURITY_MODEL.md, dan UI_IMPLEMENTATION_MAP.md diperbarui. Catatan lama yang menyatakan kategori bebas teks atau mutasi katalog belum memiliki pemeriksaan role adalah catatan historis yang sudah diperbarui oleh bagian ini.
+- **APK:** build APK belum dijalankan pada checkpoint ini. Workflow manual menyediakan opsi `build_apk=true`; perlu dijalankan pada HEAD terbaru dan artifact diperiksa. JVM test pass saja tidak membuktikan APK terpasang atau berjalan di perangkat fisik.
+- **Batas yang tetap ada:** HPP snapshot, tarif penitipan, inventaris/stok, actor attribution transaksi/pembayaran, refund approval, dan modul operasional tahap 6–11 belum menjadi fitur operasional. PR #5 tetap draft dan belum merged.
+
+
+## Pengetatan kategori pada seluruh jalur transaksi — 2026-12-17
+
+- Kategori baru dinormalisasi di `TransactionRepository` dan diperiksa ulang di `TransactionDao`, sehingga pemanggilan langsung repository/DAO tidak dapat menyimpan typo kategori yang melewati UI.
+- Alias historis `Produk` disimpan sebagai `Lainnya`; nilai lain di luar `Grooming`, `Penitipan`, dan `Lainnya` ditolak sebelum bill tersimpan.
+- Aturan wajib relasi kucing menggunakan helper kategori yang sama di UI, repository, dan DAO. Grooming/Penitipan wajib terhubung ke kucing milik customer transaksi; Lainnya tidak otomatis dianggap layanan Grooming/Penitipan.
+- Test tambahan mencakup normalisasi kapitalisasi, alias Produk, penolakan kategori tak dikenal, dan tidak adanya header transaksi saat kategori ditolak.
+- Status CI untuk commit setelah penambahan test ini belum berhasil diverifikasi; jangan menganggap tes lulus sebelum workflow terbaru selesai.

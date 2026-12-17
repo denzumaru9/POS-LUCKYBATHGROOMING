@@ -336,3 +336,38 @@ Tes JVM dipertahankan sebagai quality gate untuk logika bisnis, domain/use case,
 - Pra-rilis: seluruh tes wajib, build APK release, dan acceptance test fisik di vivo Y16.
 
 Tes relevan yang gagal tidak boleh dilewati atau dilemahkan hanya demi kecepatan; perbaiki penyebabnya atau catat blocker yang nyata. Kelulusan JVM hanya membuktikan perilaku yang dicakup tes, bukan keberhasilan build APK, perilaku UI saat runtime, operasi offline, atau kompatibilitas perangkat. Jangan menyamakan bukti tes dengan acceptance gate yang belum diuji. Detail frekuensi dan optimasi CI mengacu pada `BUILD_EFFICIENCY.md`.
+
+
+## Catatan progres Tahap 4 — 2026-12-17
+
+Fondasi lokal katalog layanan/item mulai dikerjakan pada branch `feature/master-service-catalog-room`: entity, DAO, repository validasi, migration Room 5→6, dan test Room/Robolectric. Ini kemajuan parsial, bukan penyelesaian Tahap 4. UI Admin, kategori resmi, tarif/HPP, kamar, pekerja/upah, identitas usaha, printer, integrasi transaksi, dan migration test masih tersisa. Status harus menunggu CI serta review sebelum dinyatakan tervalidasi.
+
+
+## Kebijakan UI paralel dan anti-pengulangan — 2026-12-17
+
+Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu boleh dikerjakan paralel jika independen dan aman. Semua detail kontrak, gate aktivasi, urutan modul, anti-regresi, dan status yang boleh digunakan ditetapkan pada `UI_STAGE_IMPLEMENTATION_RULES.md`. Peta layar tunggal berada di `UI_IMPLEMENTATION_MAP.md`; hub Tahap 4 dan 6–12 yang sudah ada tidak boleh dibuat ulang. Draft UI bukan fitur operasional dan tidak mengubah status roadmap menjadi selesai. Acceptance gate Tahap 12 tetap wajib.
+
+
+## Draft UI paralel tahap 6–12 — 2026-12-17
+
+- Draft form UI dibuat di `PendingStageDraftScreen.kt` dan dibuka melalui detail hub existing `PendingStagesScreen.kt`.
+- Mencakup draft field untuk penitipan, keuangan, kalender, upah, laporan, backup/restore dan acceptance/rilis.
+- Ini kemajuan visual saja; tidak mengubah status Tahap 6–12 menjadi selesai dan tidak mengklaim operasi bisnis terhubung.
+- Wajib mengikuti `UI_STAGE_IMPLEMENTATION_RULES.md` serta peta layar `UI_IMPLEMENTATION_MAP.md` untuk pekerjaan berikutnya.
+
+
+## Penguatan Fondasi Android — 2026-12-17
+
+- Manifest launcher diperiksa: aplikasi tidak meminta permission INTERNET, sehingga tidak ada izin jaringan yang diberikan ke aplikasi.
+- android:allowBackup diubah dari true menjadi false untuk menjaga data bisnis Room tidak disertakan dalam mekanisme backup/transfer Android otomatis; backup resmi POS direncanakan melalui Tahap 11 dengan kontrol Admin.
+- Struktur Kotlin + Jetpack Compose, tema, navigasi, format Rupiah, Room dan autentikasi lokal sudah terbentuk. Ini belum berarti Tahap 2 selesai: perlu CI compile terbaru, build APK checkpoint, instalasi/runtime, first launch/splash, navigasi/layout, restart/persistensi Room, dan uji offline pada vivo Y16.
+- Domain/use case dan DI belum menjadi fondasi lengkap terpisah; implementasi repository lokal ada, tetapi perlu ditata/diuji bertahap tanpa menunda kebutuhan fitur bisnis.
+- Status Tahap 2 tetap BERJALAN sampai acceptance gate dibuktikan.
+
+
+## Android composition root — 2026-12-17
+
+- PosAppContainer.kt menjadi composition root lokal untuk satu instance Room database dan repository customer/kucing, transaksi, serta autentikasi.
+- PosApp di MainActivity.kt mengambil dependency dari container; wiring tidak lagi membuat database/repository secara terpisah di layar utama.
+- Container hanya mendaftarkan dependency lokal; tidak ada HTTP, server, cloud, atau service jaringan.
+- Ini menyelesaikan langkah dasar dependency composition Tahap 2, tetapi belum memenuhi acceptance gate runtime, build APK checkpoint, atau uji vivo Y16. Tahap 2 tetap berjalan.

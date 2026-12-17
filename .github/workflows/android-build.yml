@@ -2,6 +2,12 @@ name: Android Build
 
 on:
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Build and upload debug APK (slower; use only at a device-testing checkpoint)"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - feature/android-ui-foundation
@@ -75,11 +81,11 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK (manual checkpoint only)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         uses: actions/upload-artifact@v4
         with:
           name: luckybathgrooming-debug-apk

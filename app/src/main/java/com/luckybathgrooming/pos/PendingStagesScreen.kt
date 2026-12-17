@@ -62,7 +62,7 @@ private data class PendingUiModule(
 private val pendingUiModules = listOf(
     PendingUiModule(4, "Master data & pengaturan", "Harga, layanan, karyawan, kamar, usaha, dan printer", Icons.Default.Settings, listOf(
         "Layanan dan harga" to listOf("Grooming dan treatment", "Penitipan VIP dan Normal", "Produk dan jasa lainnya", "Kode, satuan, harga jual, status aktif"),
-        "Pengaturan operasional" to listOf("Persentase HPP grooming dan penitipan", "Identitas usaha untuk nota", "Karyawan dan tarif upah harian", "Tipe kamar dan kapasitas"),
+        "Pengaturan operasional" to listOf("Persentase HPP khusus layanan grooming", "Identitas usaha untuk nota", "Karyawan dan tarif upah harian", "Tipe kamar dan kapasitas"),
         "Perangkat dan pembayaran" to listOf("Metode Tunai, Transfer, dan QRIS", "Pengaturan printer 58/80 mm", "Jumlah salinan dan cetak otomatis/manual")
     )),
     PendingUiModule(6, "Penitipan & reservasi", "Reservasi, check-in, kamar, pembayaran, dan checkout", Icons.Default.CalendarMonth, listOf(
@@ -104,7 +104,13 @@ private val pendingUiModules = listOf(
 @Composable
 fun PendingStagesScreen() {
     var selectedStage by remember { mutableStateOf<Int?>(null) }
+    var showDraftForm by remember { mutableStateOf(false) }
     val selected = pendingUiModules.firstOrNull { it.stage == selectedStage }
+
+    if (showDraftForm && selectedStage != null) {
+        PendingStageDraftScreen(stage = selectedStage!!, onBack = { showDraftForm = false })
+        return
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -139,7 +145,7 @@ fun PendingStagesScreen() {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { selectedStage = null }) {
+                OutlinedButton(onClick = { selectedStage = null; showDraftForm = false }) {
                     Icon(Icons.Default.ChevronLeft, contentDescription = null)
                     Text("Semua modul")
                 }
@@ -159,6 +165,11 @@ fun PendingStagesScreen() {
                             }
                         }
                     }
+                }
+            }
+            if (selected.stage == 4 || selected.stage in 6..12) {
+                Button(onClick = { showDraftForm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubBlue)) {
+                    Text("Buka rancangan form UI tahap ${selected.stage}")
                 }
             }
             HorizontalDivider(color = Color(0xFFE3EAF2))

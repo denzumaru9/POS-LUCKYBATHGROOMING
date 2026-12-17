@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@drawable/ic_luckypet_mark"
         android:label="LuckyPet POS"
         android:roundIcon="@drawable/ic_luckypet_mark"
