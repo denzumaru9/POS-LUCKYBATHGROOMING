@@ -207,3 +207,15 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+## Keputusan final baru — pencadangan otomatis transaksi ke Excel perangkat
+- Setiap transaksi dan pembayaran yang berhasil disimpan ke Room wajib otomatis dicadangkan ke workbook Excel LuckyPet POS di lokasi dokumen perangkat yang dipilih pengguna.
+- File harus berada di penyimpanan dokumen bersama di luar direktori privat aplikasi (contoh: Documents melalui Android SAF), agar file tidak ikut terhapus saat aplikasi di-uninstall.
+- Room tetap menjadi sumber data utama. Kegagalan ekspor Excel tidak boleh membatalkan transaksi yang telah tersimpan; perubahan yang belum diekspor disimpan dalam antrean retry dan diproses kembali secara otomatis.
+- Gunakan ID stabil untuk mencegah baris ganda saat retry. Saat aplikasi dibuka kembali, periksa dan ekspor perubahan yang tertunda.
+- Workbook memuat data yang diperlukan untuk rekonstruksi, minimal transaksi, detail item, pembayaran, customer, kucing, dan catatan pembatalan/refund/audit yang tersedia.
+- Admin dapat melihat status dan waktu backup terakhir, jumlah data tertunda, mencoba ekspor ulang, memilih ulang dokumen tujuan, serta memulihkan data dari workbook tervalidasi.
+- Pemulihan wajib melalui validasi, konfirmasi, dan pencadangan kondisi saat ini terlebih dahulu bila memungkinkan.
+- Setelah uninstall, file bersama tetap tersimpan, tetapi izin akses SAF sebelumnya mungkin perlu diberikan kembali setelah instalasi ulang.
+- Risiko kehilangan perangkat/file tetap berlaku; backup ini lokal, bukan cloud.
