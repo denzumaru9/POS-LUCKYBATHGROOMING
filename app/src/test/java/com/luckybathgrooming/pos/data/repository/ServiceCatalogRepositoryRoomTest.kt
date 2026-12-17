@@ -3,6 +3,9 @@ package com.luckybathgrooming.pos.data.repository
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.StaffUserEntity
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -20,6 +23,7 @@ import org.robolectric.annotation.Config
 class ServiceCatalogRepositoryRoomTest {
     private lateinit var database: PosDatabase
     private lateinit var repository: ServiceCatalogRepository
+    private lateinit var admin: AuthenticatedUser
 
     @Before
     fun setUp() {
@@ -27,7 +31,21 @@ class ServiceCatalogRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
         ).allowMainThreadQueries().build()
-        repository = ServiceCatalogRepository(database.serviceCatalogDao())
+        val adminId = runBlocking {
+            database.staffUserDao().insert(
+                StaffUserEntity(
+                    displayName = "Admin Test",
+                    username = "admin.test",
+                    role = StaffRole.ADMIN.name,
+                    passwordSalt = "salt",
+                    passwordHash = "hash",
+                    createdAtEpochMillis = 1L,
+                    updatedAtEpochMillis = 1L
+                )
+            )
+        }
+        admin = AuthenticatedUser(adminId, "Admin Test", "admin.test", StaffRole.ADMIN)
+        repository = ServiceCatalogRepository(database.serviceCatalogDao(), database.staffUserDao(), database.auditEventDao())
     }
 
     @After
@@ -37,7 +55,7 @@ class ServiceCatalogRepositoryRoomTest {
 
     @Test
     fun addNormalizesCodeAndStoresCatalogItem() = runBlocking {
-        val id = repository.add(" gr-001 ", "  Grooming Basic ", "Grooming", "ekor", 85000L, 10L)
+        val id = repository.add(admin, " gr-001 ", "  Grooming Basic ", "Grooming", "ekor", 85000L, 10L)
         val saved = database.serviceCatalogDao().findById(id)
         assertEquals("GR-001", saved?.itemCode)
         assertEquals("Grooming Basic", saved?.name)
@@ -47,9 +65,9 @@ class ServiceCatalogRepositoryRoomTest {
 
     @Test
     fun duplicateItemCodeIsRejectedCaseInsensitively() = runBlocking {
-        repository.add("GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
+        repository.add(admin, "GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.add("gr-001", "Grooming Plus", "Grooming", "ekor", 100000L, 11L) }
+            runBlocking { repository.add(admin, "gr-001", "Grooming Plus", "Grooming", "ekor", 100000L, 11L) }
         }
         assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
     }
@@ -57,29 +75,29 @@ class ServiceCatalogRepositoryRoomTest {
     @Test
     fun invalidNameAndNegativePriceAreRejected() = runBlocking {
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.add("GR-001", "   ", "Grooming", "ekor", 85000L, 10L) }
+            runBlocking { repository.add(admin, "GR-001", "   ", "Grooming", "ekor", 85000L, 10L) }
         }
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.add("GR-002", "Grooming", "Grooming", "ekor", -1L, 10L) }
+            runBlocking { repository.add(admin, "GR-002", "Grooming", "Grooming", "ekor", -1L, 10L) }
         }
         assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
     }
 
     @Test
     fun deactivateKeepsCatalogHistoryAndHidesFromActiveList() = runBlocking {
-        val id = repository.add("GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
-        assertEquals(1, repository.setActive(id, false, 20L))
+        val id = repository.add(admin, "GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
+        assertEquals(1, repository.setActive(admin, id, false, 20L))
         assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
         assertEquals(0, database.serviceCatalogDao().observeActive().first().size)
     }
 
     @Test
     fun updateAllowsSameCodeAndNormalizesFieldsAndTimestamp() = runBlocking {
-        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
         val saved = database.serviceCatalogDao().findById(id)!!
         assertEquals(
             1,
-            repository.update(saved.copy(itemCode = " gr-001 ", name = " Premium ", priceRupiah = 0L), 30L)
+            repository.update(admin, saved.copy(itemCode = " gr-001 ", name = " Premium ", priceRupiah = 0L), 30L)
         )
         val updated = database.serviceCatalogDao().findById(id)!!
         assertEquals("GR-001", updated.itemCode)
@@ -91,39 +109,70 @@ class ServiceCatalogRepositoryRoomTest {
 
     @Test
     fun updateRejectsCodeOwnedByAnotherCatalogItem() = runBlocking {
-        repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
-        val secondId = repository.add("GR-002", "Premium", "Grooming", "ekor", 100000L, 10L)
+        repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val secondId = repository.add(admin, "GR-002", "Premium", "Grooming", "ekor", 100000L, 10L)
         val second = database.serviceCatalogDao().findById(secondId)!!
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.update(second.copy(itemCode = "gr-001"), 20L) }
+            runBlocking { repository.update(admin, second.copy(itemCode = "gr-001"), 20L) }
         }
         assertEquals("GR-002", database.serviceCatalogDao().findById(secondId)?.itemCode)
     }
 
     @Test
     fun inactiveItemCanBeReactivatedWithoutCreatingAnotherRow() = runBlocking {
-        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
-        assertEquals(1, repository.setActive(id, false, 20L))
-        assertEquals(1, repository.setActive(id, true, 30L))
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        assertEquals(1, repository.setActive(admin, id, false, 20L))
+        assertEquals(1, repository.setActive(admin, id, true, 30L))
         assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
         assertEquals(1, database.serviceCatalogDao().observeActive().first().size)
         assertEquals(30L, database.serviceCatalogDao().findById(id)?.updatedAtEpochMillis)
     }
     @Test
     fun updateRejectsBlankRequiredFieldsAndNegativePrice() = runBlocking {
-        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
         val saved = database.serviceCatalogDao().findById(id)!!
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.update(saved.copy(category = "  "), 20L) }
+            runBlocking { repository.update(admin, saved.copy(category = "  "), 20L) }
         }
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.update(saved.copy(unit = ""), 20L) }
+            runBlocking { repository.update(admin, saved.copy(unit = ""), 20L) }
         }
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.update(saved.copy(priceRupiah = -5L), 20L) }
+            runBlocking { repository.update(admin, saved.copy(priceRupiah = -5L), 20L) }
         }
         assertEquals("Grooming", database.serviceCatalogDao().findById(id)?.category)
         assertEquals(85000L, database.serviceCatalogDao().findById(id)?.priceRupiah)
+    }
+
+
+    @Test
+    fun cashierCannotMutateCatalogAndDeniedAttemptIsAudited() = runBlocking {
+        val cashierId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Kasir Test",
+                username = "kasir.test",
+                role = StaffRole.KASIR.name,
+                passwordSalt = "salt",
+                passwordHash = "hash",
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+        val cashier = AuthenticatedUser(cashierId, "Kasir Test", "kasir.test", StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(cashier, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L) }
+        }
+        assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
+        assertEquals("SERVICE_CATALOG_ACCESS_DENIED", database.auditEventDao().latest(1).first().eventType)
+    }
+
+    @Test
+    fun deactivatedAdminSessionCannotMutateCatalog() = runBlocking {
+        database.staffUserDao().setActive(admin.userId, false, 20L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 30L) }
+        }
+        assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
     }
 
     @Test
