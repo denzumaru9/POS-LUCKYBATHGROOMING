@@ -64,3 +64,11 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - [ ] Tambahkan/update test yang relevan.
 - [ ] Perbarui peta ini, ROADMAP, dan audit implementasi.
 - [ ] Catat commit SHA dan hasil CI aktual; jangan mengklaim build/device test yang belum dilakukan.
+
+
+## Pembaruan integrasi layar staf — 2026-12-17
+
+- Layar `StaffManagementScreen` kini menerima `Modifier` dari pemanggil dan menerapkan padding konten Scaffold.
+- Tujuan: mencegah konten layar pengelolaan staf berada di bawah TopAppBar atau NavigationBar.
+- Ini perbaikan layout; tidak mengubah hak akses, skema database, atau aturan bisnis.
+- Perubahan tetap memerlukan CI compile/unit test; APK dan uji perangkat belum diklaim.
