@@ -68,7 +68,7 @@ private fun PosApp() {
     val tabs = listOf(
         MainTab("Beranda", Icons.Default.Home),
         MainTab("Transaksi", Icons.Default.PointOfSale),
-        MainTab("Data", Icons.Default.People),
+        MainTab("Customer", Icons.Default.People),
         MainTab("Lainnya", Icons.Default.MoreHoriz)
     )
     var selectedTab by remember { mutableIntStateOf(0) }
