@@ -56,7 +56,8 @@ flowchart TD
   H --> I{Tambah kucing?}
   I -- Ya --> J[Input profil kucing]
   J --> K{Customer ID valid dan terhubung?}
-  K -- Tidak --> D
+  K -- Tidak --> X[Tolak penyimpanan dan minta pilih/daftarkan customer yang valid]
+  X --> B
   K -- Ya --> L[Simpan kucing dengan Customer ID]
   L --> H
   I -- Tidak --> M[Pilih satu atau beberapa kucing]
