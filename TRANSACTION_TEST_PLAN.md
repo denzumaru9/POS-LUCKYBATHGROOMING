@@ -1,12 +1,18 @@
 # Transaction Test Plan — MyBill
 
 ## Purpose
-Record the transaction-related checks required as the implementation grows. This is a test plan, not evidence that every scenario has been executed. Unit tests currently cover arithmetic on `NewTransactionLine.lineTotal`; Room/database and Android UI scenarios remain pending.
+Record the transaction-related checks required as the implementation grows. This is a test plan, not evidence that every scenario has been executed. Current JVM unit tests cover transaction line arithmetic and the shared payment-status calculation. Room/database and Android UI scenarios remain pending.
 
 ## Current automated coverage
 - Quantity multiplied by unit price produces the expected line total.
 - A zero unit price produces a zero line total.
 - Multiplication overflow throws `ArithmeticException`.
+- Zero received payment derives `UNPAID`.
+- Payment below total derives `PARTIAL`.
+- Exact total payment derives `PAID`.
+- Zero-total/zero-payment bill derives `UNPAID`.
+- Negative total, negative payment, and payment above total are rejected by the status helper.
+- Repository and DAO use the same pure payment-status helper to reduce status-rule drift.
 
 ## Repository and database tests still required
 - Creating a bill with no lines is rejected.
@@ -17,7 +23,6 @@ Record the transaction-related checks required as the implementation grows. This
 - A failure during bill insertion leaves no partial transaction records.
 - Line total and bill total mismatches are rejected.
 - Sum overflow across multiple lines is rejected.
-- Initial payment of zero creates UNPAID; a partial payment creates PARTIAL; exact total creates PAID.
 - Initial payment greater than total is rejected.
 - Follow-up payment must be positive, have a method, and not exceed outstanding balance.
 - Multiple follow-up payments update status correctly and preserve payment history.
