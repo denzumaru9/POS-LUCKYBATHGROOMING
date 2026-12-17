@@ -8,7 +8,7 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-enum class StaffRole { ADMIN, KASIR, KARYAWAN }
+enum class StaffRole { CREATOR, ADMIN, KASIR, KARYAWAN }
 
 data class AuthenticatedUser(
     val userId: Long,
@@ -25,6 +25,28 @@ sealed interface LoginResult {
 
 class AuthRepository(private val dao: StaffUserDao) {
     suspend fun hasAnyUser(): Boolean = dao.countUsers() > 0
+
+    /** Debug-only account bootstrap. Caller must guard with BuildConfig.DEBUG. */
+    suspend fun ensureDebugCreatorAccount(now: Long): Long {
+        dao.findByUsername(DEBUG_CREATOR_USERNAME)?.let { return it.userId }
+        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+        val password = DEBUG_CREATOR_PASSWORD.toCharArray()
+        return try {
+            dao.insert(
+                StaffUserEntity(
+                    displayName = "Creator",
+                    username = DEBUG_CREATOR_USERNAME,
+                    role = StaffRole.CREATOR.name,
+                    passwordSalt = Base64.encodeToString(salt, Base64.NO_WRAP),
+                    passwordHash = Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
+                    createdAtEpochMillis = now,
+                    updatedAtEpochMillis = now
+                )
+            )
+        } finally {
+            password.fill('\u0000')
+        }
+    }
 
     suspend fun createFirstAdmin(
         displayName: String,
@@ -43,7 +65,7 @@ class AuthRepository(private val dao: StaffUserDao) {
         role: StaffRole,
         now: Long
     ): Long {
-        require(role != StaffRole.ADMIN) { "Akun Admin tambahan harus dibuat melalui prosedur Admin." }
+        require(role != StaffRole.ADMIN && role != StaffRole.CREATOR) { "Role akun tidak dapat dibuat melalui prosedur petugas." }
         return createUserInternal(displayName, username, password, role, now)
     }
 
@@ -145,6 +167,8 @@ class AuthRepository(private val dao: StaffUserDao) {
     }
 
     companion object {
+        private const val DEBUG_CREATOR_USERNAME = "denzumaru"
+        private const val DEBUG_CREATOR_PASSWORD = "pandemous"
         private const val SALT_BYTES = 16
         private const val HASH_BITS = 256
         private const val PBKDF2_ITERATIONS = 210_000
