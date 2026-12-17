@@ -150,3 +150,16 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - `ServiceCatalogScreen` menerima aktor login dan dependency staff/audit; seluruh mutasi memanggil `ServiceCatalogRepository` dengan aktor.
 - Repository memverifikasi ulang status dan role tersimpan pada setiap operasi tulis. UI role gate tetap dipertahankan sebagai lapisan pengalaman pengguna, bukan satu-satunya kontrol.
 - Event perubahan dan penolakan akses dicatat pada audit log lokal. Uji role enforcement berjalan melalui Room/Robolectric; tunggu CI terbaru sebelum menyatakan batch tervalidasi.
+
+
+## Checkpoint dan koreksi status implementasi — 2026-12-17 (Run #226)
+
+- PR #5 katalog layanan/item telah di-squash merge ke branch kerja `feature/android-ui-foundation`; merge commit sebelumnya `b7f41096227216e13317af9f51be1018c7a00c92`.
+- Integrasi katalog pada transaksi sudah tersedia: transaksi baru memilih item katalog aktif dan repository memvalidasi ulang item/harga saat penyimpanan. Snapshot historis transaksi tetap digunakan.
+- Room schema saat ini versi 7; migration v5→v6 membuat katalog dan v6→v7 menambahkan `catalogItemId` nullable pada baris transaksi untuk menjaga data lama.
+- GitHub Actions Run #226 pada commit `607c7dec1cba1c1b133bfd2a9ce403833cfc4232` sukses: JVM unit tests, assemble debug APK, dan upload artifact.
+- Artifact `luckybathgrooming-debug-apk` tersedia di Run #226 sampai 2026-12-24; ukuran arsip 18,227,158 byte. Ini bukti build CI, bukan uji instalasi/runtime perangkat.
+- Konfigurasi build manual checkpoint sudah dikembalikan ke mode manual-only; push rutin tidak menjalankan assemble APK.
+- **Status aktual Tahap 4:** master katalog terhubung Room dan transaksi; master tarif/HPP, kamar/kapasitas, pekerja/upah, profil usaha, dan metode pembayaran masih belum tersimpan/terintegrasi.
+- Gap berikutnya: tandai item grooming inti yang memenuhi syarat HPP secara terpisah dari add-on; tambahkan migration dan test. Jangan hitung nominal HPP sampai aturan pembulatan Rupiah dipastikan.
+- Catatan status lama di bagian sebelumnya adalah historis; poin checkpoint ini menjadi status terbaru untuk merge, integrasi katalog, CI, dan APK.
