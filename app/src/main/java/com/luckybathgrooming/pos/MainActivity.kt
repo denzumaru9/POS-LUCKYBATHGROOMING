@@ -88,7 +88,8 @@ private fun PosApp() {
     }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStaffManagement by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false }
+    var showServiceCatalog by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -170,7 +171,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        if (showStaffManagement && currentUser != null) {
+                        if (showServiceCatalog) {
+                            ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), onBack = { showServiceCatalog = false })
+                        } else if (showStaffManagement && currentUser != null) {
                             com.luckybathgrooming.pos.StaffManagementScreen(
                                 modifier = Modifier.padding(padding),
                                 actor = currentUser!!,
@@ -183,6 +186,11 @@ private fun PosApp() {
                                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                CompactAction(
+                                    "Master layanan & item",
+                                    "Tambah, ubah harga, aktifkan atau nonaktifkan katalog",
+                                    Icons.Default.Inventory2
+                                ) { showServiceCatalog = true }
                                 CompactAction(
                                     "Pengelolaan staf & audit",
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
