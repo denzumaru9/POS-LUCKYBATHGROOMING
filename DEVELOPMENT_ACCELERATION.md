@@ -1,0 +1,59 @@
+# Development Acceleration & Tooling Policy
+
+## Objective
+Shorten LuckyPet POS development time by using the available ChatGPT tools, GitHub integration, and CI efficiently, without weakening correctness, offline operation, data integrity, security, or release quality.
+
+## Operating principles
+1. **Critical path first.** Prioritize blockers, dependencies, business-rule correctness, data integrity, security, and acceptance gates over cosmetic improvements.
+2. **Parallelize independent work.** Documentation review, repository audits, test review, and independent module analysis may run concurrently. Do not parallelize conflicting edits to the same file or dependent schema/API changes.
+3. **Batch coherent changes.** Group related code changes into small reviewable commits. Avoid one-commit-per-line and unrelated mega-commits.
+4. **Use evidence, not assumptions.** Inspect the current branch, source files, tests, workflow runs, and commit diff before changing or reporting.
+5. **No false completion claims.** A commit is not proof of correctness; unit tests are not device acceptance; a successful APK build is not proof of vivo Y16 compatibility.
+6. **Keep the product offline-only.** Do not add runtime cloud dependencies, remote databases, hosted authentication, or required internet services to the POS.
+7. **Preserve approval boundaries.** Do not merge, deploy, spend money, provision paid infrastructure, change critical security policy, delete data, or perform destructive operations without explicit approval.
+
+## Tool and plugin selection
+
+### Primary tools
+- **GitHub connector:** source-of-truth for repository inspection, edits, commits, branches, pull requests, and GitHub Actions status/logs. Fetch the current file and blob SHA before editing; target the feature branch explicitly.
+- **GitHub Actions:** automated JVM tests on relevant code changes; manual workflow dispatch for debug APK build/artifact checkpoints. Inspect the actual run and job steps before reporting success.
+- **Project Files tools:** use for attached Project documents and knowledge; do not replace private repository files with web searches.
+- **Code execution / Python:** use for isolated calculations, test-data generation, log parsing, and static analysis when useful. Do not claim these checks compile Android unless they actually run the project's Gradle tasks.
+
+### Specialist tools, only when relevant
+- **Code Tytor / Python:** use for independent algorithm reasoning, small reproducible examples, and test-data analysis. Repository source changes still go through GitHub and project validation.
+- **Firecrawl:** use for targeted research of official Android, Kotlin, Jetpack Compose, Room, Gradle, or library documentation when a version-specific question needs current evidence.
+- **Canva:** use only for requested editable visual assets or presentation materials; it is not a code/build tool.
+- **TinyFish:** do not use WebView/browser-controller automation for this project. Do not use browser automation as a substitute for GitHub repository and Actions APIs.
+- **Railway, Render, Supabase, Cloudflare:** not part of LuckyPet POS runtime architecture because the product is offline-only. Do not provision or connect them for ordinary POS development. They may be considered only for a separately approved, non-runtime engineering utility.
+- **Other plugins:** do not install or invoke a plugin unless it provides a concrete capability needed for the current task. Avoid overlapping tools and unnecessary external services.
+
+## Efficient implementation loop
+1. Read relevant rules/specification and inspect current source, related tests, latest commit, and active CI run.
+2. Identify the smallest safe critical-path batch and its acceptance criteria.
+3. Analyze independent concerns in parallel; serialize changes to shared files, APIs, and database schema.
+4. Implement one coherent batch on branch `feature/android-ui-foundation`; preserve business rules and existing data.
+5. Run focused tests/checks where available. Do not run full APK assembly for every small edit.
+6. Let normal CI run JVM unit tests. Avoid pushing another commit while a useful CI run is active if it would cancel that run; combine pending safe edits into the next batch.
+7. At a meaningful checkpoint, manually dispatch the workflow to assemble the debug APK and upload the artifact.
+8. Test the APK on vivo Y16 and record device/OS/APK/commit, scenarios, outcomes, and defects. Physical-device testing cannot be replaced by CI.
+9. Review diff, test evidence, workflow result, and remaining blockers before declaring a task complete.
+
+## Build and CI optimization
+- Keep Gradle dependency/build caching enabled through the Gradle setup action.
+- Keep docs-only changes out of Android build triggers.
+- Run focused tests during rapid iteration; run the JVM unit-test suite after each coherent logic/security batch.
+- Build the debug APK only at agreed feature/milestone checkpoints and before device acceptance; build release APK at release checkpoint.
+- Avoid redundant workflow runs and avoid canceling a running workflow merely to check a newer status.
+- Measure workflow durations and cache hit behavior before changing CI setup.
+- Consider splitting fast JVM validation from Android SDK/build-tool installation only after verifying which SDK components the unit-test task actually requires. Never remove required SDK packages based on assumption.
+- Never skip failed tests, migrations, security checks, or final acceptance testing to make progress appear faster.
+
+## Work tracking and reporting
+- Keep business rules in `RULES.md` and implementation sequence in `ROADMAP.md`.
+- Keep detailed build cadence and CI policy in `BUILD_EFFICIENCY.md`.
+- Keep tool selection, parallel-work rules, and approval boundaries in this document.
+- Report concrete commit SHAs, workflow run URLs/results, and exact unverified gates. Do not equate queued/in-progress CI with success.
+
+## Success measure
+Optimize elapsed time to a verified, usable offline POS—not number of commits, lines changed, tools called, or APK builds avoided.
