@@ -3,6 +3,7 @@ package com.luckybathgrooming.pos.data.repository
 import com.luckybathgrooming.pos.data.local.AuditEventDao
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
 import com.luckybathgrooming.pos.data.local.StaffUserDao
 import com.luckybathgrooming.pos.security.AuthenticatedUser
