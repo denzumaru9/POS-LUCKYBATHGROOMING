@@ -132,3 +132,13 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - MainActivity mengambil dependency dari container; jangan buat database/repository kedua pada layar yang sama.
 - Penambahan container tidak menambah dependency network/cloud dan tidak mengubah domain atau aturan bisnis.
 - CI compile/unit test dan runtime belum diverifikasi untuk commit container ini.
+
+
+## Integrasi katalog aktif pada UI transaksi — 2026-12-17
+
+- Form tambah item transaksi kini memilih item dari master katalog aktif; kategori/nama/harga tampil dari record katalog dan harga bersifat read-only.
+- Draft detail membawa ID katalog; penyimpanan bill menggunakan `createBillFromCatalog(...)` sehingga repository kembali memverifikasi status aktif dan mengambil harga terbaru saat transaksi disimpan.
+- Catatan kucing tetap diwajibkan oleh validasi domain untuk kategori Grooming/Penitipan.
+- Item katalog nonaktif tidak muncul di pilihan dan tetap ditolak repository jika status berubah sebelum save.
+- Pengeditan draft baris transaksi lama perlu memilih ulang item master sebelum penyimpanan; jalur transaksi manual tidak lagi dipanggil dari form pembuatan bill.
+- UI belum menampilkan unit katalog/aturan multi-item ID untuk varian cost-price; kebutuhan stok dan inventory belum diimplementasikan.
