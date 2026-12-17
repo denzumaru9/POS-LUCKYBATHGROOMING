@@ -4,9 +4,35 @@ on:
   push:
     branches:
       - feature/android-ui-foundation
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - 'settings.gradle'
+      - 'settings.gradle.kts'
+      - 'build.gradle'
+      - 'build.gradle.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/android-build.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - 'settings.gradle'
+      - 'settings.gradle.kts'
+      - 'build.gradle'
+      - 'build.gradle.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
