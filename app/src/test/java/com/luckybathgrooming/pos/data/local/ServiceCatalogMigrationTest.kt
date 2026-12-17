@@ -131,7 +131,7 @@ class ServiceCatalogMigrationTest {
     }
 
     @Test
-    fun fullRoomUpgradeFromVersion5To7PreservesLegacyBusinessData() {
+    fun fullRoomUpgradeFromVersion5To8PreservesLegacyBusinessData() {
         val legacy = openHelper(
             version = 5,
             callback = object : SupportSQLiteOpenHelper.Callback(5) {
@@ -169,12 +169,12 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
 
-        // Opening the real Room database validates the complete v7 schema after both migrations.
+        // Opening the real Room database validates the complete v8 schema after all migrations.
         db.query("SELECT name FROM customers WHERE customerId=1").use {
             assertTrue(it.moveToFirst())
             assertEquals("Customer Lama", it.getString(0))
