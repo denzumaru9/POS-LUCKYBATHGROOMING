@@ -55,11 +55,12 @@ class ServiceCatalogRepositoryRoomTest {
 
     @Test
     fun addNormalizesCodeAndStoresCatalogItem() = runBlocking {
-        val id = repository.add(admin, " gr-001 ", "  Grooming Basic ", "Grooming", "ekor", 85000L, 10L)
+        val id = repository.add(admin, " gr-001 ", "  Grooming Basic ", " gRoOmInG ", "ekor", 85000L, 10L)
         val saved = database.serviceCatalogDao().findById(id)
         assertEquals("GR-001", saved?.itemCode)
         assertEquals("Grooming Basic", saved?.name)
         assertEquals(85000L, saved?.priceRupiah)
+        assertEquals("Grooming", saved?.category)
         assertTrue(saved?.active == true)
         assertEquals("SERVICE_CATALOG_CREATED", database.auditEventDao().latest(1).first().eventType)
     }
