@@ -57,3 +57,7 @@ Shorten LuckyPet POS development time by using the available ChatGPT tools, GitH
 
 ## Success measure
 Optimize elapsed time to a verified, usable offline POS—not number of commits, lines changed, tools called, or APK builds avoided.
+
+## JVM testing cadence (required)
+
+Apply the shared policy in `BUILD_EFFICIENCY.md`: docs-only edits do not need JVM tests; UI/resource-only edits use focused review/checks; small logic edits run focused JVM tests; each coherent logic/security/database batch runs the full JVM unit-test suite; milestones run the full suite plus relevant integration/migration checks; pre-release runs the full suite, release APK build, and vivo Y16 acceptance. Do not build a full APK for every small edit. Never suppress a relevant failing test to accelerate delivery, and never treat JVM success as proof of APK/device acceptance.
