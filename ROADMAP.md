@@ -323,3 +323,16 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Penambahan ini hanya kerangka navigasi/visual. Tidak mengubah status roadmap menjadi selesai dan tidak mengklaim proses bisnis, database, perhitungan, ekspor, restore, atau cetak telah berfungsi.
 - Aksi bisnis harus diaktifkan satu per satu setelah repository/use case, validasi, kontrol role, audit bila diperlukan, dan test terkait tersedia.
 - Jangan membuat ulang hub atau modul yang sudah terdaftar; lanjutkan file dan entry point yang dicatat dalam `UI_IMPLEMENTATION_MAP.md`.
+
+
+## Kebijakan pengujian JVM — wajib untuk pengerjaan berikutnya
+
+Tes JVM dipertahankan sebagai quality gate untuk logika bisnis, domain/use case, repository, autentikasi/otorisasi, perhitungan, dan perilaku non-UI lain yang dapat diuji tanpa memasang APK. Frekuensinya dioptimalkan, bukan dihapus:
+- Perubahan dokumentasi saja: tidak perlu tes JVM.
+- Perubahan UI/resource saja: review diff dan pemeriksaan paling relevan; tidak otomatis menjalankan seluruh suite jika tidak mengubah logika bersama.
+- Perubahan logika kecil: jalankan tes JVM terfokus.
+- Satu batch fitur logika/keamanan/database yang koheren: jalankan tes terfokus selama pengerjaan dan seluruh suite JVM sebelum batch dinyatakan tervalidasi.
+- Checkpoint milestone/integrasi: seluruh suite JVM ditambah pemeriksaan integrasi/migrasi yang relevan; build APK debug pada checkpoint yang memerlukan instalasi atau uji perangkat.
+- Pra-rilis: seluruh tes wajib, build APK release, dan acceptance test fisik di vivo Y16.
+
+Tes relevan yang gagal tidak boleh dilewati atau dilemahkan hanya demi kecepatan; perbaiki penyebabnya atau catat blocker yang nyata. Kelulusan JVM hanya membuktikan perilaku yang dicakup tes, bukan keberhasilan build APK, perilaku UI saat runtime, operasi offline, atau kompatibilitas perangkat. Jangan menyamakan bukti tes dengan acceptance gate yang belum diuji. Detail frekuensi dan optimasi CI mengacu pada `BUILD_EFFICIENCY.md`.
