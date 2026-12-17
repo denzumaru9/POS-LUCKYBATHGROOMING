@@ -34,7 +34,7 @@ Shorten LuckyPet POS development time by using the available ChatGPT tools, GitH
 3. Analyze independent concerns in parallel; serialize changes to shared files, APIs, and database schema.
 4. Implement one coherent batch on branch `feature/android-ui-foundation`; preserve business rules and existing data.
 5. Run focused tests/checks where available. Do not run full APK assembly for every small edit.
-6. Let normal CI run JVM unit tests. Avoid pushing another commit while a useful CI run is active if it would cancel that run; combine pending safe edits into the next batch.
+6. Keep useful CI validation running. New workflow runs queue instead of cancelling in-progress jobs; minimize redundant commits so queued work remains short.
 7. At a meaningful checkpoint, manually dispatch the workflow to assemble the debug APK and upload the artifact.
 8. Test the APK on vivo Y16 and record device/OS/APK/commit, scenarios, outcomes, and defects. Physical-device testing cannot be replaced by CI.
 9. Review diff, test evidence, workflow result, and remaining blockers before declaring a task complete.
@@ -44,7 +44,7 @@ Shorten LuckyPet POS development time by using the available ChatGPT tools, GitH
 - Keep docs-only changes out of Android build triggers.
 - Run focused tests during rapid iteration; run the JVM unit-test suite after each coherent logic/security batch.
 - Build the debug APK only at agreed feature/milestone checkpoints and before device acceptance; build release APK at release checkpoint.
-- Avoid redundant workflow runs and avoid canceling a running workflow merely to check a newer status.
+- Avoid redundant workflow runs; do not cancel an in-progress workflow merely to check a newer status.
 - Measure workflow durations and cache hit behavior before changing CI setup.
 - Consider splitting fast JVM validation from Android SDK/build-tool installation only after verifying which SDK components the unit-test task actually requires. Never remove required SDK packages based on assumption.
 - Never skip failed tests, migrations, security checks, or final acceptance testing to make progress appear faster.
@@ -60,4 +60,4 @@ Optimize elapsed time to a verified, usable offline POS—not number of commits,
 
 ## JVM testing cadence (required)
 
-Apply the shared policy in `BUILD_EFFICIENCY.md`: docs-only edits do not need JVM tests; UI/resource-only edits use focused review/checks; small logic edits run focused JVM tests; each coherent logic/security/database batch runs the full JVM unit-test suite; milestones run the full suite plus relevant integration/migration checks; pre-release runs the full suite, release APK build, and vivo Y16 acceptance. Do not build a full APK for every small edit. Never suppress a relevant failing test to accelerate delivery, and never treat JVM success as proof of APK/device acceptance.
+Apply the shared policy in `BUILD_EFFICIENCY.md`: docs-only edits do not need JVM tests; UI/resource-only edits use focused review/checks; small logic edits run focused JVM tests; each coherent logic/security/database batch runs the full JVM unit-test suite; milestones run the full suite plus relevant integration/migration tests; pre-release runs the full suite, release APK build, and vivo Y16 acceptance. Do not build a full APK for every small edit. Never suppress a relevant failing test to accelerate delivery, and never treat JVM success as proof of APK/device acceptance.
