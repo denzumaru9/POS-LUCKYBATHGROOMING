@@ -21,6 +21,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/android-ui-foundation
     paths:
       - 'app/**'
       - 'gradle/**'
@@ -38,9 +39,11 @@ on:
 permissions:
   contents: read
 
+# Keep in-progress validation alive. New commits queue instead of cancelling
+# a useful JVM test run; avoid unnecessary pushes to keep the queue short.
 concurrency:
   group: android-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   assemble-debug:
