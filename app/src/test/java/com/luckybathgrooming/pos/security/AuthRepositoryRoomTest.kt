@@ -97,11 +97,16 @@ class AuthRepositoryRoomTest {
     @Test
     fun debugCreatorAccountCannotBeDeactivated(): Unit = runBlocking {
         val id = repository.ensureDebugCreatorAccount(1L)
+        if (BuildConfig.CREATOR_USERNAME.isBlank() && BuildConfig.CREATOR_PASSWORD.isBlank()) {
+            assertEquals(0L, id)
+            assertFalse(repository.hasAnyUser())
+            return@runBlocking
+        }
         val creator = AuthenticatedUser(id, "Creator", BuildConfig.CREATOR_USERNAME, StaffRole.CREATOR)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.setUserActive(creator, id, false, 2L) }
         }
-        assertTrue(repository.login("denzumaru", BuildConfig.CREATOR_PASSWORD.toCharArray(), 3L) is LoginResult.Success)
+        assertTrue(repository.login(BuildConfig.CREATOR_USERNAME, BuildConfig.CREATOR_PASSWORD.toCharArray(), 3L) is LoginResult.Success)
     }
 
     @Test
