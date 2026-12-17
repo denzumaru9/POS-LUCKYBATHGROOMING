@@ -69,3 +69,27 @@ Apply the shared policy in `BUILD_EFFICIENCY.md`: docs-only edits do not need JV
 - Follow `UI_STAGE_IMPLEMENTATION_RULES.md` and `UI_IMPLEMENTATION_MAP.md` to prevent duplicated screens and inconsistent business behavior.
 - Clearly label unconnected drafts and never fake persistence, calculations, permissions, approvals, backup/restore, or exports.
 - Batch related UI work; keep role/security/business logic gates and tests intact. Record actual CI results, not pending status as success.
+
+
+## Development Fast Lane — aturan kerja aktif (2026-12-17)
+
+Tujuan: mempercepat waktu sampai fitur LuckyPet POS benar-benar selesai dan terverifikasi, bukan sekadar mempercepat jumlah commit. Aturan ini melengkapi cadence di `BUILD_EFFICIENCY.md`.
+
+1. **Jangan menunggu CI jika masih ada pekerjaan aman.** Saat workflow berjalan, lanjutkan audit, penelusuran dependensi, dokumentasi, review test, atau implementasi lain yang benar-benar independen. Jangan mengubah file/API/schema yang sedang diuji atau menjadi dependency langsung tanpa memeriksa risiko terlebih dahulu.
+2. **Satu modul fungsional lebih utama daripada banyak draft.** Prioritaskan menyelesaikan satu alur/modul sampai terhubung ke UI, domain/use case, repository, Room, otorisasi, audit, validasi, dan test yang relevan sebelum memperluas draft layar lain.
+3. **Pilih pemeriksaan paling ringan yang tetap memadai.** Untuk edit kecil, review diff dan jalankan pemeriksaan/test terfokus. Untuk batch logic/security/database yang koheren, jalankan test terfokus selama iterasi lalu seluruh JVM unit-test suite pada checkpoint batch. Build APK penuh hanya pada checkpoint fitur/milestone, uji perangkat, dan rilis.
+4. **Kelompokkan perubahan terkait.** Hindari commit kecil berulang yang memicu antrean CI. Gabungkan perubahan yang saling terkait menjadi batch yang mudah direview; pisahkan perubahan yang tidak terkait atau berisiko konflik.
+5. **Jangan menggandakan pekerjaan validasi.** Periksa workflow aktif dan SHA yang diuji sebelum memicu run baru. Jangan menjalankan build APK kedua atau suite penuh berulang tanpa perubahan yang relevan atau alasan teknis.
+6. **Jangan mengurangi standar kualitas.** Tidak boleh menghapus/melemahkan test, melewati migration/security check, memalsukan status selesai, atau menyamakan JVM pass dengan APK/runtime/device acceptance.
+7. **Teruskan pekerjaan sampai ada blocker nyata.** Jangan berhenti hanya karena satu CI masih berjalan jika ada langkah independen yang aman. Berhenti untuk keputusan/akses pemilik, risiko yang memerlukan persetujuan, atau blocker teknis yang tidak dapat diatasi dengan aman.
+8. **Tutup batch dengan bukti.** Catat ruang lingkup, file/modul, test yang dijalankan, commit SHA, tautan dan hasil CI aktual, serta acceptance gate yang masih belum diverifikasi.
+
+Urutan prioritas saat memakai Fast Lane:
+- blocker dan dependency yang menghentikan modul;
+- integritas data, aturan bisnis, keamanan/otorisasi, dan audit;
+- penyelesaian alur modul end-to-end;
+- test dan integrasi;
+- dokumentasi dan UI pendukung;
+- kosmetik atau perluasan fitur yang belum dibutuhkan (masukkan backlog).
+
+Fast Lane mengurangi waktu tunggu dan pekerjaan ulang; **bukan** alasan untuk melewati pengujian, approval, atau acceptance akhir.
