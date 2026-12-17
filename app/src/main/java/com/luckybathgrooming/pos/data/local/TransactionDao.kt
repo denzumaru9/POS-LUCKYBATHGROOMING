@@ -45,6 +45,7 @@ interface TransactionDao {
         reference: String
     ): Long {
         require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
+        require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
