@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
-import com.luckybathroomgrooming.pos.data.repository.ServiceCatalogRepository
+import com.luckybathgrooming.pos.data.repository.ServiceCatalogRepository
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
