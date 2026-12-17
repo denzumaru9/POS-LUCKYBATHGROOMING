@@ -31,7 +31,8 @@ class TransactionRepositoryRoomTest {
             .build()
         repository = TransactionRepository(
             database.transactionDao(),
-            database.customerCatDao()
+            database.customerCatDao(),
+            database.serviceCatalogDao()
         )
     }
 
@@ -86,6 +87,82 @@ class TransactionRepositoryRoomTest {
         assertEquals("Milo", lines.first().catNameSnapshot)
         assertEquals(50_000L, payments.single().amount)
         assertEquals("Tunai", payments.single().method)
+    }
+
+
+    @Test
+    fun createBillFromCatalogUsesCurrentMasterPriceAndStoresSnapshot() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Catalog Customer", createdAtEpochMillis = 1L)
+        )
+        val catId = database.customerCatDao().insertCat(
+            com.luckybathgrooming.pos.data.local.CatEntity(
+                customerId = customerId,
+                name = "Luna",
+                createdAtEpochMillis = 1L
+            )
+        )
+        val catalogItemId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "GRM-001",
+                name = "Grooming Standard",
+                category = "Grooming",
+                unit = "sesi",
+                priceRupiah = 125_000L,
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+
+        val transactionId = repository.createBillFromCatalog(
+            customerId = customerId,
+            catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 1, catId = catId)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 2L
+        )
+        val savedLine = repository.getLines(transactionId).single()
+
+        assertEquals("Grooming Standard", savedLine.itemNameSnapshot)
+        assertEquals(125_000L, savedLine.unitPriceSnapshot)
+        assertEquals(125_000L, savedLine.lineTotalSnapshot)
+        assertEquals("Luna", savedLine.catNameSnapshot)
+    }
+
+    @Test
+    fun createBillFromCatalogRejectsInactiveItem() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Catalog Customer", createdAtEpochMillis = 1L)
+        )
+        val catalogItemId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "PRD-001",
+                name = "Snack",
+                category = "Produk",
+                unit = "pcs",
+                priceRupiah = 15_000L,
+                active = false,
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+
+        try {
+            repository.createBillFromCatalog(
+                customerId = customerId,
+                catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 1)),
+                paymentAmount = 0L,
+                paymentMethod = "",
+                nowEpochMillis = 2L
+            )
+            throw AssertionError("Inactive catalog item should not be accepted.")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals(
+                "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru.",
+                expected.message
+            )
+        }
+        assertNull(repository.getTransaction(1L))
     }
 
     @Test
