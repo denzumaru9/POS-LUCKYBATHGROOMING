@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransactionPaymentEntity::class,
         StaffUserEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
