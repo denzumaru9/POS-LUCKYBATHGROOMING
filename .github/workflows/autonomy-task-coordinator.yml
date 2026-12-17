@@ -23,6 +23,11 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
+      - name: Check Python syntax and validator tests
+        run: |
+          python -m py_compile .github/scripts/validate_autonomy_task.py
+          python -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: Validate task structure and dependencies
         env:
           GITHUB_TOKEN: ${{ github.token }}
