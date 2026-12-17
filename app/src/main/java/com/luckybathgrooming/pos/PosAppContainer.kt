@@ -16,7 +16,7 @@ class PosAppContainer(context: Context) {
     val customerCatRepository: CustomerCatRepository =
         CustomerCatRepository(database.customerCatDao())
     val transactionRepository: TransactionRepository =
-        TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao())
+        TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database)
     val authRepository: AuthRepository =
         AuthRepository(database.staffUserDao(), database.auditEventDao())
 }
