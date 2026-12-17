@@ -68,7 +68,10 @@ private fun PosApp() {
     val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao()) }
     var hasUsers by remember { mutableStateOf<Boolean?>(null) }
     var currentUser by remember { mutableStateOf<com.luckybathgrooming.pos.security.AuthenticatedUser?>(null) }
-    LaunchedEffect(Unit) { hasUsers = authRepository.hasAnyUser() }
+    LaunchedEffect(Unit) {
+        if (BuildConfig.DEBUG) authRepository.ensureDebugCreatorAccount(System.currentTimeMillis())
+        hasUsers = authRepository.hasAnyUser()
+    }
 
     var selectedCustomerId by remember { mutableLongStateOf(0L) }
     var selectedCatId by remember { mutableLongStateOf(0L) }
@@ -79,7 +82,7 @@ private fun PosApp() {
         MainTab("Lainnya", Icons.Default.MoreHoriz)
     )
     val tabs = when (currentUser?.role) {
-        com.luckybathgrooming.pos.security.StaffRole.ADMIN -> allTabs
+        com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR -> allTabs
         com.luckybathgrooming.pos.security.StaffRole.KASIR -> allTabs.take(3)
         else -> allTabs.take(1)
     }
@@ -165,7 +168,7 @@ private fun PosApp() {
                             { selectedCustomerId = it; selectedCatId = 0L }
                         )
                     }
-                    3 -> if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.ADMIN) {
+                    3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
                         PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
                     }
                 }
