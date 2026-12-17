@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.repository.ServiceCatalogRepository
+import com.luckybathgrooming.pos.security.AuthenticatedUser
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -21,9 +22,9 @@ import java.util.Locale
 private val CatalogRupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 
 @Composable
-fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, onBack: () -> Unit) {
+fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, staffDao: com.luckybathgrooming.pos.data.local.StaffUserDao, auditDao: com.luckybathgrooming.pos.data.local.AuditEventDao, onBack: () -> Unit) {
     val items by dao.observeAll().collectAsState(initial = emptyList())
-    val repository = remember(dao) { ServiceCatalogRepository(dao) }
+    val repository = remember(dao) { ServiceCatalogRepository(dao, staffDao, auditDao) }
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<ServiceCatalogEntity?>(null) }
     var code by remember { mutableStateOf("") }
@@ -59,10 +60,10 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                         busy = true
                         try {
                             if (selected == null) {
-                                repository.add(code, name, category, unit, parsed, System.currentTimeMillis())
+                                repository.add(actor, code, name, category, unit, parsed, System.currentTimeMillis())
                                 message = "Item katalog berhasil ditambahkan."
                             } else {
-                                repository.update(selected!!.copy(itemCode = code, name = name, category = category, unit = unit, priceRupiah = parsed), System.currentTimeMillis())
+                                repository.update(actor, selected!!.copy(itemCode = code, name = name, category = category, unit = unit, priceRupiah = parsed), System.currentTimeMillis())
                                 message = "Item katalog berhasil diperbarui."
                             }
                             resetForm()
@@ -91,7 +92,7 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                             scope.launch {
                                 busy = true
                                 try {
-                                    repository.setActive(item.itemId, !item.active, System.currentTimeMillis())
+                                    repository.setActive(actor, item.itemId, !item.active, System.currentTimeMillis())
                                     message = if (item.active) "Item dinonaktifkan; riwayat katalog dipertahankan." else "Item diaktifkan kembali."
                                 } catch (error: Exception) { message = error.message ?: "Status item gagal diubah." }
                                 finally { busy = false }
