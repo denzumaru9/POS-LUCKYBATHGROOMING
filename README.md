@@ -316,3 +316,7 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 
 
 - Setiap entri pembayaran dapat menyimpan referensi transaksi opsional (misalnya nomor referensi transfer) dan detail tersebut ditampilkan dalam riwayat pembayaran. Verifikasi QRIS/transfer dan identitas kasir menunggu modul autentikasi dan proses operasional.
+
+
+## Pencadangan transaksi otomatis ke Excel perangkat
+Setiap transaksi dan pembayaran yang berhasil disimpan ke database lokal wajib otomatis dicadangkan ke workbook Excel LuckyPet POS pada dokumen bersama/perangkat yang dipilih pengguna (di luar penyimpanan privat aplikasi), agar file tidak ikut terhapus saat aplikasi di-uninstall. Room tetap menjadi sumber data utama. Kegagalan ekspor tidak membatalkan transaksi; sistem menyimpan status tertunda dan mencoba kembali tanpa membuat baris duplikat. Workbook mencakup transaksi, detail item, pembayaran, customer, kucing, dan catatan pembatalan/refund/audit yang tersedia. Admin dapat memantau status, mencoba ekspor ulang, memilih ulang dokumen, dan memulihkan data melalui validasi serta konfirmasi. Setelah instalasi ulang, Android mungkin meminta pengguna memilih kembali dokumen karena izin SAF sebelumnya dapat dicabut. Backup ini bersifat lokal dan tetap berisiko jika perangkat/file hilang.
