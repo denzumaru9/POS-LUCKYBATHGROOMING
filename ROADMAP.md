@@ -354,3 +354,12 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Mencakup draft field untuk penitipan, keuangan, kalender, upah, laporan, backup/restore dan acceptance/rilis.
 - Ini kemajuan visual saja; tidak mengubah status Tahap 6–12 menjadi selesai dan tidak mengklaim operasi bisnis terhubung.
 - Wajib mengikuti `UI_STAGE_IMPLEMENTATION_RULES.md` serta peta layar `UI_IMPLEMENTATION_MAP.md` untuk pekerjaan berikutnya.
+
+
+## Penguatan Fondasi Android — 2026-12-17
+
+- Manifest launcher diperiksa: aplikasi tidak meminta permission INTERNET, sehingga tidak ada izin jaringan yang diberikan ke aplikasi.
+- android:allowBackup diubah dari true menjadi false untuk menjaga data bisnis Room tidak disertakan dalam mekanisme backup/transfer Android otomatis; backup resmi POS direncanakan melalui Tahap 11 dengan kontrol Admin.
+- Struktur Kotlin + Jetpack Compose, tema, navigasi, format Rupiah, Room dan autentikasi lokal sudah terbentuk. Ini belum berarti Tahap 2 selesai: perlu CI compile terbaru, build APK checkpoint, instalasi/runtime, first launch/splash, navigasi/layout, restart/persistensi Room, dan uji offline pada vivo Y16.
+- Domain/use case dan DI belum menjadi fondasi lengkap terpisah; implementasi repository lokal ada, tetapi perlu ditata/diuji bertahap tanpa menunda kebutuhan fitur bisnis.
+- Status Tahap 2 tetap BERJALAN sampai acceptance gate dibuktikan.
