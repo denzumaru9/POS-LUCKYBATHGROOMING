@@ -1,6 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0878E8" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#FFC900" android:pathData="M26,39c-5,-5 -6,-13 -2,-17 4,-4 10,-2 13,4 3,6 2,12 -2,15 -3,2 -6,1 -9,-2z M45,29c-3,-7 -1,-14 4,-16 5,-2 9,3 9,10 0,7 -3,12 -8,12 -2,0 -4,-2 -5,-6z M65,30c0,-7 4,-12 9,-11 5,1 7,8 4,14 -2,6 -7,10 -11,7 -2,-2 -3,-5 -2,-10z M82,43c2,-6 8,-9 12,-6 4,3 3,10 -2,15 -4,5 -10,6 -13,2 -2,-3 -1,-7 3,-11z M24,66c0,-12 10,-21 22,-21h17c12,0 22,9 22,21 0,9 -7,16 -16,16 -7,0 -10,-4 -15,-4s-8,4 -15,4c-9,0 -15,-7 -15,-16z"/>
+    <!-- Branded dual-pet mark: golden dog + white cat, not the old generic paw. -->
+    <path android:fillColor="#FFC900" android:pathData="M18,35 L24,12 Q27,7 32,13 L42,25 Q52,21 60,27 L69,15 Q74,9 78,15 L86,39 Q91,48 86,61 Q79,77 59,78 L35,78 Q17,71 15,55 Q13,45 18,35 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M51,37 L59,13 Q62,8 67,13 L78,25 Q87,23 94,29 L100,17 Q104,12 107,18 L111,40 Q114,50 108,62 Q101,75 85,76 L67,76 Q51,69 49,54 Q48,45 51,37 Z"/>
+    <path android:fillColor="#073B8C" android:pathData="M32,45a4,4 0,1 0,0.1 0z M68,45a4,4 0,1 0,0.1 0z"/>
+    <path android:fillColor="#073B8C" android:pathData="M48,57 L54,53 L60,57 Q56,64 54,64 Q51,63 48,57 Z"/>
+    <path android:fillColor="#0878E8" android:pathData="M24,84h60v12h-60z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M29,86h50v8h-50z"/>
 </vector>
