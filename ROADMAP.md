@@ -314,3 +314,12 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Kelompokkan perubahan terkait; hindari build APK penuh pada setiap edit kecil.
 - Pertahankan unit tests, validasi migrasi, pemeriksaan keamanan, dan acceptance testing. Optimasi tidak boleh menghapus gate kualitas.
 - Ikuti `DEVELOPMENT_ACCELERATION.md` dan `BUILD_EFFICIENCY.md` untuk pemilihan plugin, CI, cache, dan checkpoint APK.
+
+## Catatan implementasi UI bertahap — 2026-12-17
+
+- Peta layar tunggal: `UI_IMPLEMENTATION_MAP.md`. Wajib dibaca sebelum membuat layar/komponen baru agar tidak terjadi duplikasi.
+- Kerangka UI untuk tahap yang berstatus menunggu sudah ditambahkan pada `PendingStagesScreen.kt`: Tahap 4 dan Tahap 6–12. Tahap 5 tetap menggunakan layar transaksi yang sudah ada.
+- Tab Lainnya membuka hub modul tersebut. Setiap tahap memiliki ringkasan area layar dan rincian kebutuhan UI.
+- Penambahan ini hanya kerangka navigasi/visual. Tidak mengubah status roadmap menjadi selesai dan tidak mengklaim proses bisnis, database, perhitungan, ekspor, restore, atau cetak telah berfungsi.
+- Aksi bisnis harus diaktifkan satu per satu setelah repository/use case, validasi, kontrol role, audit bila diperlukan, dan test terkait tersedia.
+- Jangan membuat ulang hub atau modul yang sudah terdaftar; lanjutkan file dan entry point yang dicatat dalam `UI_IMPLEMENTATION_MAP.md`.
