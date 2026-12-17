@@ -61,6 +61,7 @@ class ServiceCatalogRepositoryRoomTest {
         assertEquals("Grooming Basic", saved?.name)
         assertEquals(85000L, saved?.priceRupiah)
         assertTrue(saved?.active == true)
+        assertEquals("SERVICE_CATALOG_CREATED", database.auditEventDao().latest(1).first().eventType)
     }
 
     @Test
@@ -178,7 +179,7 @@ class ServiceCatalogRepositoryRoomTest {
     @Test
     fun setActiveRejectsInvalidId(): Unit = runBlocking {
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.setActive(0L, false, 10L) }
+            runBlocking { repository.setActive(admin, 0L, false, 10L) }
         }
     }
 
