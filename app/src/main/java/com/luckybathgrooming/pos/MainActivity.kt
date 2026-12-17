@@ -680,6 +680,7 @@ private fun CustomerScreen(
     }
     val cats by catsFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var customerSearch by remember { mutableStateOf("") }
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }
     var catName by remember { mutableStateOf("") }
@@ -695,10 +696,11 @@ private fun CustomerScreen(
             Text("Data disimpan secara lokal pada database Room.", color = Muted, fontSize = 13.sp)
         }
         FormSection("Daftar customer") {
+            OutlinedTextField(customerSearch, { customerSearch = it }, label = { Text("Cari nama / nomor telepon") }, modifier = Modifier.fillMaxWidth(), singleLine = true, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
             if (customers.isEmpty()) {
                 Text("Belum ada customer. Tambahkan melalui formulir di bawah.", color = Muted, fontSize = 13.sp)
             } else {
-                customers.forEach { customer ->
+                customers.filter { it.name.contains(customerSearch, ignoreCase = true) || it.phone.contains(customerSearch, ignoreCase = true) }.forEach { customer ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(customer.name, color = Ink, fontWeight = FontWeight.SemiBold)
