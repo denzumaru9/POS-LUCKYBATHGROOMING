@@ -219,6 +219,7 @@ private fun TransactionScreen(
     var category by remember { mutableStateOf("Grooming") }
     var categoryExpanded by remember { mutableStateOf(false) }
     var customerExpanded by remember { mutableStateOf(false) }
+    var customerQuery by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
     var unitPrice by remember { mutableStateOf("") }
@@ -289,18 +290,55 @@ private fun TransactionScreen(
                 Text("Belum ada customer. Tambahkan melalui menu Data terlebih dahulu.", color = Muted, fontSize = 13.sp)
             } else {
                 Text("Pilih customer *", color = Muted, fontSize = 12.sp)
-                Box {
-                    OutlinedButton(onClick = { customerExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(selectedCustomer?.name ?: "Pilih customer", modifier = Modifier.weight(1f))
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih customer")
-                    }
-                    DropdownMenu(expanded = customerExpanded, onDismissRequest = { customerExpanded = false }) {
-                        customers.forEach { record ->
-                            DropdownMenuItem(text = { Text(record.name) }, onClick = {
-                                onCustomerSelected(record.customerId)
-                                customerExpanded = false
-                                validationMessage = ""
-                            })
+                val matchingCustomers = customers.filter {
+                    customerQuery.isBlank() ||
+                        it.name.contains(customerQuery, ignoreCase = true) ||
+                        it.phone.contains(customerQuery, ignoreCase = true)
+                }
+                ExposedDropdownMenuBox(
+                    expanded = customerExpanded,
+                    onExpandedChange = { customerExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = customerQuery.ifBlank { selectedCustomer?.name.orEmpty() },
+                        onValueChange = { query ->
+                            customerQuery = query
+                            if (query != selectedCustomer?.name) onCustomerSelected(0L)
+                            customerExpanded = true
+                        },
+                        label = { Text("Cari nama / nomor telepon") },
+                        singleLine = true,
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = customerExpanded) }
+                    )
+                    ExposedDropdownMenu(
+                        expanded = customerExpanded,
+                        onDismissRequest = { customerExpanded = false }
+                    ) {
+                        matchingCustomers.take(30).forEach { record ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(record.name)
+                                        if (record.phone.isNotBlank()) {
+                                            Text(record.phone, color = Muted, fontSize = 11.sp)
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    customerQuery = record.name
+                                    onCustomerSelected(record.customerId)
+                                    customerExpanded = false
+                                    validationMessage = ""
+                                }
+                            )
+                        }
+                        if (matchingCustomers.isEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("Customer tidak ditemukan", color = Muted) },
+                                onClick = { customerExpanded = false },
+                                enabled = false
+                            )
                         }
                     }
                 }
@@ -717,14 +755,30 @@ private fun CustomerScreen(
         }
         FormSection("Daftar customer") {
             OutlinedTextField(customerSearch, { customerSearch = it }, label = { Text("Cari nama / nomor telepon") }, modifier = Modifier.fillMaxWidth(), singleLine = true, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+            val catCounts = remember(customers) { mutableStateMapOf<Long, Int>() }
+            LaunchedEffect(customers) {
+                customers.forEach { customer ->
+                    catCounts[customer.customerId] = repository.countCatsForCustomer(customer.customerId)
+                }
+            }
+            val filteredCustomers = customers.filter {
+                it.name.contains(customerSearch, ignoreCase = true) ||
+                    it.phone.contains(customerSearch, ignoreCase = true)
+            }
             if (customers.isEmpty()) {
                 Text("Belum ada customer. Tambahkan melalui formulir di bawah.", color = Muted, fontSize = 13.sp)
+            } else if (filteredCustomers.isEmpty()) {
+                Text("Customer tidak ditemukan.", color = Muted, fontSize = 13.sp)
             } else {
-                customers.filter { it.name.contains(customerSearch, ignoreCase = true) || it.phone.contains(customerSearch, ignoreCase = true) }.forEach { customer ->
+                filteredCustomers.forEachIndexed { index, customer ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(customer.name, color = Ink, fontWeight = FontWeight.SemiBold)
-                            Text(customer.phone.ifBlank { "Nomor telepon belum diisi" }, color = Muted, fontSize = 12.sp)
+                            Text(
+                                "${customer.phone.ifBlank { "Nomor telepon belum diisi" }} • ${catCounts[customer.customerId] ?: 0} kucing",
+                                color = Muted,
+                                fontSize = 12.sp
+                            )
                         }
                         FilterChip(
                             selected = selectedCustomerId == customer.customerId,
@@ -732,7 +786,7 @@ private fun CustomerScreen(
                             label = { Text(if (selectedCustomerId == customer.customerId) "Dipilih" else "Pilih") }
                         )
                     }
-                    if (customer.customerId != customers.last().customerId) HorizontalDivider(color = Color(0xFFE9EDEA))
+                    if (index < filteredCustomers.lastIndex) HorizontalDivider(color = Color(0xFFE9EDEA))
                 }
             }
         }
