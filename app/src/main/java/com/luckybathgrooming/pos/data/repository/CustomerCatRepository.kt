@@ -13,6 +13,9 @@ class CustomerCatRepository(
     fun observeCatsForCustomer(customerId: Long): Flow<List<CatEntity>> =
         dao.observeCatsForCustomer(customerId)
 
+    suspend fun countCatsForCustomer(customerId: Long): Int =
+        dao.countCatsForCustomer(customerId)
+
     suspend fun addCustomer(
         name: String,
         phone: String,
