@@ -23,7 +23,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 | Tahap | Area UI | File/entry point | Status UI | Integrasi yang belum boleh diasumsikan |
 |---|---|---|---|---|
 | 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi sudah ada; lanjutkan hardening | Audit trail, uji perangkat, seluruh otorisasi end-to-end |
-| 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `PendingStagesScreen.kt` → Tahap 4 | Kerangka navigasi dan spesifikasi bagian layar | CRUD, validasi duplikasi, akun staf UI, harga resmi, pengaturan printer |
+| 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `ServiceCatalogScreen.kt` (katalog layanan/item) + `PendingStagesScreen.kt` (modul lain) | CRUD katalog layanan/item lokal terhubung Room; modul master lainnya masih kerangka | Integrasi pemilihan item ke transaksi, kategori resmi, HPP/tarif, master kamar/pekerja, profil usaha, printer, dan acceptance/migration test |
 | 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
 | 7 | Keuangan, kas, pengeluaran, modal, alokasi | `PendingStagesScreen.kt` → Tahap 7 | Kerangka UI dan daftar bagian | Ledger, approval Admin, bukti lokal, rekonsiliasi, audit |
