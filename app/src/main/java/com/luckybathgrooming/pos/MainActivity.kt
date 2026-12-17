@@ -128,54 +128,49 @@ private fun PosApp() {
 
 @Composable
 private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (String) -> Unit = {}) {
-    val modules = listOf(
-        Module("Transaksi baru", "Grooming, penitipan, item lain", Icons.Default.PointOfSale),
-        Module("Customer & kucing", "Profil dan riwayat layanan", Icons.Default.Pets),
-        Module("Kalender penitipan", "Check-in, checkout, kamar", Icons.Default.CalendarMonth),
-        Module("Produk & stok", "Barang masuk dan penjualan", Icons.Default.Inventory2),
-        Module("Upah & absensi", "Upah harian dan penjemputan", Icons.Default.Payments),
-        Module("Laporan", "Keuangan dan rekap operasional", Icons.Default.Assessment),
-        Module("Pengaturan", "Tarif, HPP, pengguna", Icons.Default.Settings)
-    )
-
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Selamat datang", color = Muted, fontSize = 14.sp)
-            Text("Ringkasan operasional", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text("Fondasi lokal aktif — customer, kucing, dan transaksi.", color = Muted, fontSize = 12.sp)
+        Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Ringkasan operasional MyBill", color = Muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompactMetric("Omzet hari ini", "Belum tersedia", Modifier.weight(1f))
+            CompactMetric("Transaksi", "Belum tersedia", Modifier.weight(1f))
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Green), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("STATUS APLIKASI", color = Color.White.copy(alpha = .8f), fontSize = 11.sp, letterSpacing = 1.2.sp)
-                Text("Mode offline", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Data operasional akan disimpan di perangkat.", color = Color.White.copy(alpha = .85f), fontSize = 13.sp)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompactMetric("Grooming", "Belum tersedia", Modifier.weight(1f))
+            CompactMetric("Penitipan", "Belum tersedia", Modifier.weight(1f))
         }
-        Text("Menu utama", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            modules.chunked(2).forEach { rowModules ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    rowModules.forEach { module ->
-                        ModuleCard(module, Modifier.weight(1f), onClick = { onModuleClick(module.title) })
-                    }
-                    if (rowModules.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
+        CompactAction("Transaksi Baru", "Buat bill gabungan", Icons.Default.PointOfSale) { onModuleClick("Transaksi baru") }
+        CompactAction("Customer & Kucing", "Cari atau daftarkan customer", Icons.Default.Pets) { onModuleClick("Customer & kucing") }
+        CompactAction("Kalender Penitipan", "Check-in, check-out, kamar", Icons.Default.CalendarMonth) { onModuleClick("Kalender penitipan") }
+        CompactAction("Lainnya", "Stok, upah, laporan, pengaturan", Icons.Default.MoreHoriz) { onModuleClick("Menu lainnya") }
+        Text("Mode offline • Data disimpan di perangkat", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun CompactMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = Color.White, shape = RoundedCornerShape(12.dp), tonalElevation = 1.dp) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, color = Muted, fontSize = 12.sp)
+            Text(value, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).background(Color(0xFFE8F0EB), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Assessment, contentDescription = null, tint = Green)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("Pembukuan terstruktur", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text("Pendapatan, HPP, pengeluaran, dan saldo dipisahkan.", color = Muted, fontSize = 12.sp)
-                }
+    }
+}
+
+@Composable
+private fun CompactAction(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), color = Color.White, shape = RoundedCornerShape(12.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = Green, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = Muted, fontSize = 11.sp)
             }
+            Icon(Icons.Default.ChevronRight, contentDescription = "Buka", tint = Muted)
         }
     }
 }
