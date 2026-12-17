@@ -72,4 +72,41 @@ class ServiceCatalogRepositoryRoomTest {
         assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
         assertEquals(0, database.serviceCatalogDao().observeActive().first().size)
     }
+
+    @Test
+    fun updateAllowsSameCodeAndNormalizesFieldsAndTimestamp() = runBlocking {
+        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val saved = database.serviceCatalogDao().findById(id)!!
+        assertEquals(
+            1,
+            repository.update(saved.copy(itemCode = " gr-001 ", name = " Premium ", priceRupiah = 0L), 30L)
+        )
+        val updated = database.serviceCatalogDao().findById(id)!!
+        assertEquals("GR-001", updated.itemCode)
+        assertEquals("Premium", updated.name)
+        assertEquals(0L, updated.priceRupiah)
+        assertEquals(10L, updated.createdAtEpochMillis)
+        assertEquals(30L, updated.updatedAtEpochMillis)
+    }
+
+    @Test
+    fun updateRejectsCodeOwnedByAnotherCatalogItem() = runBlocking {
+        repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val secondId = repository.add("GR-002", "Premium", "Grooming", "ekor", 100000L, 10L)
+        val second = database.serviceCatalogDao().findById(secondId)!!
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(second.copy(itemCode = "gr-001"), 20L) }
+        }
+        assertEquals("GR-002", database.serviceCatalogDao().findById(secondId)?.itemCode)
+    }
+
+    @Test
+    fun inactiveItemCanBeReactivatedWithoutCreatingAnotherRow() = runBlocking {
+        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        assertEquals(1, repository.setActive(id, false, 20L))
+        assertEquals(1, repository.setActive(id, true, 30L))
+        assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
+        assertEquals(1, database.serviceCatalogDao().observeActive().first().size)
+        assertEquals(30L, database.serviceCatalogDao().findById(id)?.updatedAtEpochMillis)
+    }
 }
