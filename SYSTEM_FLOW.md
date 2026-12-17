@@ -506,3 +506,15 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+## Alur pencadangan otomatis ke workbook Excel perangkat
+1. Pengguna/Admin memilih atau membuat dokumen workbook LuckyPet POS melalui Android Storage Access Framework (SAF) saat konfigurasi backup awal.
+2. Kasir menyimpan transaksi atau pembayaran. Aplikasi memvalidasi dan menyimpan data ke Room secara atomik sesuai aturan transaksi.
+3. Setelah commit Room berhasil, sistem menandai perubahan sebagai menunggu ekspor dan menjalankan pembaruan workbook pada dokumen bersama yang dipilih.
+4. Ekspor menulis/memperbarui data berdasarkan ID stabil (upsert), bukan menambahkan ulang tanpa pemeriksaan, sehingga retry tidak membuat duplikasi.
+5. Jika ekspor berhasil, status perubahan menjadi tercadangkan dan waktu backup terakhir diperbarui.
+6. Jika ekspor gagal atau perangkat sedang tidak dapat mengakses dokumen, transaksi tetap sah di Room; status tetap tertunda, alasan kegagalan dicatat, dan retry dijalankan saat akses tersedia/aplikasi aktif kembali.
+7. Admin dapat melihat status backup, menjalankan retry/ekspor ulang, dan memilih ulang dokumen tujuan.
+8. Restore membaca workbook, memvalidasi format/versi, ID, relasi, dan konsistensi angka; meminta konfirmasi; serta membuat backup kondisi database saat ini sebelum mengganti/memulihkan data bila memungkinkan.
+9. Setelah aplikasi di-uninstall, dokumen bersama tidak ikut dihapus oleh Android. Setelah instalasi ulang, pengguna memilih kembali dokumen melalui SAF bila izin akses sebelumnya tidak berlaku.
