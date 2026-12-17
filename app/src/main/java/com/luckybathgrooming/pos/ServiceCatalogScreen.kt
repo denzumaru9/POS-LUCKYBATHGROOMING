@@ -35,6 +35,7 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
     var categoryExpanded by remember { mutableStateOf(false) }
     var unit by remember { mutableStateOf("ekor") }
     var price by remember { mutableStateOf("") }
+    var hppEligible by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
