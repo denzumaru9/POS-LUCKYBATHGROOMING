@@ -117,3 +117,10 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Draft dibuka dari detail Tahap 4 di `PendingStagesScreen.kt`; tidak menambah hub/menu baru.
 - Form masih local Compose state dan preview-only. Katalog layanan adalah bagian Tahap 4 yang sudah terhubung Room; field konfigurasi lainnya belum tersimpan dan belum menjadi master operasional.
 - HPP grooming tidak berlaku untuk add-on; nilai tarif belum dikarang. CI dan compile untuk commit batch ini harus diperiksa; APK/device test belum dilakukan.
+
+
+## Fondasi offline / Android backup — 2026-12-17
+
+- AndroidManifest.xml tidak meminta permission INTERNET; aplikasi tidak memiliki izin jaringan Android.
+- android:allowBackup="false" mencegah backup/transfer Android otomatis atas data aplikasi. Data bisnis tidak boleh mengandalkan cloud/device backup OS; backup resmi POS direncanakan pada Tahap 11 dengan SAF, validasi, audit, dan kontrol Admin.
+- Status Tahap 2 tetap belum selesai sebelum CI terbaru, APK checkpoint, runtime dan acceptance offline pada vivo Y16 terverifikasi.
