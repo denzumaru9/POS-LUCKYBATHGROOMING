@@ -224,8 +224,8 @@ class AuthRepository(private val dao: StaffUserDao) {
                 now
             )
         } finally {
-            currentPassword.fill('\\u0000')
-            newPassword.fill('\\u0000')
+            currentPassword.fill('\u0000')
+            newPassword.fill('\u0000')
         }
     }
 
