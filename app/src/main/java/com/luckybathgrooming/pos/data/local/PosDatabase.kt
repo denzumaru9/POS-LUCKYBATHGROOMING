@@ -14,15 +14,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PosTransactionEntity::class,
         TransactionLineEntity::class,
         TransactionPaymentEntity::class,
-        StaffUserEntity::class
+        StaffUserEntity::class,
+        AuditEventEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
     abstract fun customerCatDao(): CustomerCatDao
     abstract fun transactionDao(): TransactionDao
     abstract fun staffUserDao(): StaffUserDao
+    abstract fun auditEventDao(): AuditEventDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -107,6 +109,38 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS audit_events (
+                        eventId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        actorUserId INTEGER,
+                        subjectUserId INTEGER,
+                        eventType TEXT NOT NULL,
+                        details TEXT NOT NULL,
+                        occurredAtEpochMillis INTEGER NOT NULL
+                    )"""
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_audit_events_occurredAtEpochMillis ON audit_events(occurredAtEpochMillis)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_audit_events_actorUserId ON audit_events(actorUserId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_audit_events_subjectUserId ON audit_events(subjectUserId)")
+                database.execSQL(
+                    """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+                    BEFORE UPDATE ON audit_events
+                    BEGIN
+                        SELECT RAISE(ABORT, 'audit_events are append-only');
+                    END"""
+                )
+                database.execSQL(
+                    """CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+                    BEFORE DELETE ON audit_events
+                    BEGIN
+                        SELECT RAISE(ABORT, 'audit_events are append-only');
+                    END"""
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -117,7 +151,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
