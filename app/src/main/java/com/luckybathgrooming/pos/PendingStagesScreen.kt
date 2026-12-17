@@ -104,7 +104,13 @@ private val pendingUiModules = listOf(
 @Composable
 fun PendingStagesScreen() {
     var selectedStage by remember { mutableStateOf<Int?>(null) }
+    var showDraftForm by remember { mutableStateOf(false) }
     val selected = pendingUiModules.firstOrNull { it.stage == selectedStage }
+
+    if (showDraftForm && selectedStage != null) {
+        PendingStageDraftScreen(stage = selectedStage!!, onBack = { showDraftForm = false })
+        return
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -139,7 +145,7 @@ fun PendingStagesScreen() {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { selectedStage = null }) {
+                OutlinedButton(onClick = { selectedStage = null; showDraftForm = false }) {
                     Icon(Icons.Default.ChevronLeft, contentDescription = null)
                     Text("Semua modul")
                 }
@@ -159,6 +165,11 @@ fun PendingStagesScreen() {
                             }
                         }
                     }
+                }
+            }
+            if (selected.stage in 6..12) {
+                Button(onClick = { showDraftForm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubBlue)) {
+                    Text("Buka rancangan form UI tahap ${selected.stage}")
                 }
             }
             HorizontalDivider(color = Color(0xFFE3EAF2))
