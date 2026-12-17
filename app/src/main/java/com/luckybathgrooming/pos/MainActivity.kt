@@ -79,7 +79,7 @@ private fun PosApp() {
             topBar = {
                 TopAppBar(title = {
                     Column {
-                        Text("MyBill", fontWeight = FontWeight.Bold, color = Ink)
+                        Text("LuckyPet POS", fontWeight = FontWeight.Bold, color = Ink)
                         Text("POINT OF SALE", fontSize = 10.sp, letterSpacing = 1.5.sp, color = Muted)
                     }
                 })
@@ -133,7 +133,7 @@ private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (Strin
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text("Ringkasan operasional MyBill", color = Muted, fontSize = 13.sp)
+        Text("Point of Sale • Pet Care Management", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactMetric("Omzet hari ini", "Belum tersedia", Modifier.weight(1f))
             CompactMetric("Transaksi", "Belum tersedia", Modifier.weight(1f))
