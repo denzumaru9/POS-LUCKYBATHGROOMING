@@ -29,6 +29,13 @@ Record the transaction-related checks required as the implementation grows. This
 - Transaction and payment queries return expected chronological order.
 - Room migrations preserve existing records and relationships.
 
+## Customer–cat master-data tests (required)
+- Registering a cat without selecting or creating a customer is blocked.
+- A cat can only be saved with a valid existing customer relationship (`customer_id` must not be null and must reference a real customer).
+- If customer data is missing, the UI guides the operator to register the customer first; no orphan cat record is created.
+- Editing cat/customer relationships cannot leave a cat detached from its customer.
+- Deleting or changing a customer relationship must preserve referential integrity and follow an explicit safe policy (restrict, reassign, or archive); do not silently orphan cats.
+
 ## Business acceptance scenarios (required before release)
 - One bill combines Grooming, Penitipan, and other items.
 - One customer has multiple cats; each item points to the correct cat.
