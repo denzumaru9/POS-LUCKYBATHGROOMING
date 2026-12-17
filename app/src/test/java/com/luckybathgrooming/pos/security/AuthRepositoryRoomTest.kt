@@ -2,6 +2,7 @@ package com.luckybathgrooming.pos.security
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.luckybathgrooming.pos.BuildConfig
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.After
