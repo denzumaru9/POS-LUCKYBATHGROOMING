@@ -8,5 +8,7 @@ data class CustomerEntity(
     @PrimaryKey(autoGenerate = true) val customerId: Long = 0,
     val name: String,
     val phone: String = "",
+    val address: String = "",
+    val notes: String = "",
     val createdAtEpochMillis: Long
 )
