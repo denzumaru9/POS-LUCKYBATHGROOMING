@@ -303,3 +303,17 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+## 14. Keputusan pemilik — pencadangan otomatis transaksi ke Excel perangkat
+1. Setiap transaksi atau pembayaran yang berhasil disimpan ke database lokal wajib otomatis dimasukkan ke dokumen workbook Excel LuckyPet POS pada penyimpanan dokumen perangkat yang dipilih pengguna.
+2. File cadangan harus berada di lokasi dokumen bersama/perangkat yang berada di luar direktori privat aplikasi (misalnya folder Documents yang dipilih melalui Android Storage Access Framework/SAF), agar file tidak ikut terhapus ketika aplikasi di-uninstall.
+3. Database Room tetap menjadi sumber data operasional utama. Penulisan ke Room harus berhasil terlebih dahulu; kegagalan ekspor Excel tidak boleh membatalkan atau menggandakan transaksi/pembayaran yang sudah tersimpan.
+4. Aplikasi menyediakan antrean/status ekspor yang dapat dicoba ulang. Setiap entri menggunakan ID transaksi/pembayaran stabil agar retry tidak menghasilkan baris duplikat. Saat aplikasi aktif kembali, sistem memeriksa dan mengekspor semua perubahan yang belum tercadangkan.
+5. Workbook diperbarui dengan data terstruktur dan relasi yang dapat direkonstruksi, minimal mencakup transaksi, detail item, pembayaran, customer, kucing, serta pembatalan/refund dan jejak persetujuannya jika modul tersebut tersedia.
+6. Pengaturan awal wajib meminta pengguna memilih/membuat dokumen atau lokasi cadangan melalui pemilih dokumen Android. Status terakhir, waktu ekspor sukses, dan jumlah perubahan tertunda harus terlihat bagi Admin.
+7. Admin memiliki kontrol ekspor ulang, pemeriksaan status, pemilihan ulang tujuan, serta pemulihan (restore) dari workbook yang tervalidasi. Restore wajib meminta konfirmasi dan membuat cadangan kondisi saat ini terlebih dahulu bila memungkinkan.
+8. Bila perangkat offline, proses tetap berjalan karena ekspor dilakukan lokal. Bila file tidak dapat ditulis, tampilkan peringatan yang jelas dan pertahankan antrean sampai berhasil.
+9. File Excel merupakan salinan cadangan, bukan pengganti database Room dan bukan bukti bahwa restore sudah teruji. Uji ekspor, retry, anti-duplikasi, uninstall/reinstall, dan restore wajib dilakukan sebelum rilis.
+10. File pada perangkat yang sama tetap berisiko hilang jika perangkat rusak/hilang atau file dihapus. Aplikasi tidak boleh menyebut backup perangkat sebagai backup cloud.
+11. Setelah uninstall, file dokumen bersama tetap ada, tetapi izin akses aplikasi sebelumnya dapat dicabut Android; setelah instalasi ulang pengguna mungkin perlu memilih kembali file melalui pemilih dokumen untuk restore/kelanjutan pencadangan.
