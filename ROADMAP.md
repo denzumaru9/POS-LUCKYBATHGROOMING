@@ -346,3 +346,11 @@ Fondasi lokal katalog layanan/item mulai dikerjakan pada branch `feature/master-
 ## Kebijakan UI paralel dan anti-pengulangan — 2026-12-17
 
 Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu boleh dikerjakan paralel jika independen dan aman. Semua detail kontrak, gate aktivasi, urutan modul, anti-regresi, dan status yang boleh digunakan ditetapkan pada `UI_STAGE_IMPLEMENTATION_RULES.md`. Peta layar tunggal berada di `UI_IMPLEMENTATION_MAP.md`; hub Tahap 4 dan 6–12 yang sudah ada tidak boleh dibuat ulang. Draft UI bukan fitur operasional dan tidak mengubah status roadmap menjadi selesai. Acceptance gate Tahap 12 tetap wajib.
+
+
+## Draft UI paralel tahap 6–12 — 2026-12-17
+
+- Draft form UI dibuat di `PendingStageDraftScreen.kt` dan dibuka melalui detail hub existing `PendingStagesScreen.kt`.
+- Mencakup draft field untuk penitipan, keuangan, kalender, upah, laporan, backup/restore dan acceptance/rilis.
+- Ini kemajuan visual saja; tidak mengubah status Tahap 6–12 menjadi selesai dan tidak mengklaim operasi bisnis terhubung.
+- Wajib mengikuti `UI_STAGE_IMPLEMENTATION_RULES.md` serta peta layar `UI_IMPLEMENTATION_MAP.md` untuk pekerjaan berikutnya.
