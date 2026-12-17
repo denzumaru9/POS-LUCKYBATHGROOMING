@@ -53,6 +53,7 @@ import java.util.Locale
 
 @Composable
 fun StaffManagementScreen(
+    modifier: Modifier = Modifier,
     actor: AuthenticatedUser,
     authRepository: AuthRepository,
     auditDao: AuditEventDao,
@@ -87,7 +88,7 @@ fun StaffManagementScreen(
     LaunchedEffect(actor.userId) { refresh() }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
