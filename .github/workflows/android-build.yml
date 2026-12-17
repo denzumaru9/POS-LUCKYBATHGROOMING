@@ -43,7 +43,7 @@ concurrency:
 
 jobs:
   assemble-debug:
-    name: Assemble Android debug APK
+    name: Unit tests and assemble debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -66,6 +66,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
