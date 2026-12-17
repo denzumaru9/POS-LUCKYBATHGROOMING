@@ -84,3 +84,30 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - PosAppContainer.kt ditambahkan sebagai composition root lokal; Room database menggunakan applicationContext dan repository customer/kucing, transaksi, serta autentikasi dibangun dari DAO yang sama.
 - MainActivity.kt menggunakan container untuk wiring dependency. Ini mengurangi pembuatan dependency tersebar dan menjadi fondasi untuk pemisahan UI/domain/data selanjutnya.
 - Tidak ada dependency server/cloud/network ditambahkan. CI untuk commit baru dan APK/runtime/device acceptance belum terverifikasi.
+
+
+## Audit tindak lanjut branch master-service-catalog-room — 2026-12-17
+
+### Bukti implementasi terbaru
+- PR #5 masih draft/open, base `feature/android-ui-foundation`, HEAD `92d079a9d8aa0e976c64d7b15162cb985b415f61`; belum merged.
+- Katalog layanan/item Room dan UI Admin/Creator sudah ada: tambah/edit, aktif/nonaktif, validasi kode unik, nama, kategori, satuan, harga non-negatif, dan snapshot transaksi lama tidak diubah.
+- Room schema saat ini versi 6; migration 5→6 terdaftar pada builder, tetapi belum ada migration test eksplisit yang membuktikan upgrade DB versi 5.
+- CI run #156 untuk HEAD `92d079a` sedang menjalankan JVM unit tests saat audit; belum ada hasil final.
+
+### Temuan risiko/gap yang perlu ditangani
+1. **Katalog belum menjadi sumber harga transaksi.** UI transaksi masih mengizinkan nama/kategori/harga manual; belum memilih item aktif dari `ServiceCatalogDao`, sehingga kontrol Admin atas harga belum ditegakkan end-to-end.
+2. **Kategori katalog bebas teks.** Repository menerima kategori apa pun. Perlu kategori/domain terkontrol atau pemetaan yang divalidasi sebelum kategori dipakai menghitung HPP, penitipan, atau laporan.
+3. **Atribusi pengguna transaksi/pembayaran belum lengkap.** `recordedByUserId` nullable tersedia pada payment entity, tetapi alur aktif belum konsisten mengisinya dengan user login; audit operasional transaksi juga belum lengkap.
+4. **Migration test v5→v6 belum ada/belum terbukti.** Perlu tes upgrade dari database v5, cek tabel/index, data lama tetap utuh, dan validasi Room schema.
+5. **HPP dan snapshot belum ada di line transaksi.** Detail item menyimpan nama, kategori, qty, harga, total, dan catId; belum menyimpan persentase HPP, dasar hitung, nominal HPP, product_id, atau snapshot konfigurasi terkait.
+6. **Validasi dan otorisasi katalog masih terutama melalui jalur UI/repository biasa.** Sebelum produksi, otorisasi Admin/Creator harus ditegakkan pada use case/domain dan repository; UI tersembunyi tidak cukup.
+7. **Modul penitipan, keuangan, kalender, upah, laporan, dan backup/restore masih draft UI atau belum operasional.** Tidak ada bukti transaksi bisnis end-to-end untuk modul tersebut.
+8. **Acceptance perangkat dan APK release belum dilakukan.** CI JVM bukan bukti APK terpasang, offline runtime, printer, atau vivo Y16.
+
+### Prioritas teknis selanjutnya
+- Tunggu hasil CI #156 untuk HEAD saat ini; jangan klaim validasi sukses sebelum hasil final.
+- Tambahkan migration test Room v5→v6 dan test schema/data preservation.
+- Integrasikan item aktif katalog ke transaksi serta validasi category dan role di layer domain/repository; pertahankan snapshot historis.
+- Setelah integrasi, tambahkan snapshot HPP, identitas aktor transaksi/payment, dan audit event dengan test.
+- Lanjutkan implementasi Tahap 6–11 secara bertahap; draft UI tidak boleh dianggap modul siap operasi.
+- Tuntaskan acceptance test akhir dan uji fisik vivo Y16 sebelum release.
