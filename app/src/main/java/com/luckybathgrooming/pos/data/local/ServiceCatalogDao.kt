@@ -31,7 +31,7 @@ interface ServiceCatalogDao {
     @Transaction
     suspend fun insertWithAudit(item: ServiceCatalogEntity, event: AuditEventEntity): Long {
         val itemId = insert(item)
-        insertAuditEvent(event.copy(details = "itemId=" + itemId + "; " + event.details).copy(details = ("itemId=" + itemId + "; " + event.details).take(240)))
+        insertAuditEvent(event.copy(details = ("itemId=" + itemId + "; " + event.details).take(240)))
         return itemId
     }
 
