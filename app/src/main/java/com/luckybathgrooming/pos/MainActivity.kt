@@ -119,9 +119,9 @@ private fun PosApp() {
                         title = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.ic_luckypet_mark),
-                                    contentDescription = "Simbol LuckyPet POS",
-                                    modifier = Modifier.size(38.dp)
+                                    painter = painterResource(id = R.drawable.luckypet_logo),
+                                    contentDescription = "Logo resmi LuckyPet POS",
+                                    modifier = Modifier.width(94.dp).height(42.dp)
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                                     Text("LuckyPet POS", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -228,9 +228,9 @@ private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (Strin
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Image(
-                painter = painterResource(id = R.drawable.ic_luckypet_mark),
-                contentDescription = "Simbol LuckyPet POS",
-                modifier = Modifier.size(54.dp)
+                painter = painterResource(id = R.drawable.luckypet_logo),
+                contentDescription = "Logo resmi LuckyPet POS",
+                modifier = Modifier.width(150.dp).height(100.dp)
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("LuckyPet POS", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
