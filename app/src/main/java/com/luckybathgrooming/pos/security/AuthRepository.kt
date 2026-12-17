@@ -245,7 +245,7 @@ class AuthRepository(private val dao: StaffUserDao) {
         private const val SALT_BYTES = 16
         private const val HASH_BITS = 256
         private const val PBKDF2_ITERATIONS = 210_000
-        private const val MAX_FAILURES = 5
+        private const val MAX_FAILURES = 3
         private const val LOCK_DURATION_MS = 5 * 60 * 1000L
     }
 }
