@@ -85,3 +85,11 @@ Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Crea
 ## 5. Catatan implementasi
 
 Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesai diimplementasikan. Status implementasi dan hasil uji harus dilaporkan terpisah. Jangan menandai kontrol sebagai lulus sebelum ada pengujian yang membuktikannya.
+
+
+## Pengamanan data offline pada fondasi Android — 2026-12-17
+
+- AndroidManifest.xml menetapkan android:allowBackup="false" agar database lokal POS tidak masuk mekanisme backup/transfer Android otomatis yang dapat memindahkan data bisnis keluar dari kontrol aplikasi.
+- Aplikasi tidak meminta izin INTERNET; operasi utama tetap lokal dan tidak menyediakan koneksi server/cloud.
+- Backup dan restore data bisnis harus dilakukan melalui fitur eksplisit Tahap 11, dengan pilihan tujuan, validasi, audit, dan konfirmasi Admin. Jangan mengaktifkan Android Auto Backup sebagai pengganti backup POS.
+- Ini penguatan konfigurasi manifest, bukan bukti uji runtime offline atau backup/restore. Validasi CI dan acceptance perangkat tetap wajib.
