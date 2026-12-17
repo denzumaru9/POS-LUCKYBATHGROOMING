@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.luckybathroomgrooming.pos.data.local.ServiceCatalogEntity
-import com.luckybathroomgrooming.pos.data.local.ServiceCatalogDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
+import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathroomgrooming.pos.data.repository.ServiceCatalogRepository
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
