@@ -65,7 +65,7 @@ private fun PosApp() {
     val database = remember { PosDatabase.getInstance(context) }
     val repository = remember { CustomerCatRepository(database.customerCatDao()) }
     val transactionRepository = remember { TransactionRepository(database.transactionDao(), database.customerCatDao()) }
-    val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao()) }
+    val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao(), database.auditEventDao()) }
     var hasUsers by remember { mutableStateOf<Boolean?>(null) }
     var currentUser by remember { mutableStateOf<com.luckybathgrooming.pos.security.AuthenticatedUser?>(null) }
     LaunchedEffect(Unit) {
