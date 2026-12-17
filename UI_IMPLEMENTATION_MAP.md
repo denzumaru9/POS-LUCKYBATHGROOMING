@@ -100,3 +100,12 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Tahap 6–12 sudah memiliki outline kebutuhan dalam hub. Implementasi berikutnya menambah draft form/detail pada modul yang sama, bukan hub kedua.
 - Setiap layar wajib mencatat role, source data, validasi, state, audit, test, status dan bukti CI/device.
 - Status katalog Tahap 4: UI CRUD tersedia pada branch ini; integrasi transaksi dan migrasi/test/CI final masih belum terverifikasi.
+
+
+## Draft form UI tahap menunggu — batch 2026-12-17
+
+- `PendingStageDraftScreen.kt`: form draft untuk Tahap 6–12 (penitipan/reservasi, keuangan/kas, kalender, upah, laporan, backup/restore, checklist rilis).
+- `PendingStagesScreen.kt`: tombol membuka draft dari detail modul yang sudah ada; tidak membuat hub/navigation baru.
+- Draft hanya state layar lokal untuk preview; belum menyimpan database, menghitung bisnis, melakukan approval, export, backup/restore, atau acceptance.
+- Role enforcement, repository/domain, audit, validasi operasional dan test integrasi tetap gate aktivasi.
+- Aturan kerja: `UI_STAGE_IMPLEMENTATION_RULES.md`. CI untuk batch ini belum diverifikasi.
