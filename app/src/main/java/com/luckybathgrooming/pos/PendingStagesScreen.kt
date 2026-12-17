@@ -62,7 +62,7 @@ private data class PendingUiModule(
 private val pendingUiModules = listOf(
     PendingUiModule(4, "Master data & pengaturan", "Harga, layanan, karyawan, kamar, usaha, dan printer", Icons.Default.Settings, listOf(
         "Layanan dan harga" to listOf("Grooming dan treatment", "Penitipan VIP dan Normal", "Produk dan jasa lainnya", "Kode, satuan, harga jual, status aktif"),
-        "Pengaturan operasional" to listOf("Persentase HPP grooming dan penitipan", "Identitas usaha untuk nota", "Karyawan dan tarif upah harian", "Tipe kamar dan kapasitas"),
+        "Pengaturan operasional" to listOf("Persentase HPP khusus layanan grooming", "Identitas usaha untuk nota", "Karyawan dan tarif upah harian", "Tipe kamar dan kapasitas"),
         "Perangkat dan pembayaran" to listOf("Metode Tunai, Transfer, dan QRIS", "Pengaturan printer 58/80 mm", "Jumlah salinan dan cetak otomatis/manual")
     )),
     PendingUiModule(6, "Penitipan & reservasi", "Reservasi, check-in, kamar, pembayaran, dan checkout", Icons.Default.CalendarMonth, listOf(
