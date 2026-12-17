@@ -25,13 +25,18 @@ interface TransactionDao {
         payment: TransactionPaymentEntity?
     ): Long {
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        val normalizedLines = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
         require(transaction.subtotal >= 0L && transaction.totalAmount >= 0L) {
             "Total transaksi tidak valid."
         }
         require(transaction.subtotal == transaction.totalAmount) {
             "Subtotal dan total transaksi tidak sesuai."
         }
-        val calculatedTotal = lines.fold(0L) { total, line ->
+        val calculatedTotal = normalizedLines.fold(0L) { total, line ->
             require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
             require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
             require(line.unitPriceSnapshot >= 0L) { "Harga item tidak valid." }
@@ -65,7 +70,7 @@ interface TransactionDao {
         )
         require(transaction.status == expectedStatus) { "Status transaksi tidak sesuai dengan pembayaran awal." }
         val transactionId = insertTransaction(transaction)
-        insertLines(lines.map { it.copy(transactionId = transactionId) })
+        insertLines(normalizedLines.map { it.copy(transactionId = transactionId) })
         if (payment != null) insertPayment(payment.copy(transactionId = transactionId))
         return transactionId
     }
