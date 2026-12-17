@@ -339,3 +339,8 @@ Standar wajib: perubahan harga/HPP/tarif, refund, pengeluaran/alokasi, dan perub
 ## Peta implementasi UI
 
 Gunakan **`UI_IMPLEMENTATION_MAP.md`** sebagai sumber acuan tunggal untuk layar, entry point, status integrasi, dan aturan anti-duplikasi. Kerangka UI tahap 4 dan 6–12 tersedia dari tab Lainnya. Kerangka tersebut belum berarti fitur bisnis aktif; integrasi database, validasi, otorisasi, dan pengujian tetap menjadi pekerjaan tahap terkait.
+
+
+## Konfigurasi Creator debug lokal
+
+Akun Creator debug tidak lagi memiliki nilai kredensial bawaan di source. Untuk mengaktifkannya, salin `creator.local.properties.example` menjadi `creator.local.properties` di root repository, lalu isi `creator.username` dan `creator.password`; file aktual diabaikan Git. Alternatifnya gunakan environment `LUCKYPET_CREATOR_USERNAME` dan `LUCKYPET_CREATOR_PASSWORD` (prioritas tertinggi). Tanpa kedua nilai, bootstrap Creator dilewati dan alur pembuatan Admin pertama digunakan. Nilai debug tetap tertanam dalam APK debug sehingga APK berisi Creator tidak boleh dibagikan atau dipakai untuk produksi. Jika kredensial lama pernah berada di repository, ganti kredensial Creator sebelum penggunaan berikutnya; penghapusan dari commit terbaru tidak menghapus salinan pada riwayat Git.
