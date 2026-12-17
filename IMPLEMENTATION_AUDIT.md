@@ -111,3 +111,14 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - Setelah integrasi, tambahkan snapshot HPP, identitas aktor transaksi/payment, dan audit event dengan test.
 - Lanjutkan implementasi Tahap 6–11 secara bertahap; draft UI tidak boleh dianggap modul siap operasi.
 - Tuntaskan acceptance test akhir dan uji fisik vivo Y16 sebelum release.
+
+
+## Update integrasi katalog transaksi — 2026-12-17
+
+- `TransactionRepository` sekarang menerima `ServiceCatalogDao` dari `PosAppContainer` dan menyediakan API `createBillFromCatalog(...)` untuk membuat bill berdasarkan ID item katalog.
+- API tersebut memverifikasi item ditemukan dan masih aktif, menggunakan kategori/nama/harga tersimpan di master data (bukan nilai harga dari pemanggil), lalu membuat line transaksi melalui validasi bill yang sudah ada.
+- Snapshot transaksi mencatat nama dan harga saat bill dibuat; perubahan harga katalog berikutnya tidak mengubah bill lama.
+- Test repository ditambahkan untuk harga yang berasal dari katalog, snapshot nama/harga/total, relasi catatan kucing, dan penolakan item nonaktif sebelum bill disimpan.
+- **Batas saat ini:** UI Transaksi belum diubah untuk memilih item katalog. Jalur input manual lama masih ada, jadi kontrol harga belum end-to-end. API baru ini adalah fondasi integrasi domain/repository, bukan klaim modul transaksi sudah memakai katalog.
+- Commit implementasi: `c79e01a0d6f852ec621ef1ff6256fbb0a17ef8e`, test: `87bf65e739ea965dff0c85a6491d45b2ae1c031d`, wiring: `e3a43702660752a11f762f76ba9a3107c61348b9`, dokumentasi: `e4807cfdcdc963e4beae4f798a62a6a58a6bb8ae`.
+- CI untuk HEAD terbaru belum selesai/terkonfirmasi saat catatan ini dibuat. Migration test v5→v6, UI pemilihan katalog, kategori/domain validation, dan actor attribution tetap prioritas.
