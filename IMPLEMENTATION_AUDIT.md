@@ -64,3 +64,16 @@ Audit ini hanya mencatat gap yang ditemukan; tidak mengubah atau melemahkan kont
 - Setiap tahap menampilkan area UI dan batas integrasi. Kontrol bisnis tidak diaktifkan karena repository/use case untuk modul tersebut belum tersedia.
 - `UI_IMPLEMENTATION_MAP.md` menjadi sumber acuan tunggal status layar, entry point, aturan integrasi, dan checklist anti-pengulangan.
 - Status tahap roadmap tidak berubah menjadi selesai. Belum ada bukti build APK untuk perubahan UI baru ini, uji runtime, atau uji fisik pada vivo Y16.
+
+
+## Koreksi audit keamanan dan pembaruan UI — 2026-12-17
+
+Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan implementasi pada branch saat ini:
+
+- **Autentikasi lokal sudah diimplementasikan:** first Admin, login, role CREATOR/ADMIN/KASIR/KARYAWAN, hash PBKDF2 salted, lockout setelah kegagalan berulang, dan pembatasan navigasi berbasis role. Pengujian repository mencakup skenario inti tersebut.
+- **Audit trail lokal sudah tersedia:** tabel `audit_events`, pencatatan aktivitas autentikasi dan pengelolaan staf, serta trigger SQLite yang menolak UPDATE/DELETE pada tabel audit. Viewer audit tersedia di layar pengelolaan staf.
+- **Manajemen staf Admin/Creator tersedia:** membuat akun Kasir/Karyawan, mengaktifkan/menonaktifkan akun, dan melihat 100 aktivitas terbaru. Perubahan kata sandi tersedia pada repository dengan re-autentikasi, tetapi alur UI perubahan kata sandi belum tersedia.
+- **Atribusi transaksi dan pembayaran tetap menjadi gap:** field pencatat pembayaran masih nullable dan alur transaksi belum sepenuhnya mengikat identitas akun aktif.
+- **Master item/harga, HPP snapshot, refund/cancel approval, ledger, kalender/okupansi, upah/carry-forward, pickup fee, laporan, serta backup/restore masih belum selesai.** Jangan menganggap layar kerangka sebagai fitur bisnis aktif.
+- **Perbaikan layout:** layar Pengelolaan Staf menerima padding dari Scaffold agar konten tidak tertutup TopAppBar atau NavigationBar.
+- **Status verifikasi:** CI terakhir yang diketahui sukses adalah commit `aae733f`; commit dokumen/kerja setelahnya perlu CI baru. Belum ada bukti build APK terbaru maupun uji fisik vivo Y16.
