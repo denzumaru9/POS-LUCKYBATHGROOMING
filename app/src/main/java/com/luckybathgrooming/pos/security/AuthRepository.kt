@@ -67,8 +67,9 @@ class AuthRepository(
     suspend fun ensureDebugCreatorAccount(now: Long): Long {
         val creatorUsername = BuildConfig.CREATOR_USERNAME
         val creatorPassword = BuildConfig.CREATOR_PASSWORD
+        if (creatorUsername.isBlank() && creatorPassword.isBlank()) return 0L
         require(creatorUsername.isNotBlank() && creatorPassword.isNotBlank()) {
-            "Akun Creator hanya tersedia pada build debug."
+            "Konfigurasi Creator debug tidak lengkap. Isi kedua nilai pada creator.local.properties atau environment."
         }
         dao.findByUsername(creatorUsername)?.let { return it.userId }
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
