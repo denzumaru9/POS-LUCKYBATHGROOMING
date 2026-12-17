@@ -22,7 +22,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 
 | Tahap | Area UI | File/entry point | Status UI | Integrasi yang belum boleh diasumsikan |
 |---|---|---|---|---|
-| 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi sudah ada; lanjutkan hardening | Audit trail, uji perangkat, seluruh otorisasi end-to-end |
+| 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi login/role dan audit event dasar; hardening audit tambahan dalam branch `feature/auth-audit-completeness` | CI branch perubahan terbaru, audit atomik seluruh operasi, uji perangkat, seluruh otorisasi end-to-end |
 | 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `PendingStagesScreen.kt` → Tahap 4 | Kerangka navigasi dan spesifikasi bagian layar | CRUD, validasi duplikasi, akun staf UI, harga resmi, pengaturan printer |
 | 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
@@ -72,3 +72,8 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Tujuan: mencegah konten layar pengelolaan staf berada di bawah TopAppBar atau NavigationBar.
 - Ini perbaikan layout; tidak mengubah hak akses, skema database, atau aturan bisnis.
 - Perubahan tetap memerlukan CI compile/unit test; APK dan uji perangkat belum diklaim.
+
+
+## Pembaruan hardening audit autentikasi — 2026-12-17
+
+Branch `feature/auth-audit-completeness` menambahkan pencatatan percobaan login dengan username tak dikenal tanpa menyimpan input username/password, dan audit khusus saat Creator debug baru diprovisikan. Test Room/Robolectric ditambahkan untuk kedua perilaku. Perubahan belum dianggap tervalidasi sampai CI branch lulus; tidak ada build APK atau uji perangkat pada batch ini.
