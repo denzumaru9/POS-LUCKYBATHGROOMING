@@ -237,6 +237,11 @@ private fun TransactionScreen(
     val excess = (paid - subtotal).coerceAtLeast(0L)
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
     val selectedCat = cats.firstOrNull { it.catId == selectedCatId }
+    LaunchedEffect(selectedCustomerId, customers) {
+        if (selectedCustomerId > 0L) {
+            customerQuery = customers.firstOrNull { it.customerId == selectedCustomerId }?.name.orEmpty()
+        }
+    }
     var previousCustomerId by remember { mutableLongStateOf(selectedCustomerId) }
     LaunchedEffect(selectedCustomerId) {
         if (previousCustomerId != selectedCustomerId) {
