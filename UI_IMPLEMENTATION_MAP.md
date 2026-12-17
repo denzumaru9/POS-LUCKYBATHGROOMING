@@ -124,3 +124,11 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - AndroidManifest.xml tidak meminta permission INTERNET; aplikasi tidak memiliki izin jaringan Android.
 - android:allowBackup="false" mencegah backup/transfer Android otomatis atas data aplikasi. Data bisnis tidak boleh mengandalkan cloud/device backup OS; backup resmi POS direncanakan pada Tahap 11 dengan SAF, validasi, audit, dan kontrol Admin.
 - Status Tahap 2 tetap belum selesai sebelum CI terbaru, APK checkpoint, runtime dan acceptance offline pada vivo Y16 terverifikasi.
+
+
+## Dependency wiring Tahap 2 — 2026-12-17
+
+- PosAppContainer.kt adalah satu composition root untuk PosDatabase dan repository lokal customer/kucing, transaksi, serta auth.
+- MainActivity mengambil dependency dari container; jangan buat database/repository kedua pada layar yang sama.
+- Penambahan container tidak menambah dependency network/cloud dan tidak mengubah domain atau aturan bisnis.
+- CI compile/unit test dan runtime belum diverifikasi untuk commit container ini.
