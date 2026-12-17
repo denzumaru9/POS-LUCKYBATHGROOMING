@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
+import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.repository.ServiceCatalogRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
@@ -30,6 +31,7 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Grooming") }
+    var categoryExpanded by remember { mutableStateOf(false) }
     var unit by remember { mutableStateOf("ekor") }
     var price by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -50,7 +52,19 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                 Text(if (selected == null) "Tambah item katalog" else "Edit item: ${selected?.itemCode}", color = Color(0xFF12345A))
                 OutlinedTextField(code, { code = it; message = "" }, label = { Text("Kode item *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(name, { name = it; message = "" }, label = { Text("Nama layanan/item *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(category, { category = it; message = "" }, label = { Text("Kategori *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Box {
+                    OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Kategori: $category")
+                    }
+                    DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                        ServiceCatalogCategory.options.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = { category = option; categoryExpanded = false; message = "" }
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(unit, { unit = it; message = "" }, label = { Text("Satuan *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(price, { price = it.filter(Char::isDigit); message = "" }, label = { Text("Harga (Rp, boleh 0) *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
