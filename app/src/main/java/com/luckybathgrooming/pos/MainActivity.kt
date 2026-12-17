@@ -188,6 +188,7 @@ private fun ModuleCard(module: Module, modifier: Modifier = Modifier, onClick: (
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransactionScreen(
     modifier: Modifier = Modifier,
