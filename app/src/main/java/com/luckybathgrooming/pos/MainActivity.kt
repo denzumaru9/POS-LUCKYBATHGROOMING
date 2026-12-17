@@ -218,6 +218,7 @@ private fun TransactionScreen(
     var detailLoading by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("Grooming") }
     var categoryExpanded by remember { mutableStateOf(false) }
+    var customerExpanded by remember { mutableStateOf(false) }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
     var unitPrice by remember { mutableStateOf("") }
@@ -288,15 +289,20 @@ private fun TransactionScreen(
                 Text("Belum ada customer. Tambahkan melalui menu Data terlebih dahulu.", color = Muted, fontSize = 13.sp)
             } else {
                 Text("Pilih customer *", color = Muted, fontSize = 12.sp)
-                customers.forEach { record ->
-                    FilterChip(
-                        selected = selectedCustomerId == record.customerId,
-                        onClick = {
-                            onCustomerSelected(record.customerId)
-                            validationMessage = ""
-                        },
-                        label = { Text(record.name) }
-                    )
+                Box {
+                    OutlinedButton(onClick = { customerExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(selectedCustomer?.name ?: "Pilih customer", modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih customer")
+                    }
+                    DropdownMenu(expanded = customerExpanded, onDismissRequest = { customerExpanded = false }) {
+                        customers.forEach { record ->
+                            DropdownMenuItem(text = { Text(record.name) }, onClick = {
+                                onCustomerSelected(record.customerId)
+                                customerExpanded = false
+                                validationMessage = ""
+                            })
+                        }
+                    }
                 }
                 if (selectedCustomer != null) {
                     Text("Kucing default untuk item Grooming/Penitipan baru", color = Muted, fontSize = 12.sp)
