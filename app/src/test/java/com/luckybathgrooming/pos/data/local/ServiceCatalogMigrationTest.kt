@@ -215,6 +215,51 @@ class ServiceCatalogMigrationTest {
         upgraded.close()
     }
 
+    @Test
+    fun migration7To8AddsHppEligibilityAndDefaultsExistingCatalogItemsToExcluded() {
+        val helper = openHelper(
+            version = 7,
+            callback = object : SupportSQLiteOpenHelper.Callback(7) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("""CREATE TABLE service_catalog (
+                        itemId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        itemCode TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        unit TEXT NOT NULL,
+                        priceRupiah INTEGER NOT NULL,
+                        active INTEGER NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )""")
+                    db.execSQL("INSERT INTO service_catalog VALUES(1,'GR-OLD','Legacy Grooming','Grooming','ekor',90000,1,10,10)")
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }
+        )
+        helper.writableDatabase
+        helper.close()
+
+        val upgraded = openHelper(
+            version = 8,
+            callback = object : SupportSQLiteOpenHelper.Callback(8) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    assertEquals(7, oldVersion)
+                    assertEquals(8, newVersion)
+                    PosDatabase.MIGRATION_7_8.migrate(db)
+                }
+            }
+        )
+        val db = upgraded.writableDatabase
+        db.query("SELECT hppEligible, name FROM service_catalog WHERE itemId=1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(it.getColumnIndexOrThrow("hppEligible")))
+            assertEquals("Legacy Grooming", it.getString(it.getColumnIndexOrThrow("name")))
+        }
+        upgraded.close()
+    }
+
     private fun createVersion5Database() {
         val helper = openHelper(
             version = 5,

@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -19,6 +20,8 @@ data class ServiceCatalogEntity(
     val category: String,
     val unit: String,
     val priceRupiah: Long,
+    /** Only core grooming services may be included in grooming HPP; add-ons default excluded. */
+    @ColumnInfo(defaultValue = "0") val hppEligible: Boolean = false,
     val active: Boolean = true,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long

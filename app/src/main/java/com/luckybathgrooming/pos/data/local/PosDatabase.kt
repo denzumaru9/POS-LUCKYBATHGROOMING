@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AuditEventEntity::class,
         ServiceCatalogEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -170,6 +170,13 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Legacy catalog rows are conservatively excluded until Admin explicitly marks core grooming.
+                database.execSQL("ALTER TABLE service_catalog ADD COLUMN hppEligible INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -199,7 +206,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
