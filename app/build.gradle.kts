@@ -24,8 +24,8 @@ android {
             buildConfigField("String", "CREATOR_PASSWORD", "\"pandemous\"")
         }
         release {
-            buildConfigField("String", "CREATOR_USERNAME", "\"denzumaru\"")
-            buildConfigField("String", "CREATOR_PASSWORD", "\"pandemous\"")
+            buildConfigField("String", "CREATOR_USERNAME", "\"\\\"\\\"")
+            buildConfigField("String", "CREATOR_PASSWORD", "\"\\\"\\\"")
         }
     }
     compileOptions {
