@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -161,6 +162,34 @@ class TransactionRepositoryRoomTest {
                 "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru.",
                 expected.message
             )
+        }
+        assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun groomingAndBoardingCategoriesRequireCatRegardlessOfCaseOrWhitespace() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Category Customer", createdAtEpochMillis = 1L)
+        )
+        listOf(" grooming ", "PENITIPAN").forEachIndexed { index, category ->
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repository.createBill(
+                        customerId = customerId,
+                        lines = listOf(
+                            NewTransactionLine(
+                                category = category,
+                                itemName = "Service $index",
+                                quantity = 1,
+                                unitPrice = 10_000L
+                            )
+                        ),
+                        paymentAmount = 0L,
+                        paymentMethod = "",
+                        nowEpochMillis = 10L + index
+                    )
+                }
+            }
         }
         assertNull(repository.getTransaction(1L))
     }
