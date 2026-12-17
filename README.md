@@ -334,3 +334,8 @@ Hierarki otoritas LuckyPet POS: **CREATOR → ADMIN → KASIR / KARYAWAN**.
 - **KARYAWAN:** hanya melihat data pribadi sendiri dan tugas yang ditugaskan, bukan seluruh data bisnis.
 
 Standar wajib: perubahan harga/HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun/hak akses diaudit; penonaktifan akun memblokir login tanpa menghapus histori; otorisasi diperiksa di domain/use case dan repository/data layer; restore, perubahan password, serta persetujuan refund meminta autentikasi ulang. Audit trail dikoreksi melalui entri baru/reversal, bukan penghapusan. Detail implementasi dan matriks uji ada di SECURITY_MODEL.md.
+
+
+## Peta implementasi UI
+
+Gunakan **`UI_IMPLEMENTATION_MAP.md`** sebagai sumber acuan tunggal untuk layar, entry point, status integrasi, dan aturan anti-duplikasi. Kerangka UI tahap 4 dan 6–12 tersedia dari tab Lainnya. Kerangka tersebut belum berarti fitur bisnis aktif; integrasi database, validasi, otorisasi, dan pengujian tetap menjadi pekerjaan tahap terkait.
