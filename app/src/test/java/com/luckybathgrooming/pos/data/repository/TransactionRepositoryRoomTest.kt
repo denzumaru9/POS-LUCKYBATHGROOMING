@@ -128,6 +128,37 @@ class TransactionRepositoryRoomTest {
         assertEquals(125_000L, savedLine.unitPriceSnapshot)
         assertEquals(125_000L, savedLine.lineTotalSnapshot)
         assertEquals("Luna", savedLine.catNameSnapshot)
+        assertEquals(catalogItemId, savedLine.catalogItemId)
+    }
+
+    @Test
+    fun sameDisplayNameWithDifferentCatalogIdsRemainDistinctInTransactionLines() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Duplicate Name Customer", createdAtEpochMillis = 1L)
+        )
+        val firstId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "FOOD-001", name = "Snack", category = "Produk", unit = "pcs",
+                priceRupiah = 12000L, createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val secondId = database.serviceCatalogDao().insert(
+            com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
+                itemCode = "FOOD-002", name = "Snack", category = "Produk", unit = "pcs",
+                priceRupiah = 15000L, createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val transactionId = repository.createBillFromCatalog(
+            customerId = customerId,
+            catalogItems = listOf(CatalogTransactionLine(firstId, 1), CatalogTransactionLine(secondId, 1)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 3L
+        )
+        val saved = repository.getLines(transactionId)
+        assertEquals(listOf(firstId, secondId), saved.map { it.catalogItemId })
+        assertEquals(listOf(12000L, 15000L), saved.map { it.unitPriceSnapshot })
+        assertEquals(listOf("Snack", "Snack"), saved.map { it.itemNameSnapshot })
     }
 
     @Test
