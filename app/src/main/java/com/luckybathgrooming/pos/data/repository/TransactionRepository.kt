@@ -1,6 +1,7 @@
 package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
@@ -9,7 +10,7 @@ import com.luckybathgrooming.pos.data.local.paymentStatus
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
-data class NewTransactionLine(
+data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)\n\ndata class NewTransactionLine(
     val category: String,
     val itemName: String,
     val quantity: Int,
@@ -21,8 +22,38 @@ data class NewTransactionLine(
 
 class TransactionRepository(
     private val transactionDao: TransactionDao,
-    private val customerCatDao: CustomerCatDao
+    private val customerCatDao: CustomerCatDao,
+    private val serviceCatalogDao: ServiceCatalogDao? = null
 ) {
+    /** Resolves bill lines from active catalog records so transaction prices are sourced
+     * from local master data and copied into immutable transaction snapshots. */
+    suspend fun createBillFromCatalog(
+        customerId: Long,
+        catalogItems: List<CatalogTransactionLine>,
+        paymentAmount: Long,
+        paymentMethod: String,
+        nowEpochMillis: Long,
+        paymentReference: String = ""
+    ): Long {
+        val catalog = serviceCatalogDao
+            ?: throw IllegalStateException("Katalog layanan belum tersedia pada repository transaksi.")
+        require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        val resolvedLines = catalogItems.map { requested ->
+            require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
+            val item = catalog.findById(requested.itemId)
+                ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
+            require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
+            NewTransactionLine(
+                category = item.category,
+                itemName = item.name,
+                quantity = requested.quantity,
+                unitPrice = item.priceRupiah,
+                catId = requested.catId
+            )
+        }
+        return createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
+    }
+
     fun observeTransactions(): Flow<List<PosTransactionEntity>> =
         transactionDao.observeTransactions()
 
