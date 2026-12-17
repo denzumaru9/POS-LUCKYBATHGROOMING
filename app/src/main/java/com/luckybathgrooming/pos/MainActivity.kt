@@ -99,9 +99,9 @@ private fun PosApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
-                    selectedTab = when (moduleTitle) {
-                        "Transaksi baru" -> 1
-                        "Customer & kucing" -> 2
+                    selectedTab = when {
+                        moduleTitle.equals("Transaksi Baru", ignoreCase = true) -> 1
+                        moduleTitle.equals("Customer & Kucing", ignoreCase = true) -> 2
                         else -> 3
                     }
                 }
