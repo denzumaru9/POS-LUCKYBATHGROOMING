@@ -18,19 +18,19 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 - Repository dan UI transaksi kini memakai `createBillFromCatalog(...)`: draft bill menyimpan ID item katalog, tetapi saat disimpan repository memvalidasi item masih aktif dan mengambil nama/kategori/harga terbaru dari Room. Nilai nama/harga disimpan sebagai snapshot.
 - Belum ada konfigurasi HPP, tarif penitipan, master kamar, pekerja/upah, identitas usaha, atau printer.
 - Kategori katalog memakai pilihan baku `Grooming`, `Penitipan`, dan `Lainnya`; alias historis `Produk` dinormalisasi menjadi `Lainnya`. Repository menolak kategori yang tidak dikenal. HPP grooming tidak boleh diterapkan ke kategori `Lainnya`/add-on tanpa aturan eksplisit terpisah.
-- Migration 5→6 dan Room schema validation masih harus dibuktikan lewat CI/migration test.
+- Tes baru membuka database Room lengkap versi 5 dan menjalankan migrasi 5→6→7, lalu memvalidasi schema Room versi 7 serta preservation data operasional lama; hasil CI untuk tes terbaru masih menunggu.
 - Batch tidak mengubah login/role, transaksi yang sudah ada, aturan bisnis, atau APK rilis.
 
 ## UI katalog — batch lanjutan 2026-12-17
 
-Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. API transaksi berbasis katalog dan wiring DAO masuk ke composition root; test repository baru menguji harga snapshot serta penolakan item nonaktif. UI transaksi sudah memilih item aktif dari katalog; harga tidak dapat diedit manual. Tes CI memverifikasi harga snapshot, penolakan item nonaktif, dan identitas ID katalog tetap berbeda walau nama tampil sama. Kategori tetap teks bebas.
+Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. API transaksi berbasis katalog dan wiring DAO masuk ke composition root; test repository baru menguji harga snapshot serta penolakan item nonaktif. UI transaksi sudah memilih item aktif dari katalog; harga tidak dapat diedit manual. Tes CI sebelumnya memverifikasi harga snapshot, penolakan item nonaktif, dan identitas ID katalog tetap berbeda walau nama tampil sama. Kategori kini dibatasi ke Grooming, Penitipan, dan Lainnya.
 
 
 ## Tes migrasi katalog 5→6 — 2026-12-17
 
 - `ServiceCatalogMigrationTest` membuka database SQLite pada versi 5 lalu menjalankan `MIGRATION_5_6` melalui callback upgrade versi 6.
 - Tes memeriksa tabel `service_catalog`, sembilan kolom entity, indeks unik `itemCode`, indeks `category/active`, dan insert/read record setelah migrasi.
-- Tes ini menguji SQL migrasi katalog secara terisolasi; belum membuktikan upgrade penuh database Room v5 produksi dengan semua tabel lama, validasi schema Room, atau preservation data transaksi/customer. Gate tersebut tetap perlu tes upgrade end-to-end sebelum rilis.
+- Tes isolasi ini tetap menjadi pemeriksaan migrasi katalog; tes tambahan `fullRoomUpgradeFromVersion5To7PreservesLegacyBusinessData` sekarang membuka database melalui Room dengan migrasi 5→6→7, sehingga validasi schema Room versi 7 dan preservation data customer/kucing/transaksi/line/pembayaran/staf/audit ikut diperiksa. Hasil CI terbaru tetap menjadi syarat sebelum dinyatakan lulus.
 
 
 ## Identitas item katalog pada rincian transaksi — 2026-12-17
