@@ -62,10 +62,11 @@ private data class DraftLine(val category: String, val name: String, val qty: In
 @Composable
 private fun PosApp() {
     val context = LocalContext.current
-    val database = remember { PosDatabase.getInstance(context) }
-    val repository = remember { CustomerCatRepository(database.customerCatDao()) }
-    val transactionRepository = remember { TransactionRepository(database.transactionDao(), database.customerCatDao()) }
-    val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao(), database.auditEventDao()) }
+    val appContainer = remember { PosAppContainer(context) }
+    val database = appContainer.database
+    val repository = appContainer.customerCatRepository
+    val transactionRepository = appContainer.transactionRepository
+    val authRepository = appContainer.authRepository
     var hasUsers by remember { mutableStateOf<Boolean?>(null) }
     var currentUser by remember { mutableStateOf<com.luckybathgrooming.pos.security.AuthenticatedUser?>(null) }
     LaunchedEffect(Unit) {
