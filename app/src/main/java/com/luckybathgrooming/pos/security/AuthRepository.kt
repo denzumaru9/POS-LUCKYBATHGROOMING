@@ -18,6 +18,14 @@ data class AuthenticatedUser(
     val role: StaffRole
 )
 
+data class StaffAccountSummary(
+    val userId: Long,
+    val displayName: String,
+    val username: String,
+    val role: StaffRole,
+    val active: Boolean
+)
+
 sealed interface LoginResult {
     data class Success(val user: AuthenticatedUser) : LoginResult
     data class Rejected(val message: String) : LoginResult
@@ -28,8 +36,11 @@ class AuthRepository(private val dao: StaffUserDao) {
     suspend fun hasAnyUser(): Boolean = dao.countUsers() > 0
 
     suspend fun listStaff(actor: AuthenticatedUser): List<StaffUserEntity> {
-        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Akses pengelolaan akun ditolak." }
-        return dao.getAll()
+        requireManager(actor)
+        return dao.getAll().mapNotNull { user ->
+            val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull() ?: return@mapNotNull null
+            StaffAccountSummary(user.userId, user.displayName, user.username, role, user.active)
+        }
     }
 
     /** Debug-only account bootstrap. Caller must guard with BuildConfig.DEBUG. */
@@ -77,8 +88,10 @@ class AuthRepository(private val dao: StaffUserDao) {
         role: StaffRole,
         now: Long
     ): Long {
-        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Hanya Admin/Creator yang dapat mengelola akun petugas." }
+        requireManager(actor)
+        val actorRole = StaffRole.valueOf(dao.findById(actor.userId)!!.role)
         require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Akun Admin/Creator hanya dapat dibuat melalui prosedur khusus." }
+        if (actorRole == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN)
         return createUserInternal(displayName, username, password, role, now)
     }
 
@@ -150,16 +163,25 @@ class AuthRepository(private val dao: StaffUserDao) {
     }
 
     suspend fun setUserActive(actor: AuthenticatedUser, userId: Long, active: Boolean, now: Long) {
-        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Akses perubahan status akun ditolak." }
+        requireManager(actor)
+        val actorRole = StaffRole.valueOf(dao.findById(actor.userId)!!.role)
         val user = dao.findById(userId) ?: throw IllegalArgumentException("Akun tidak ditemukan.")
         val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
             ?: throw IllegalArgumentException("Role akun tidak valid.")
         require(role != StaffRole.CREATOR) { "Akun Creator khusus tidak dapat dinonaktifkan." }
-        if (actor.role == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Admin hanya dapat mengelola akun Kasir/Karyawan." }
+        if (actorRole == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Admin hanya dapat mengelola akun Kasir/Karyawan." }
         if (!active && role == StaffRole.ADMIN) {
             require(dao.countActiveAdmins() > 1) { "Admin aktif terakhir tidak dapat dinonaktifkan." }
         }
         dao.setActive(userId, active, now)
+    }
+
+    private suspend fun requireManager(actor: AuthenticatedUser) {
+        val stored = dao.findById(actor.userId) ?: throw IllegalArgumentException("Akun pengelola tidak ditemukan.")
+        val storedRole = runCatching { StaffRole.valueOf(stored.role) }.getOrNull()
+        require(stored.active && storedRole == actor.role && (storedRole == StaffRole.ADMIN || storedRole == StaffRole.CREATOR)) {
+            "Akses pengelolaan akun ditolak."
+        }
     }
 
     suspend fun changePassword(userId: Long, password: CharArray, now: Long) {
