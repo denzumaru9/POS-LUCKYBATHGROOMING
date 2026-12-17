@@ -363,3 +363,11 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Struktur Kotlin + Jetpack Compose, tema, navigasi, format Rupiah, Room dan autentikasi lokal sudah terbentuk. Ini belum berarti Tahap 2 selesai: perlu CI compile terbaru, build APK checkpoint, instalasi/runtime, first launch/splash, navigasi/layout, restart/persistensi Room, dan uji offline pada vivo Y16.
 - Domain/use case dan DI belum menjadi fondasi lengkap terpisah; implementasi repository lokal ada, tetapi perlu ditata/diuji bertahap tanpa menunda kebutuhan fitur bisnis.
 - Status Tahap 2 tetap BERJALAN sampai acceptance gate dibuktikan.
+
+
+## Android composition root — 2026-12-17
+
+- PosAppContainer.kt menjadi composition root lokal untuk satu instance Room database dan repository customer/kucing, transaksi, serta autentikasi.
+- PosApp di MainActivity.kt mengambil dependency dari container; wiring tidak lagi membuat database/repository secara terpisah di layar utama.
+- Container hanya mendaftarkan dependency lokal; tidak ada HTTP, server, cloud, atau service jaringan.
+- Ini menyelesaikan langkah dasar dependency composition Tahap 2, tetapi belum memenuhi acceptance gate runtime, build APK checkpoint, atau uji vivo Y16. Tahap 2 tetap berjalan.
