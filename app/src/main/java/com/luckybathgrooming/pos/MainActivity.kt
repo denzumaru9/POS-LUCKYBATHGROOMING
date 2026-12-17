@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
+import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
@@ -59,7 +60,7 @@ private data class DraftLine(val category: String, val name: String, val qty: In
     val total: Long get() = Math.multiplyExact(qty.toLong(), unitPrice)
 }
 
-private fun requiresCat(category: String): Boolean = category.trim().equals("Grooming", ignoreCase = true) || category.trim().equals("Penitipan", ignoreCase = true)
+private fun requiresCat(category: String): Boolean = ServiceCatalogCategory.requiresCat(category)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
