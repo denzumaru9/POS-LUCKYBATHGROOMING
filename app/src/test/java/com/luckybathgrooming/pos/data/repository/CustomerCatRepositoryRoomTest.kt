@@ -1,0 +1,69 @@
+package com.luckybathgrooming.pos.data.repository
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.room.Room
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CustomerCatRepositoryRoomTest {
+    private lateinit var database: PosDatabase
+    private lateinit var repository: CustomerCatRepository
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            PosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        repository = CustomerCatRepository(database.customerCatDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun catCannotBeSavedWithoutAnExistingCustomer() = runBlocking {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.addCat(
+                    customerId = -999L,
+                    name = "Milo",
+                    notes = "",
+                    nowEpochMillis = 1L
+                )
+            }
+        }
+        assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
+    }
+
+    @Test
+    fun catIsSavedWithRequiredCustomerRelationship() = runBlocking {
+        val customerId = repository.addCustomer("Pemilik Milo", "08123456789", 1L)
+        val catId = repository.addCat(customerId, "Milo", "", 2L)
+
+        val cat = database.customerCatDao().getCat(catId)
+        assertEquals(customerId, cat?.customerId)
+        assertEquals("Milo", cat?.name)
+    }
+
+    @Test
+    fun blankCustomerNameIsRejectedBeforeCatCanBeRegistered() = runBlocking {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.addCustomer("   ", "", 1L) }
+        }
+        assertEquals(0, database.query("SELECT * FROM customers", null).use { it.count })
+        assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
+    }
+}
