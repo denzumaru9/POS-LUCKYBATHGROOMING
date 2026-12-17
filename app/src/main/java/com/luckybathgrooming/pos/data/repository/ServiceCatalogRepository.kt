@@ -58,7 +58,8 @@ class ServiceCatalogRepository(
         requireCatalogManager(actor, "ADD")
         val code = itemCode.trim().uppercase()
         val normalizedName = name.trim()
-        val normalizedCategory = category.trim()
+        val normalizedCategory = ServiceCatalogCategory.normalize(category)
+            ?: throw IllegalArgumentException("Kategori harus Grooming, Penitipan, atau Lainnya.")
         val normalizedUnit = unit.trim()
         require(code.isNotEmpty()) { "Kode item wajib diisi." }
         require(normalizedName.isNotEmpty()) { "Nama item wajib diisi." }
@@ -86,7 +87,8 @@ class ServiceCatalogRepository(
         require(item.itemId > 0L) { "Item katalog belum tersimpan." }
         val code = item.itemCode.trim().uppercase()
         val name = item.name.trim()
-        val category = item.category.trim()
+        val category = ServiceCatalogCategory.normalize(item.category)
+            ?: throw IllegalArgumentException("Kategori harus Grooming, Penitipan, atau Lainnya.")
         val unit = item.unit.trim()
         require(code.isNotEmpty()) { "Kode item wajib diisi." }
         require(name.isNotEmpty()) { "Nama item wajib diisi." }
