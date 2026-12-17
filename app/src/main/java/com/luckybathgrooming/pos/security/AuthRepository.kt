@@ -1,0 +1,154 @@
+package com.luckybathgrooming.pos.security
+
+import android.util.Base64
+import com.luckybathgrooming.pos.data.local.StaffUserDao
+import com.luckybathgrooming.pos.data.local.StaffUserEntity
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+enum class StaffRole { ADMIN, KASIR, KARYAWAN }
+
+data class AuthenticatedUser(
+    val userId: Long,
+    val displayName: String,
+    val username: String,
+    val role: StaffRole
+)
+
+sealed interface LoginResult {
+    data class Success(val user: AuthenticatedUser) : LoginResult
+    data class Rejected(val message: String) : LoginResult
+    data class Locked(val untilEpochMillis: Long) : LoginResult
+}
+
+class AuthRepository(private val dao: StaffUserDao) {
+    suspend fun hasAnyUser(): Boolean = dao.countUsers() > 0
+
+    suspend fun createFirstAdmin(
+        displayName: String,
+        username: String,
+        password: CharArray,
+        now: Long
+    ): Long {
+        require(dao.countUsers() == 0) { "Admin awal sudah dibuat." }
+        return createUserInternal(displayName, username, password, StaffRole.ADMIN, now)
+    }
+
+    suspend fun createStaff(
+        displayName: String,
+        username: String,
+        password: CharArray,
+        role: StaffRole,
+        now: Long
+    ): Long {
+        require(role != StaffRole.ADMIN) { "Akun Admin tambahan harus dibuat melalui prosedur Admin." }
+        return createUserInternal(displayName, username, password, role, now)
+    }
+
+    private suspend fun createUserInternal(
+        displayName: String,
+        username: String,
+        password: CharArray,
+        role: StaffRole,
+        now: Long
+    ): Long {
+        require(displayName.isNotBlank()) { "Nama petugas wajib diisi." }
+        val normalizedUsername = username.trim().lowercase()
+        require(normalizedUsername.matches(Regex("[a-z0-9._-]{3,32}"))) {
+            "Username 3-32 karakter: huruf kecil, angka, titik, garis bawah, atau strip."
+        }
+        require(password.size >= 10) { "Kata sandi minimal 10 karakter." }
+        require(password.any { it.isLetter() } && password.any { it.isDigit() }) {
+            "Kata sandi harus memuat huruf dan angka."
+        }
+        require(dao.findByUsername(normalizedUsername) == null) { "Username sudah digunakan." }
+        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+        val hash = derive(password, salt)
+        return try {
+            dao.insert(
+                StaffUserEntity(
+                    displayName = displayName.trim(),
+                    username = normalizedUsername,
+                    role = role.name,
+                    passwordSalt = Base64.encodeToString(salt, Base64.NO_WRAP),
+                    passwordHash = Base64.encodeToString(hash, Base64.NO_WRAP),
+                    createdAtEpochMillis = now,
+                    updatedAtEpochMillis = now
+                )
+            )
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
+        val user = dao.findByUsername(username.trim().lowercase())
+            ?: run { password.fill('\u0000'); return LoginResult.Rejected("Username atau kata sandi salah.") }
+        if (!user.active) {
+            password.fill('\u0000')
+            return LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
+        }
+        if (user.lockedUntilEpochMillis > now) {
+            password.fill('\u0000')
+            return LoginResult.Locked(user.lockedUntilEpochMillis)
+        }
+        val matches = try {
+            val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
+            val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
+            MessageDigest.isEqual(expected, derive(password, salt))
+        } finally {
+            password.fill('\u0000')
+        }
+        if (!matches) {
+            val attempts = user.failedAttempts + 1
+            val lockedUntil = if (attempts >= MAX_FAILURES) now + LOCK_DURATION_MS else 0L
+            dao.updateLoginFailure(user.userId, if (lockedUntil > 0) 0 else attempts, lockedUntil, now)
+            return if (lockedUntil > 0) LoginResult.Locked(lockedUntil)
+            else LoginResult.Rejected("Username atau kata sandi salah.")
+        }
+        dao.resetLoginFailures(user.userId, now)
+        val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+            ?: return LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+        return LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
+    }
+
+    suspend fun setUserActive(userId: Long, active: Boolean, now: Long) {
+        dao.setActive(userId, active, now)
+    }
+
+    suspend fun changePassword(userId: Long, password: CharArray, now: Long) {
+        require(password.size >= 10 && password.any(Char::isLetter) && password.any(Char::isDigit)) {
+            "Kata sandi minimal 10 karakter dan harus memuat huruf serta angka."
+        }
+        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+        try {
+            dao.updatePassword(
+                userId,
+                Base64.encodeToString(salt, Base64.NO_WRAP),
+                Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
+                now
+            )
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    private fun derive(password: CharArray, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, HASH_BITS)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    companion object {
+        private const val SALT_BYTES = 16
+        private const val HASH_BITS = 256
+        private const val PBKDF2_ITERATIONS = 210_000
+        private const val MAX_FAILURES = 5
+        private const val LOCK_DURATION_MS = 5 * 60 * 1000L
+    }
+}
