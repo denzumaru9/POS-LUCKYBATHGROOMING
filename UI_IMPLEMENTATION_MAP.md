@@ -137,6 +137,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 ## Integrasi katalog aktif pada UI transaksi — 2026-12-17
 
 - Form tambah item transaksi kini memilih item dari master katalog aktif; kategori/nama/harga tampil dari record katalog dan harga bersifat read-only.
+- Master katalog menggunakan pilihan kategori baku `Grooming`, `Penitipan`, dan `Lainnya`; `Produk` dinormalisasi sebagai alias `Lainnya`, kategori lain ditolak repository.
 - Draft detail membawa ID katalog; penyimpanan bill menggunakan `createBillFromCatalog(...)` sehingga repository kembali memverifikasi status aktif dan mengambil harga terbaru saat transaksi disimpan.
 - Catatan kucing tetap diwajibkan oleh validasi domain untuk kategori Grooming/Penitipan.
 - Item katalog nonaktif tidak muncul di pilihan dan tetap ditolak repository jika status berubah sebelum save.
