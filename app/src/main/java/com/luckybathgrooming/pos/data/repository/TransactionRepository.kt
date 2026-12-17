@@ -45,7 +45,6 @@ class TransactionRepository(
         paymentReference: String = ""
     ): Long {
         val catalog = serviceCatalogDao
-            ?: throw IllegalStateException("Katalog layanan belum tersedia pada repository transaksi.")
         require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
         // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
