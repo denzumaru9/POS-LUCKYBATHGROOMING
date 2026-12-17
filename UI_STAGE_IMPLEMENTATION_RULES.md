@@ -68,4 +68,4 @@ Tahap 5 tetap memakai layar transaksi yang ada; jangan membuat transaksi kedua a
 
 - Package aplikasi yang benar adalah `com.luckybathgrooming.pos` (tanpa sisipan `room` setelah `bath`).
 - Pada setiap file UI/data baru, cocokkan deklarasi `package` dan semua `import` dengan file target yang sudah ada di tree repo; jangan mengandalkan nama package dari ingatan atau path yang ditebak.
-- Lakukan pemeriksaan typo import lintas file sebelum commit. Salah satu import di `ServiceCatalogScreen.kt` sempat memakai `com.luckybathroomgrooming.pos`; sudah diperbaiki pada commit `3c8c88e`. CI tetap menjadi pemeriksaan compile yang menentukan.
+- Lakukan pemeriksaan typo import lintas file sebelum commit. Salah satu import di `ServiceCatalogScreen.kt` sempat memakai `com.luckybathroomgrooming.pos`; import lokal dan repository sudah diperbaiki berurutan pada commit `3c8c88e` dan `7cff38a`. CI tetap menjadi pemeriksaan compile yang menentukan.
