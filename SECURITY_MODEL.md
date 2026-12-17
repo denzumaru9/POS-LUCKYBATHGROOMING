@@ -47,6 +47,8 @@ Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Crea
 - Audit bersifat append-only dari sisi aplikasi. Admin tidak dapat menghapus atau mengedit kejadian historis melalui UI atau use case bisnis.
 - Koreksi dilakukan dengan event koreksi/reversal baru yang merujuk event asal.
 - Jangan merekam password, token, atau rahasia autentikasi.
+- Percobaan login dengan username yang tidak terdaftar dicatat sebagai event tanpa menyimpan username yang dikirim, password, atau data rahasia.
+- Bootstrap Creator debug yang benar-benar membuat akun dicatat sebagai event khusus; pemanggilan ulang ketika akun sudah ada tidak membuat event duplikat.
 
 ### Refund segregation of duties
 - Simpan identitas pemohon, pelaksana, approver, alasan, nominal, waktu, metode, dan referensi pembayaran asal.
@@ -85,3 +87,13 @@ Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Crea
 ## 5. Catatan implementasi
 
 Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesai diimplementasikan. Status implementasi dan hasil uji harus dilaporkan terpisah. Jangan menandai kontrol sebagai lulus sebelum ada pengujian yang membuktikannya.
+
+
+## Catatan implementasi audit autentikasi — 2026-12-17
+
+Perubahan pada branch `feature/auth-audit-completeness` menambah:
+- Event `LOGIN_FAILED_UNKNOWN_USERNAME` saat username tidak ditemukan. Detail audit tidak menyimpan username yang dicoba maupun password.
+- Event `DEBUG_CREATOR_BOOTSTRAPPED` setelah akun Creator debug baru berhasil dibuat. Jika akun sudah ada, bootstrap tidak menambah event duplikat.
+- Unit tests untuk memastikan kedua event, subject/actor null pada percobaan username asing, tidak ada kredensial pada detail, dan bootstrap tidak mencatat event saat konfigurasi kosong.
+
+Perubahan ini belum tervalidasi CI pada commit branch tersebut. Audit tetap append-only melalui trigger database, tetapi transaksi atomik antara perubahan akun dan pencatatan audit belum menjadi jaminan umum untuk seluruh operasi repository; itu perlu ditinjau terpisah sebelum kontrol audit dinyatakan final.
