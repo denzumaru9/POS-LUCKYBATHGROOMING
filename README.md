@@ -2,6 +2,10 @@
 
 Aplikasi Android POS offline untuk bisnis pet care: grooming, penitipan, produk, pembayaran, dan operasional harian. Dibangun untuk operasional cepat, pencatatan terstruktur, dan pengalaman kasir yang sederhana.
 
+## Identitas produk
+
+**LuckyPet POS** — *Pet Care Point of Sale*. Aplikasi POS Android offline-first dengan identitas visual biru-kuning dan maskot anjing-kucing. Panduan identitas: `BRAND_GUIDELINES.md`.
+
 ## Dasar bisnis
 Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
 - ORDER GROOMING
