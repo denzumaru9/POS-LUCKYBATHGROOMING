@@ -9,7 +9,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ServiceCatalogMigrationTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val databaseName = "service_catalog_migration_test.db"
