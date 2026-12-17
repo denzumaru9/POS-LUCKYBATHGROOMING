@@ -8,18 +8,25 @@ import kotlinx.coroutines.flow.Flow
 class CustomerCatRepository(
     private val dao: CustomerCatDao
 ) {
-    fun observeCustomers(): Flow<List<CustomerEntity>> =
-        dao.observeCustomers()
+    fun observeCustomers(): Flow<List<CustomerEntity>> = dao.observeCustomers()
 
     fun observeCatsForCustomer(customerId: Long): Flow<List<CatEntity>> =
         dao.observeCatsForCustomer(customerId)
 
-    suspend fun addCustomer(name: String, phone: String, nowEpochMillis: Long): Long {
+    suspend fun addCustomer(
+        name: String,
+        phone: String,
+        nowEpochMillis: Long,
+        address: String = "",
+        notes: String = ""
+    ): Long {
         require(name.isNotBlank()) { "Nama customer wajib diisi." }
         return dao.insertCustomer(
             CustomerEntity(
                 name = name.trim(),
                 phone = phone.trim(),
+                address = address.trim(),
+                notes = notes.trim(),
                 createdAtEpochMillis = nowEpochMillis
             )
         )
@@ -29,7 +36,10 @@ class CustomerCatRepository(
         customerId: Long,
         name: String,
         notes: String,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        breed: String = "",
+        sex: String = "",
+        birthDate: String = ""
     ): Long {
         require(name.isNotBlank()) { "Nama kucing wajib diisi." }
         require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
@@ -37,6 +47,9 @@ class CustomerCatRepository(
             CatEntity(
                 customerId = customerId,
                 name = name.trim(),
+                breed = breed.trim(),
+                sex = sex.trim(),
+                birthDate = birthDate.trim(),
                 notes = notes.trim(),
                 createdAtEpochMillis = nowEpochMillis
             )
