@@ -25,7 +25,7 @@ private val CatalogRupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 @Composable
 fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, staffDao: com.luckybathgrooming.pos.data.local.StaffUserDao, auditDao: com.luckybathgrooming.pos.data.local.AuditEventDao, onBack: () -> Unit) {
     val items by dao.observeAll().collectAsState(initial = emptyList())
-    val repository = remember(dao) { ServiceCatalogRepository(dao, staffDao, auditDao) }
+    val repository = remember(dao) { ServiceCatalogRepository(dao) }
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<ServiceCatalogEntity?>(null) }
     var code by remember { mutableStateOf("") }
