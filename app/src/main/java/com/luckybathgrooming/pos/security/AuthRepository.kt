@@ -38,6 +38,16 @@ class AuthRepository(
     private val dao: StaffUserDao,
     private val auditDao: AuditEventDao
 ) {
+    // A session is trusted only when the exact object issued by a successful login is supplied.
+    // A copied/reconstructed AuthenticatedUser with matching public fields is not a session.
+    @Volatile private var activeSession: AuthenticatedUser? = null
+
+    fun isCurrentSession(actor: AuthenticatedUser): Boolean = activeSession === actor
+
+    fun logout() {
+        activeSession = null
+    }
+
     private suspend fun recordAudit(
         type: String,
         now: Long,
@@ -157,6 +167,7 @@ class AuthRepository(
     }
 
     suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
+        activeSession = null
         val user = dao.findByUsername(username.trim().lowercase())
             ?: run { password.fill('\u0000'); return LoginResult.Rejected("Username atau kata sandi salah.") }
         if (!user.active) {
@@ -188,7 +199,9 @@ class AuthRepository(
         val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
             ?: return LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
         recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
-        return LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
+        val session = AuthenticatedUser(user.userId, user.displayName, user.username, role)
+        activeSession = session
+        return LoginResult.Success(session)
     }
 
     suspend fun setUserActive(actor: AuthenticatedUser, userId: Long, active: Boolean, now: Long) {
