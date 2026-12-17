@@ -1,0 +1,83 @@
+# Model Keamanan dan Matriks Otoritas — LuckyPet POS
+
+Status: keputusan pemilik yang telah ditetapkan sebagai standar lintas-modul. Dokumen ini melengkapi RULES.md, SYSTEM_FLOW.md, dan ROADMAP.md.
+
+## 1. Hierarki peran
+
+**CREATOR → ADMIN → KASIR / KARYAWAN**
+
+- **CREATOR:** otoritas sistem tertinggi, mengendalikan administrasi tingkat sistem dan perlindungan Creator. Tidak dibuat dari menu Admin atau alur staf biasa; hanya melalui bootstrap khusus yang dilindungi. Tidak dapat dinonaktifkan melalui pengelolaan staf biasa.
+- **ADMIN:** pengelola bisnis, konfigurasi, data master, laporan, keuangan, serta akun Kasir/Karyawan. Tidak memiliki hak untuk menghapus atau mengubah diam-diam audit trail.
+- **KASIR:** menjalankan transaksi, pembayaran, customer/kucing, dan pengajuan pengeluaran/refund sesuai izin. Tidak boleh menyetujui refund yang diajukan atau diproses sendiri.
+- **KARYAWAN:** menjalankan tugas operasional yang ditugaskan dan melihat data pribadi sendiri. Tidak memiliki akses ke seluruh data bisnis.
+
+## 2. Matriks otoritas minimum
+
+| Area | CREATOR | ADMIN | KASIR | KARYAWAN |
+|---|---|---|---|---|
+| Dashboard | Sistem & bisnis | Bisnis | Operasional terbatas | Data pribadi/tugas |
+| Transaksi & pembayaran | Semua | Semua | Buat/proses sesuai alur | Tidak |
+| Customer/kucing | Semua | Semua | Tambah/pilih sesuai alur | Hanya data yang diperlukan untuk tugas |
+| Master harga/HPP/tarif | Semua | Kelola | Tidak | Tidak |
+| Refund | Semua/override terlindungi | Setujui | Ajukan; tidak menyetujui sendiri | Tidak |
+| Pengeluaran/alokasi | Semua | Kelola/periksa | Ajukan sesuai alokasi | Tidak, kecuali penugasan eksplisit kelak |
+| Laporan keuangan | Semua | Semua bisnis | Tidak | Tidak |
+| Akun pengguna | Kelola semua peran melalui jalur khusus | Kasir/Karyawan | Tidak | Tidak |
+| Backup/restore | Semua | Sesuai izin Admin | Tidak | Tidak |
+| Audit trail | Baca seluruh; kelola kebijakan sistem | Baca sesuai bisnis; tidak menghapus | Tidak | Tidak |
+| Data pribadi & tugas | Semua sesuai kebutuhan | Kelola operasional | Tidak seluruhnya | Milik sendiri/tugas sendiri |
+
+Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Creator harus tetap melalui autentikasi dan audit.
+
+## 3. Kontrol wajib
+
+### Creator bootstrap
+- Dilarang menyediakan opsi pembuatan Creator dari menu Admin, menu staf, atau endpoint/use case umum.
+- Hanya jalur bootstrap khusus yang terlindungi dan dibatasi untuk provisioning Creator.
+- Kredensial tidak boleh ditanam sebagai teks biasa dalam source/repository atau log.
+- Pengelolaan staf biasa tidak dapat menonaktifkan atau menghapus Creator.
+
+### Audit trail
+- Catat setidaknya perubahan harga/master, HPP/tarif, refund, pengeluaran/alokasi dana, perubahan akun/peran/status, serta tindakan restore.
+- Event menyimpan aktor, peran, waktu, jenis tindakan, objek/ID, alasan, hasil, dan nilai sebelum/sesudah bila relevan.
+- Audit bersifat append-only dari sisi aplikasi. Admin tidak dapat menghapus atau mengedit kejadian historis melalui UI atau use case bisnis.
+- Koreksi dilakukan dengan event koreksi/reversal baru yang merujuk event asal.
+- Jangan merekam password, token, atau rahasia autentikasi.
+
+### Refund segregation of duties
+- Simpan identitas pemohon, pelaksana, approver, alasan, nominal, waktu, metode, dan referensi pembayaran asal.
+- Tolak persetujuan bila approver sama dengan pemohon atau pelaksana Kasir yang mengajukan/memproses permintaan.
+- Persetujuan memerlukan Admin/otoritas berbeda dan autentikasi ulang.
+
+### Pembatasan data Karyawan
+- Query data pribadi harus dibatasi dengan ID akun yang sedang login.
+- Daftar tugas hanya memuat penugasan yang terkait dengan karyawan tersebut.
+- Tolak akses ke daftar customer global, transaksi, pembayaran, pendapatan, saldo, dan laporan keuangan kecuali ada kebutuhan tugas yang secara eksplisit diotorisasi dan dibatasi datanya.
+
+### Lifecycle akun
+- Nonaktifkan akun dengan status, jangan hard-delete akun yang memiliki histori.
+- Akun nonaktif tidak dapat login atau melakukan operasi baru.
+- Referensi akun pada transaksi, pembayaran, tugas, dan audit historis harus tetap valid dan dapat ditampilkan.
+- Perubahan status/peran dicatat dalam audit trail.
+
+### Enforcement dan re-authentication
+- Periksa izin di UI untuk pengalaman pengguna, tetapi wajib ulangi pemeriksaan pada use case/domain dan repository/data layer.
+- Default deny: izin yang tidak didefinisikan dianggap ditolak.
+- Restore, perubahan password, dan persetujuan refund meminta verifikasi kredensial terkini sebelum tindakan dijalankan.
+- Sesi kedaluwarsa, akun nonaktif, peran tidak valid, atau verifikasi gagal harus menggagalkan operasi.
+
+## 4. Kriteria pengujian keamanan
+
+1. Admin tidak dapat membuat Creator melalui UI, use case, atau repository staf biasa.
+2. Creator tidak dapat dinonaktifkan melalui pengelolaan staf biasa.
+3. Admin tidak dapat menghapus/mengubah audit event lama; koreksi hanya menambah event baru.
+4. Perubahan harga, HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun selalu menghasilkan audit event.
+5. Kasir tidak dapat menyetujui refund yang diajukan atau diprosesnya sendiri; permintaan dengan approver berbeda dapat diproses setelah autentikasi ulang.
+6. Karyawan tidak dapat membaca data karyawan lain, daftar transaksi global, pembayaran, atau laporan keuangan melalui UI maupun akses langsung use case/repository.
+7. Akun nonaktif gagal login, tetapi histori transaksi, pembayaran, penugasan, dan audit tetap tersimpan serta dapat direferensikan.
+8. Restore dan perubahan password gagal tanpa autentikasi ulang yang valid.
+9. Uji semua izin dalam keadaan login, logout, sesi kedaluwarsa, akun nonaktif, dan peran tidak dikenal.
+
+## 5. Catatan implementasi
+
+Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesai diimplementasikan. Status implementasi dan hasil uji harus dilaporkan terpisah. Jangan menandai kontrol sebagai lulus sebelum ada pengujian yang membuktikannya.
