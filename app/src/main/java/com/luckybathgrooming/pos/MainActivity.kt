@@ -127,6 +127,7 @@ private fun PosApp() {
                                 Text(currentUser?.role?.name.orEmpty(), fontSize = 9.sp, color = Muted)
                             }
                             TextButton(onClick = {
+                                authRepository.logout()
                                 currentUser = null
                                 selectedCustomerId = 0L
                                 selectedCatId = 0L
