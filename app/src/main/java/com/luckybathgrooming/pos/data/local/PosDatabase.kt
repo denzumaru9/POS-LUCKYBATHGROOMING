@@ -152,6 +152,24 @@ abstract class PosDatabase : RoomDatabase() {
                     "pos_luckybathgrooming.db"
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            db.execSQL(
+                                """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+                                BEFORE UPDATE ON audit_events
+                                BEGIN
+                                    SELECT RAISE(ABORT, 'audit_events are append-only');
+                                END"""
+                            )
+                            db.execSQL(
+                                """CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+                                BEFORE DELETE ON audit_events
+                                BEGIN
+                                    SELECT RAISE(ABORT, 'audit_events are append-only');
+                                END"""
+                            )
+                        }
+                    })
                     .build()
                     .also { INSTANCE = it }
             }
