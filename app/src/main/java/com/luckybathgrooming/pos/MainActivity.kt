@@ -59,6 +59,8 @@ private data class DraftLine(val category: String, val name: String, val qty: In
     val total: Long get() = Math.multiplyExact(qty.toLong(), unitPrice)
 }
 
+private fun requiresCat(category: String): Boolean = category.trim().equals("Grooming", ignoreCase = true) || category.trim().equals("Penitipan", ignoreCase = true)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PosApp() {
@@ -498,7 +500,7 @@ private fun TransactionScreen(
                         validationMessage = "Isi nama item, qty minimal 1, dan harga yang valid."
                     } else if (lineTotal == null) {
                         validationMessage = "Total item terlalu besar untuk diproses. Periksa qty dan harga."
-                    } else if ((category == "Grooming" || category == "Penitipan") && selectedCat == null) {
+                    } else if (requiresCat(selectedCatalogItem.category) && selectedCat == null) {
                         validationMessage = "Pilih kucing terlebih dahulu untuk item Grooming atau Penitipan."
                     } else {
                         lines.add(
@@ -507,7 +509,7 @@ private fun TransactionScreen(
                                 selectedCatalogItem.name,
                                 qty,
                                 selectedCatalogItem.priceRupiah,
-                                selectedCatId.takeIf { selectedCatalogItem.category == "Grooming" || selectedCatalogItem.category == "Penitipan" },
+                                selectedCatId.takeIf { requiresCat(selectedCatalogItem.category) },
                                 selectedCatalogItem.itemId
                             )
                         )
@@ -534,7 +536,7 @@ private fun TransactionScreen(
                         Column(Modifier.weight(1f)) {
                             Text(line.name, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text("${line.category} • ${line.qty} × ${Rupiah.format(line.unitPrice)}", color = Muted, fontSize = 11.sp)
-                            if (line.category == "Grooming" || line.category == "Penitipan") {
+                            if requiresCat(line.category) {
                                 Text("Kucing untuk item ini:", color = Muted, fontSize = 10.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     cats.forEach { cat ->
@@ -594,7 +596,7 @@ private fun TransactionScreen(
                     lines.isEmpty() -> "Bill minimal harus memiliki satu item."
                     subtotalCalculation.isFailure -> "Total bill melebihi batas nominal yang didukung."
                     paymentAmount.isNotBlank() && parsedPaymentAmount == null -> "Nominal pembayaran terlalu besar atau tidak valid."
-                    lines.any { (it.category == "Grooming" || it.category == "Penitipan") && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
+                    lines.any { requiresCat(it.category) && it.catId == null } -> "Pilih kucing untuk setiap item Grooming atau Penitipan."
                     paid > subtotal -> "Pembayaran awal tidak boleh melebihi total bill. Kelebihan perlu keputusan Admin."
                     else -> ""
                 }
