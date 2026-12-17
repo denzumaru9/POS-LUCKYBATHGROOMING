@@ -2,19 +2,19 @@ name: Autonomy Task Coordinator
 
 on:
   issues:
-    types: [opened, edited, reopened]
+    types: [opened, edited, reopened, closed]
 
 permissions:
   contents: read
   issues: read
 
 concurrency:
-  group: autonomy-task-${{ github.event.issue.number }}
+  group: autonomy-task-coordinator
   cancel-in-progress: false
 
 jobs:
   validate-task:
-    if: startsWith(github.event.issue.title, '[AUTONOMY]')
+    if: github.event.action == 'closed' || startsWith(github.event.issue.title, '[AUTONOMY]')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout trusted default-branch workflow code
