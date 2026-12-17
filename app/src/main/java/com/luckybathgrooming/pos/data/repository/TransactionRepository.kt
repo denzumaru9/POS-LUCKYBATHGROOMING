@@ -2,12 +2,14 @@ package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
+import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.paymentStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
 
 data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)
@@ -55,6 +57,9 @@ class TransactionRepository(
         }
         return createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
     }
+
+    fun observeCatalogActive(): Flow<List<ServiceCatalogEntity>> =
+        serviceCatalogDao?.observeActive() ?: flowOf(emptyList())
 
     fun observeTransactions(): Flow<List<PosTransactionEntity>> =
         transactionDao.observeTransactions()
