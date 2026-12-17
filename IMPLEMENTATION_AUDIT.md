@@ -155,3 +155,16 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - Audit penolakan akses tetap dicatat melalui jalur terpisah karena percobaan yang ditolak tidak boleh membatalkan pencatatan penolakan.
 - Batch ini belum menutup kebutuhan migration test Room penuh v5→v6, kategori domain terkontrol, HPP, stok, actor attribution transaksi/payment, dan acceptance perangkat.
 - CI harus diverifikasi terhadap HEAD batch ini; belum ada klaim sukses sebelum hasil GitHub Actions final tersedia.
+
+
+## Audit pembaruan katalog dan snapshot transaksi — 2026-12-17
+
+Catatan ini memperbarui temuan audit historis di atas; status implementasi yang lebih baru adalah:
+- PR #5 tetap draft/open dan belum merged.
+- UI transaksi sudah memilih item aktif dari katalog. Harga pada draft tidak dapat diedit manual; saat penyimpanan repository memvalidasi ulang ID aktif dan mengambil nama/kategori/harga master terbaru.
+- `transaction_lines.catalogItemId` kini menyimpan identitas item sumber pada bill baru, sedangkan nama dan harga tetap disimpan sebagai snapshot. Dua master item dengan nama tampilan sama tidak digabung.
+- Room schema dinaikkan ke versi 7 melalui migrasi 6→7 yang menambahkan kolom nullable; transaksi historis mempertahankan nilai null pada kolom baru.
+- Validasi Grooming/Penitipan pada repository dan DAO menangani kapitalisasi serta spasi tepi secara konsisten.
+- Tes baru mencakup identitas item katalog yang berbeda, migrasi 6→7 yang mempertahankan baris historis, dan rollback atomik katalog/audit untuk create/update/activation.
+- CI #194 untuk batch ini sedang berjalan ketika catatan diperbarui. Jangan menyatakan perubahan versi 7 tervalidasi sampai workflow pada commit kode terkait berakhir sukses.
+- Kategori katalog masih teks bebas; daftar kategori resmi/domain validation belum diputuskan. HPP, tarif penitipan, inventaris/stok, laporan, dan modul operasional lain belum dianggap selesai.
