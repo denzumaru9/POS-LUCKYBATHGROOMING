@@ -28,6 +28,7 @@ fun PendingStageDraftScreen(stage: Int, onBack: () -> Unit) {
     var note by remember { mutableStateOf("Rancangan UI — belum terhubung ke database/domain") }
 
     val title = when(stage) {
+        4 -> "Master Data & Pengaturan (Draft)"
         6 -> "Form Penitipan & Reservasi"
         7 -> "Form Keuangan & Kas"
         8 -> "Kalender & Okupansi"
@@ -45,6 +46,17 @@ fun PendingStageDraftScreen(stage: Int, onBack: () -> Unit) {
             Text("RANCANGAN UI • belum terhubung. Tidak menyimpan data operasional, menghitung tagihan, memberi approval, atau melakukan backup/restore.", Modifier.padding(12.dp), color = Color(0xFF79521A), fontSize = 12.sp)
         }
         when(stage) {
+            4 -> {
+                DraftField("Persentase HPP grooming (%)", amount, { amount = it })
+                DraftField("Tarif penitipan VIP / Normal (Rp)", room, { room = it })
+                DraftField("Nama kamar / tipe / kapasitas", customer, { customer = it })
+                DraftField("Nama pekerja / ID", employee, { employee = it })
+                DraftField("Hak upah harian pekerja (Rp)", date, { date = it })
+                DraftField("Nama usaha / alamat / kontak nota", reason, { reason = it })
+                DraftField("Metode pembayaran aktif", method, { method = it })
+                DraftField("Printer 58 / 80 mm • salinan", status, { status = it })
+                Text("Draft kelompok master data. Belum menyimpan konfigurasi atau mengubah harga transaksi. HPP grooming hanya berlaku pada layanan grooming, bukan add-on; tarif resmi dan skema master perlu dikonfirmasi sebelum domain diaktifkan.", color = DraftMuted, fontSize = 12.sp)
+            }
             6 -> {
                 DraftField("Customer ID / nama", customer, { customer = it })
                 DraftField("Kucing / Cat ID", cat, { cat = it })
