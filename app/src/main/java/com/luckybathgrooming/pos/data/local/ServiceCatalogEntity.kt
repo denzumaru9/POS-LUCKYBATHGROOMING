@@ -23,3 +23,23 @@ data class ServiceCatalogEntity(
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long
 )
+
+
+/** Canonical business categories used by the catalog and transaction validation. */
+object ServiceCatalogCategory {
+    const val GROOMING = "Grooming"
+    const val PENITIPAN = "Penitipan"
+    const val LAINNYA = "Lainnya"
+
+    val options: List<String> = listOf(GROOMING, PENITIPAN, LAINNYA)
+
+    fun normalize(value: String): String? = when (value.trim().lowercase()) {
+        "grooming" -> GROOMING
+        "penitipan" -> PENITIPAN
+        "lainnya", "produk" -> LAINNYA
+        else -> null
+    }
+
+    fun requiresCat(value: String): Boolean =
+        normalize(value) == GROOMING || normalize(value) == PENITIPAN
+}
