@@ -77,3 +77,10 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - **Master item/harga, HPP snapshot, refund/cancel approval, ledger, kalender/okupansi, upah/carry-forward, pickup fee, laporan, serta backup/restore masih belum selesai.** Jangan menganggap layar kerangka sebagai fitur bisnis aktif.
 - **Perbaikan layout:** layar Pengelolaan Staf menerima padding dari Scaffold agar konten tidak tertutup TopAppBar atau NavigationBar.
 - **Status verifikasi:** CI terakhir yang diketahui sukses adalah commit `aae733f`; commit dokumen/kerja setelahnya perlu CI baru. Belum ada bukti build APK terbaru maupun uji fisik vivo Y16.
+
+
+## Composition root Android — 2026-12-17
+
+- PosAppContainer.kt ditambahkan sebagai composition root lokal; Room database menggunakan applicationContext dan repository customer/kucing, transaksi, serta autentikasi dibangun dari DAO yang sama.
+- MainActivity.kt menggunakan container untuk wiring dependency. Ini mengurangi pembuatan dependency tersebar dan menjadi fondasi untuk pemisahan UI/domain/data selanjutnya.
+- Tidak ada dependency server/cloud/network ditambahkan. CI untuk commit baru dan APK/runtime/device acceptance belum terverifikasi.
