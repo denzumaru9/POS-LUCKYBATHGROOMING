@@ -12,8 +12,21 @@ Ruang lingkup: pemeriksaan read-only atas MainActivity, TransactionRepository, T
 - Item Grooming/Penitipan diwajibkan terkait kucing. Cat ID juga diperiksa agar milik customer bill tersebut.
 - Pembayaran lanjutan menggunakan operasi atomik; total pembayaran diverifikasi agar tidak melewati tagihan, lalu status transaksi diperbarui.
 - Snapshot customer, nama item, harga, kuantitas, total baris, dan nama kucing dicatat pada transaksi.
-- Room database versi 2 menyediakan migrasi 1→2 serta indeks dan foreign key untuk tabel transaksi, baris, dan pembayaran.
+- Room database versi 3 menyediakan migrasi 1→2 dan 2→3; migrasi 2→3 menambahkan alamat/catatan customer serta ras/jenis kelamin/tanggal lahir kucing dengan default aman untuk data lama. Tabel transaksi, baris, dan pembayaran memiliki indeks/foreign key sesuai skema.
 - Build GitHub Actions #38 sukses dan menghasilkan artifact debug APK sekitar 17.9 MB. Ini membuktikan build, bukan uji penerimaan runtime di perangkat.
+
+## Status UI/UX terbaru
+
+- Acuan UI/UX resmi 22 halaman tersimpan di `UI_UX_MYBILL_SPEC.md`.
+- Bottom navigation sudah menggunakan Beranda, Transaksi, Customer, dan Lainnya.
+- Dashboard telah diringkas menjadi KPI placeholder dan pintasan operasional; angka KPI belum terhubung ke query laporan/pembayaran.
+- Form Customer & Kucing telah memuat alamat/catatan customer serta ras, jenis kelamin, tanggal lahir/usia, dan catatan kucing. Relasi customer-kucing tetap divalidasi repository.
+- Form transaksi memakai dropdown kategori dan customer; pencarian customer pada dropdown transaksi serta tampilan jumlah kucing per customer masih perlu disempurnakan.
+- Perbaikan navigasi pintasan dashboard telah masuk pada commit `3e8820124829b9523ad77c2eaec6a47b5d036d3d`.
+
+## Status CI terbaru
+
+- Run Android Build #60 (`49971049564`) untuk commit `3e88201`: JVM unit tests lulus; build Debug APK masih berjalan saat audit diperbarui. Belum ada kesimpulan build APK atau artifact.
 
 ## Gap dan risiko yang perlu ditangani sebelum rilis
 
