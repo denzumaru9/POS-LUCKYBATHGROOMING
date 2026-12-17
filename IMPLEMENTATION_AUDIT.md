@@ -168,3 +168,15 @@ Catatan ini memperbarui temuan audit historis di atas; status implementasi yang 
 - Tes baru mencakup identitas item katalog yang berbeda, migrasi 6→7 yang mempertahankan baris historis, dan rollback atomik katalog/audit untuk create/update/activation.
 - CI #194 untuk batch ini sedang berjalan ketika catatan diperbarui. Jangan menyatakan perubahan versi 7 tervalidasi sampai workflow pada commit kode terkait berakhir sukses.
 - Kategori katalog masih teks bebas; daftar kategori resmi/domain validation belum diputuskan. HPP, tarif penitipan, inventaris/stok, laporan, dan modul operasional lain belum dianggap selesai.
+
+
+## Audit verifikasi lanjutan PR #5 — 2026-12-17
+
+Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit sebelumnya. Catatan lama dipertahankan sebagai riwayat perkembangan, bukan status terkini.
+
+- **Migrasi Room:** ditambahkan tes yang membuat database lengkap versi 5 dengan data customer, kucing, transaksi, rincian, pembayaran, akun staf, dan audit; kemudian membuka database melalui Room dengan migrasi 5→6→7. Pembukaan Room juga menjalankan validasi skema versi 7. Tes memeriksa snapshot transaksi dan pembayaran lama serta memastikan `catalogItemId` pada baris historis tetap NULL. Hasil CI tes ini masih menunggu.
+- **Kategori katalog:** pilihan UI dibatasi ke `Grooming`, `Penitipan`, dan `Lainnya`. Repository menormalkan kapitalisasi/spasi, menerima alias historis `Produk` sebagai `Lainnya`, dan menolak kategori yang tidak dikenal saat tambah/edit. Validasi relasi kucing menggunakan helper domain yang sama pada UI, repository, dan DAO.
+- **Otorisasi katalog:** repository memverifikasi akun tersimpan masih aktif dan role sesi cocok dengan role database serta hanya Admin/Creator yang dapat menulis. Tes ditambah untuk seluruh mutasi Creator, penolakan update/aktivasi Kasir dan Karyawan, serta kategori tidak valid. Mutasi master dan audit sukses atomik dalam Room. Hasil CI untuk tes tambahan masih menunggu.
+- **Dokumentasi:** MASTER_DATA_IMPLEMENTATION.md, SECURITY_MODEL.md, dan UI_IMPLEMENTATION_MAP.md diperbarui. Catatan lama yang menyatakan kategori bebas teks atau mutasi katalog belum memiliki pemeriksaan role adalah catatan historis yang sudah diperbarui oleh bagian ini.
+- **APK:** build APK belum dijalankan pada checkpoint ini. Workflow manual menyediakan opsi `build_apk=true`; perlu dijalankan pada HEAD terbaru dan artifact diperiksa. JVM test pass saja tidak membuktikan APK terpasang atau berjalan di perangkat fisik.
+- **Batas yang tetap ada:** HPP snapshot, tarif penitipan, inventaris/stok, actor attribution transaksi/pembayaran, refund approval, dan modul operasional tahap 6–11 belum menjadi fitur operasional. PR #5 tetap draft dan belum merged.
