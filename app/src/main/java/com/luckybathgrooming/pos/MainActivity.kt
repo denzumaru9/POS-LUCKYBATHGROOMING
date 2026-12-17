@@ -172,6 +172,7 @@ private fun PosApp() {
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
                         if (showStaffManagement && currentUser != null) {
                             com.luckybathgrooming.pos.StaffManagementScreen(
+                                modifier = Modifier.padding(padding),
                                 actor = currentUser!!,
                                 authRepository = authRepository,
                                 auditDao = database.auditEventDao(),
