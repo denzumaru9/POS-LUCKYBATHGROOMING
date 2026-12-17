@@ -39,7 +39,7 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
     var busy by remember { mutableStateOf(false) }
 
     fun resetForm() {
-        selected = null; code = ""; name = ""; category = "Grooming"; unit = "ekor"; price = ""
+        selected = null; code = ""; name = ""; category = "Grooming"; unit = "ekor"; price = ""; hppEligible = false
     }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,13 +61,24 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                         ServiceCatalogCategory.options.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option) },
-                                onClick = { category = option; categoryExpanded = false; message = "" }
+                                onClick = { category = option; if (option != "Grooming") hppEligible = false; categoryExpanded = false; message = "" }
                             )
                         }
                     }
                 }
                 OutlinedTextField(unit, { unit = it; message = "" }, label = { Text("Satuan *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(price, { price = it.filter(Char::isDigit); message = "" }, label = { Text("Harga (Rp, boleh 0) *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (category == "Grooming") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Termasuk HPP Grooming", color = Color(0xFF12345A), fontSize = 13.sp)
+                            Text("Aktifkan hanya untuk layanan grooming inti; add-on tetap tidak dihitung.", color = Color(0xFF60758D), fontSize = 11.sp)
+                        }
+                        Switch(checked = hppEligible, onCheckedChange = { hppEligible = it })
+                    }
+                } else {
+                    Text("Item Penitipan/Lainnya otomatis tidak termasuk HPP Grooming.", color = Color(0xFF60758D), fontSize = 11.sp)
+                }
                 Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                     val parsed = price.toLongOrNull()
                     if (parsed == null) message = "Masukkan harga Rupiah berupa angka, termasuk 0 jika gratis."
@@ -75,10 +86,10 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                         busy = true
                         try {
                             if (selected == null) {
-                                repository.add(actor, code, name, category, unit, parsed, System.currentTimeMillis())
+                                repository.add(actor, code, name, category, unit, parsed, System.currentTimeMillis(), hppEligible)
                                 message = "Item katalog berhasil ditambahkan."
                             } else {
-                                repository.update(actor, selected!!.copy(itemCode = code, name = name, category = category, unit = unit, priceRupiah = parsed), System.currentTimeMillis())
+                                repository.update(actor, selected!!.copy(itemCode = code, name = name, category = category, unit = unit, priceRupiah = parsed, hppEligible = hppEligible), System.currentTimeMillis())
                                 message = "Item katalog berhasil diperbarui."
                             }
                             resetForm()
@@ -98,10 +109,11 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(item.name, color = Color(0xFF12345A))
                     Text("${item.itemCode} • ${item.category} • ${item.unit} • ${CatalogRupiah.format(item.priceRupiah)}", color = Color(0xFF60758D), fontSize = 11.sp)
+                    Text(if (item.hppEligible) "HPP Grooming: ya (eligible)" else "HPP Grooming: tidak", color = Color(0xFF60758D), fontSize = 11.sp)
                     Text(if (item.active) "Aktif" else "Nonaktif", color = if (item.active) Color(0xFF0757B7) else Color.Gray, fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
-                            selected = item; code = item.itemCode; name = item.name; category = item.category; unit = item.unit; price = item.priceRupiah.toString(); message = ""
+                            selected = item; code = item.itemCode; name = item.name; category = item.category; unit = item.unit; price = item.priceRupiah.toString(); hppEligible = item.hppEligible; message = ""
                         }) { Text("Edit") }
                         TextButton(enabled = !busy, onClick = {
                             scope.launch {
