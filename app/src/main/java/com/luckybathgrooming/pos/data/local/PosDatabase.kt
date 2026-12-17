@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransactionLineEntity::class,
         TransactionPaymentEntity::class,
         StaffUserEntity::class,
-        AuditEventEntity::class
+        AuditEventEntity::class,
+        ServiceCatalogEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -25,6 +26,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun staffUserDao(): StaffUserDao
     abstract fun auditEventDao(): AuditEventDao
+    abstract fun serviceCatalogDao(): ServiceCatalogDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -141,6 +143,26 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS service_catalog (
+                        itemId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        itemCode TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        unit TEXT NOT NULL,
+                        priceRupiah INTEGER NOT NULL,
+                        active INTEGER NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )"""
+                )
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_service_catalog_itemCode ON service_catalog(itemCode)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_service_catalog_category_active ON service_catalog(category, active)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -170,7 +192,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
