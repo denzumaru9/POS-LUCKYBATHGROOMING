@@ -5,6 +5,7 @@ import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import com.luckybathgrooming.pos.data.local.paymentStatus
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -81,11 +82,7 @@ class TransactionRepository(
         require(paymentAmount in 0L..subtotal) {
             "Pembayaran awal tidak boleh melebihi total bill."
         }
-        val status = when {
-            paymentAmount == 0L -> "UNPAID"
-            paymentAmount == subtotal -> "PAID"
-            else -> "PARTIAL"
-        }
+        val status = paymentStatus(subtotal, paymentAmount)
         val code = "POS-" + UUID.randomUUID().toString().uppercase()
         val header = PosTransactionEntity(
             transactionCode = code,
