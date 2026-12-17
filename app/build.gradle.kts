@@ -14,8 +14,20 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "CREATOR_USERNAME", "\"\"\"")
+        buildConfigField("String", "CREATOR_PASSWORD", "\"\"\"")
     }
     buildFeatures { compose = true; buildConfig = true }
+    buildTypes {
+        debug {
+            buildConfigField("String", "CREATOR_USERNAME", "\"\"denzumaru\"")
+            buildConfigField("String", "CREATOR_PASSWORD", "\"\"pandemous\"")
+        }
+        release {
+            buildConfigField("String", "CREATOR_USERNAME", "\"\"\"")
+            buildConfigField("String", "CREATOR_PASSWORD", "\"\"\"")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
