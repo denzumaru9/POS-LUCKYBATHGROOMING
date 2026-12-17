@@ -132,3 +132,9 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - Jalur manual `createBill(...)` masih tersedia pada repository untuk use case/test lama, tetapi form pembuatan bill aktif telah dialihkan ke katalog.
 - UI_IMPLEMENTATION_MAP.md mencatat alur dan batas. HPP, actor attribution/audit transaksi, stok, multi-product ID/cost price, serta migration test v5→v6 belum dikerjakan.
 - CI #164 untuk commit `7ef5770` sukses pada JVM unit tests (APK step skipped). CI #165 untuk perubahan UI awal sedang berjalan; CI #167 untuk HEAD dokumentasi/integrasi terbaru terdaftar pending. Jangan menganggap HEAD terbaru tervalidasi sebelum run #167 final.
+
+
+## Audit tambahan migrasi katalog — 2026-12-17
+
+- Menambahkan `ServiceCatalogMigrationTest` untuk menjalankan SQL migrasi v5→v6 pada SQLite database ber-versi 5 dan memverifikasi tabel, kolom, indeks, serta insert/read.
+- Tes bersifat terisolasi untuk migration 5→6; belum merupakan Room MigrationTestHelper terhadap schema v5 penuh dan belum membuktikan preservation data tabel lama. CI terbaru untuk batch ini masih harus diverifikasi setelah commit tes.
