@@ -295,3 +295,15 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Admin dapat melihat status, mencoba ulang ekspor, memilih ulang tujuan, dan melakukan restore tervalidasi dengan konfirmasi.
 - File bersama tetap ada setelah uninstall, tetapi izin SAF dapat perlu diberikan kembali setelah instalasi ulang.
 - Tahap 11 (Backup, restore, dan ketahanan offline) wajib membuktikan ekspor otomatis, retry, anti-duplikasi, uninstall/reinstall, dan restore sebelum tahap rilis dinyatakan selesai.
+
+
+### Gerbang keamanan lintas-tahap — model empat peran
+- Tetapkan hierarki CREATOR → ADMIN → KASIR/KARYAWAN dan matriks izin per use case.
+- Creator hanya melalui bootstrap khusus terlindungi; tidak dapat dibuat dari menu Admin atau alur staf biasa.
+- Admin tidak dapat menghapus/mengubah audit trail; audit wajib untuk harga/HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun.
+- Kasir tidak dapat menyetujui refund yang diajukan/diproses sendiri.
+- Karyawan hanya melihat data pribadi dan tugas yang ditugaskan, bukan seluruh data bisnis.
+- Nonaktif akun memblokir login tanpa menghapus riwayat transaksi, pembayaran, penugasan, atau audit.
+- Otorisasi wajib ditegakkan di use case/domain dan repository/data layer, bukan hanya UI.
+- Restore, perubahan password, dan persetujuan refund wajib autentikasi ulang.
+- Kriteria penerimaan: uji positif/negatif per peran, uji akses langsung ke repository/use case, uji konflik pemohon-approver refund, uji audit append-only, uji nonaktif akun dengan histori tetap utuh, dan uji autentikasi ulang.
