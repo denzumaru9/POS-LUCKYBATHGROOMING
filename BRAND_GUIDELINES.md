@@ -28,3 +28,10 @@
 
 ## Current implementation note
 The Android project currently has a vector paw fallback for the launcher and Android 12+ splash. The supplied raster artwork is packaged separately in `LuckyPet_POS_Brand_Assets.zip` for adding to Android drawable resources; the repository's binary upload route is not available through the connected GitHub text-file actions in this session.
+
+
+## Implementasi Android — 17 Desember 2026
+- App header dan Dashboard menampilkan simbol dual-pet dan wordmark LuckyPet POS secara eksplisit.
+- AndroidX SplashScreen menggunakan latar biru utama dan simbol brand; Android 12+ menampilkan native system splash, versi sebelumnya memakai kompatibilitas AndroidX.
+- Launcher memakai adaptive icon dengan latar biru dan mark dual-pet, bukan paw generik.
+- Mark vector yang sekarang ada di app adalah solusi branding sementara yang mengikuti palet/pet direction. Artwork raster resmi dari LuckyPet_POS_Brand_Assets.zip belum terpasang; wajib mengganti vector dengan artwork asli yang disediakan pemilik sebelum rilis final.
