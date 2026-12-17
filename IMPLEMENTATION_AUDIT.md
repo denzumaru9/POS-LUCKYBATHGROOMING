@@ -180,3 +180,12 @@ Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit
 - **Dokumentasi:** MASTER_DATA_IMPLEMENTATION.md, SECURITY_MODEL.md, dan UI_IMPLEMENTATION_MAP.md diperbarui. Catatan lama yang menyatakan kategori bebas teks atau mutasi katalog belum memiliki pemeriksaan role adalah catatan historis yang sudah diperbarui oleh bagian ini.
 - **APK:** build APK belum dijalankan pada checkpoint ini. Workflow manual menyediakan opsi `build_apk=true`; perlu dijalankan pada HEAD terbaru dan artifact diperiksa. JVM test pass saja tidak membuktikan APK terpasang atau berjalan di perangkat fisik.
 - **Batas yang tetap ada:** HPP snapshot, tarif penitipan, inventaris/stok, actor attribution transaksi/pembayaran, refund approval, dan modul operasional tahap 6–11 belum menjadi fitur operasional. PR #5 tetap draft dan belum merged.
+
+
+## Pengetatan kategori pada seluruh jalur transaksi — 2026-12-17
+
+- Kategori baru dinormalisasi di `TransactionRepository` dan diperiksa ulang di `TransactionDao`, sehingga pemanggilan langsung repository/DAO tidak dapat menyimpan typo kategori yang melewati UI.
+- Alias historis `Produk` disimpan sebagai `Lainnya`; nilai lain di luar `Grooming`, `Penitipan`, dan `Lainnya` ditolak sebelum bill tersimpan.
+- Aturan wajib relasi kucing menggunakan helper kategori yang sama di UI, repository, dan DAO. Grooming/Penitipan wajib terhubung ke kucing milik customer transaksi; Lainnya tidak otomatis dianggap layanan Grooming/Penitipan.
+- Test tambahan mencakup normalisasi kapitalisasi, alias Produk, penolakan kategori tak dikenal, dan tidak adanya header transaksi saat kategori ditolak.
+- Status CI untuk commit setelah penambahan test ini belum berhasil diverifikasi; jangan menganggap tes lulus sebelum workflow terbaru selesai.
