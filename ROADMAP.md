@@ -286,3 +286,12 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+### Persyaratan lintas-tahap yang ditetapkan pemilik — backup Excel otomatis
+- Setiap transaksi dan pembayaran yang sukses tersimpan ke Room harus otomatis diekspor ke workbook Excel di folder dokumen perangkat yang dipilih pengguna, di luar direktori privat aplikasi.
+- Kegagalan ekspor tidak boleh menghilangkan transaksi; wajib ada antrean retry, status backup, dan pencegahan duplikasi berbasis ID stabil.
+- Workbook harus mencakup transaksi, detail, pembayaran, customer, kucing, serta catatan pembatalan/refund/audit yang tersedia.
+- Admin dapat melihat status, mencoba ulang ekspor, memilih ulang tujuan, dan melakukan restore tervalidasi dengan konfirmasi.
+- File bersama tetap ada setelah uninstall, tetapi izin SAF dapat perlu diberikan kembali setelah instalasi ulang.
+- Tahap 11 (Backup, restore, dan ketahanan offline) wajib membuktikan ekspor otomatis, retry, anti-duplikasi, uninstall/reinstall, dan restore sebelum tahap rilis dinyatakan selesai.
