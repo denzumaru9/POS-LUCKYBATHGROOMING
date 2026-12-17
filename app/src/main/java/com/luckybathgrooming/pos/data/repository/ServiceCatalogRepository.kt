@@ -18,26 +18,6 @@ class ServiceCatalogRepository(
     private val staffDao: StaffUserDao,
     private val auditDao: AuditEventDao
 ) {
-    private suspend fun requireCatalogManager(actor: AuthenticatedUser, action: String) {
-        val stored = staffDao.findById(actor.userId)
-        val storedRole = stored?.role?.let { runCatching { StaffRole.valueOf(it) }.getOrNull() }
-        val allowed = stored != null && stored.active &&
-            storedRole == actor.role &&
-            (storedRole == StaffRole.ADMIN || storedRole == StaffRole.CREATOR)
-        if (!allowed) {
-            auditDao.insert(
-                AuditEventEntity(
-                    actorUserId = actor.userId.takeIf { it > 0L },
-                    subjectUserId = null,
-                    eventType = "SERVICE_CATALOG_ACCESS_DENIED",
-                    details = "action=$action",
-                    occurredAtEpochMillis = System.currentTimeMillis()
-                )
-            )
-            throw IllegalArgumentException("Akses katalog ditolak. Sesi Admin/Creator tidak valid.")
-        }
-    }
-
     private fun changeEvent(actor: AuthenticatedUser, event: String, details: String, now: Long) =
         AuditEventEntity(
             actorUserId = actor.userId,
@@ -56,7 +36,6 @@ class ServiceCatalogRepository(
         priceRupiah: Long,
         nowEpochMillis: Long
     ): Long {
-        requireCatalogManager(actor, "ADD")
         val code = itemCode.trim().uppercase()
         val normalizedName = name.trim()
         val normalizedCategory = ServiceCatalogCategory.normalize(category)
@@ -69,7 +48,7 @@ class ServiceCatalogRepository(
         require(priceRupiah >= 0L) { "Harga tidak boleh negatif." }
         require(dao.findByCode(code) == null) { "Kode item sudah digunakan." }
 
-        return dao.insertWithAudit(
+        val createdId = dao.insertAuthorizedWithAudit(actor.userId, actor.role.name,
             ServiceCatalogEntity(
                 itemCode = code,
                 name = normalizedName,
@@ -81,10 +60,11 @@ class ServiceCatalogRepository(
             ),
             changeEvent(actor, "SERVICE_CATALOG_CREATED", "code=$code", nowEpochMillis)
         )
+        if (createdId < 0L) throw IllegalArgumentException("Akses katalog ditolak. Sesi Admin/Creator tidak valid.")
+        return createdId
     }
 
     suspend fun update(actor: AuthenticatedUser, item: ServiceCatalogEntity, nowEpochMillis: Long): Int {
-        requireCatalogManager(actor, "UPDATE")
         require(item.itemId > 0L) { "Item katalog belum tersimpan." }
         val code = item.itemCode.trim().uppercase()
         val name = item.name.trim()
@@ -98,16 +78,21 @@ class ServiceCatalogRepository(
         require(item.priceRupiah >= 0L) { "Harga tidak boleh negatif." }
         val duplicate = dao.findByCode(code)
         require(duplicate == null || duplicate.itemId == item.itemId) { "Kode item sudah digunakan." }
-        return dao.updateWithAudit(
+        val changed = dao.updateAuthorizedWithAudit(
+            actor.userId,
+            actor.role.name,
             item.copy(itemCode = code, name = name, category = category, unit = unit, updatedAtEpochMillis = nowEpochMillis),
             changeEvent(actor, "SERVICE_CATALOG_UPDATED", "code=$code", nowEpochMillis)
         )
+        if (changed < 0) throw IllegalArgumentException("Akses katalog ditolak. Sesi Admin/Creator tidak valid.")
+        return changed
     }
 
     suspend fun setActive(actor: AuthenticatedUser, itemId: Long, active: Boolean, nowEpochMillis: Long): Int {
-        requireCatalogManager(actor, if (active) "ACTIVATE" else "DEACTIVATE")
         require(itemId > 0L) { "ID item tidak valid." }
-        return dao.setActiveWithAudit(
+        val changed = dao.setActiveAuthorizedWithAudit(
+            actor.userId,
+            actor.role.name,
             itemId,
             active,
             nowEpochMillis,
@@ -118,5 +103,7 @@ class ServiceCatalogRepository(
                 nowEpochMillis
             )
         )
+        if (changed < 0) throw IllegalArgumentException("Akses katalog ditolak. Sesi Admin/Creator tidak valid.")
+        return changed
     }
 }
