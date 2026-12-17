@@ -17,7 +17,7 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 - UI CRUD katalog lokal kini tersedia dari menu Lainnya khusus Admin/Creator: tambah, edit, aktif/nonaktif, dan aktifkan kembali. Akses menu mengikuti role pada navigasi utama; layar katalog hanya dipanggil dari jalur Admin/Creator.
 - Repository dan UI transaksi kini memakai `createBillFromCatalog(...)`: draft bill menyimpan ID item katalog, tetapi saat disimpan repository memvalidasi item masih aktif dan mengambil nama/kategori/harga terbaru dari Room. Nilai nama/harga disimpan sebagai snapshot.
 - Belum ada konfigurasi HPP, tarif penitipan, master kamar, pekerja/upah, identitas usaha, atau printer.
-- Kategori disimpan sebagai teks untuk menjaga fleksibilitas awal; enum dan daftar kategori resmi perlu dipastikan sebelum UI diaktifkan.
+- Kategori katalog memakai pilihan baku `Grooming`, `Penitipan`, dan `Lainnya`; alias historis `Produk` dinormalisasi menjadi `Lainnya`. Repository menolak kategori yang tidak dikenal. HPP grooming tidak boleh diterapkan ke kategori `Lainnya`/add-on tanpa aturan eksplisit terpisah.
 - Migration 5→6 dan Room schema validation masih harus dibuktikan lewat CI/migration test.
 - Batch tidak mengubah login/role, transaksi yang sudah ada, aturan bisnis, atau APK rilis.
 
@@ -39,3 +39,11 @@ Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form me
 - Kolom baru nullable agar transaksi lama tetap utuh dan terbaca; migrasi Room 6→7 menambahkan kolom tanpa mengubah data historis.
 - Validasi kategori Grooming/Penitipan pada lapisan DAO kini tidak peka huruf besar-kecil dan mengabaikan spasi tepi, sebagai pertahanan tambahan selain validasi repository.
 - ID katalog merupakan referensi historis non-FK: snapshot transaksi tetap dapat dibaca jika kelak master katalog diarsipkan atau dibersihkan melalui prosedur pemeliharaan.
+
+
+## Validasi kategori katalog — 2026-12-17
+
+- UI memakai pilihan kategori baku `Grooming`, `Penitipan`, dan `Lainnya`, bukan input teks bebas.
+- Repository menormalisasi kapitalisasi/spasi dan alias historis `Produk` menjadi `Lainnya`; kategori tidak dikenal ditolak saat tambah maupun edit.
+- Grooming dan Penitipan tetap mewajibkan relasi kucing pada repository dan DAO; kategori Lainnya tidak otomatis diperlakukan sebagai jasa Grooming/Penitipan.
+- Klasifikasi HPP grooming tetap belum diimplementasikan. Jangan menerapkan HPP grooming pada add-on atau item Lainnya hanya berdasarkan nama item.
