@@ -219,3 +219,18 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Pemulihan wajib melalui validasi, konfirmasi, dan pencadangan kondisi saat ini terlebih dahulu bila memungkinkan.
 - Setelah uninstall, file bersama tetap tersimpan, tetapi izin akses SAF sebelumnya mungkin perlu diberikan kembali setelah instalasi ulang.
 - Risiko kehilangan perangkat/file tetap berlaku; backup ini lokal, bukan cloud.
+
+
+## Keputusan final: model otoritas dan standar keamanan empat peran
+
+Hierarki otoritas ditetapkan: **CREATOR → ADMIN → KASIR / KARYAWAN**.
+- **CREATOR:** otoritas sistem tertinggi; akun tidak dibuat dari menu Admin atau alur staf biasa, hanya melalui mekanisme khusus yang dilindungi. Creator tidak dapat dinonaktifkan melalui pengelolaan staf biasa.
+- **ADMIN:** mengelola bisnis, konfigurasi, dan akun Kasir/Karyawan. Admin tidak dapat menghapus atau mengubah diam-diam audit trail. Perubahan harga, HPP/tarif, refund, pengeluaran/alokasi, serta perubahan akun/hak akses wajib tercatat.
+- **KASIR:** dapat mengajukan pembatalan/refund tetapi dilarang menyetujui permintaan yang diajukan/diproses sendiri. Persetujuan dilakukan oleh Admin/otoritas berbeda yang berwenang.
+- **KARYAWAN:** hanya mengakses data pribadi sendiri dan tugas/penugasan yang relevan; tidak dapat melihat seluruh data bisnis, transaksi, pembayaran, atau laporan keuangan menyeluruh.
+- Penonaktifan akun berbeda dari penghapusan. Akun nonaktif tidak dapat login, tetapi semua riwayat transaksi, pembayaran, penugasan, dan audit tetap disimpan.
+- Hak akses diperiksa di use case/domain serta repository/data layer; pembatasan UI hanya pelengkap.
+- Operasi sensitif meminta autentikasi ulang/verifikasi kredensial terkini, minimal restore, perubahan password, dan persetujuan refund.
+- Audit trail append-only dari sisi aplikasi. Koreksi dilakukan melalui catatan koreksi/reversal baru; setiap peristiwa mencatat aktor, peran, waktu, tindakan, objek, alasan, dan nilai sebelum/sesudah bila relevan. Kredensial tidak boleh dicatat.
+
+Keputusan ini adalah standar keamanan final lintas-modul, bukan item aturan bisnis yang masih menunggu konfirmasi.
