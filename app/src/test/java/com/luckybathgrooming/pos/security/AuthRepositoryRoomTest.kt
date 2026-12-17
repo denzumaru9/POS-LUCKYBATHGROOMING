@@ -1,0 +1,92 @@
+package com.luckybathgrooming.pos.security
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AuthRepositoryRoomTest {
+    private lateinit var database: PosDatabase
+    private lateinit var repository: AuthRepository
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            PosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        repository = AuthRepository(database.staffUserDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun firstAdminCanBeCreatedAndLoginSucceeds() = runBlocking {
+        assertFalse(repository.hasAnyUser())
+        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        assertTrue(repository.hasAnyUser())
+
+        val result = repository.login(" ADMIN ", "rahasia1234".toCharArray(), 2L)
+        assertTrue(result is LoginResult.Success)
+        assertEquals(id, (result as LoginResult.Success).user.userId)
+        assertEquals(StaffRole.ADMIN, result.user.role)
+    }
+
+    @Test
+    fun firstAdminCannotBeCreatedTwice() = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.createFirstAdmin("Admin Kedua", "admin2", "rahasia5678".toCharArray(), 2L)
+            }
+        }
+    }
+
+    @Test
+    fun inactiveAccountCannotLogin() = runBlocking {
+        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        repository.setUserActive(id, false, 2L)
+
+        val result = repository.login("admin", "rahasia1234".toCharArray(), 3L)
+        assertTrue(result is LoginResult.Rejected)
+    }
+
+    @Test
+    fun fifthFailedLoginTemporarilyLocksAccount() = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+
+        repeat(4) { index ->
+            assertTrue(repository.login("admin", "salah12345".toCharArray(), 10L + index) is LoginResult.Rejected)
+        }
+        val locked = repository.login("admin", "salah12345".toCharArray(), 20L)
+        assertTrue(locked is LoginResult.Locked)
+        assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 21L) is LoginResult.Locked)
+    }
+
+    @Test
+    fun staffCreationCannotGrantAdminOrCreatorRole() = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        for (role in listOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repository.createStaff("Petugas", "staff${role.name.lowercase()}", "rahasia1234".toCharArray(), role, 2L)
+                }
+            }
+        }
+    }
+}
