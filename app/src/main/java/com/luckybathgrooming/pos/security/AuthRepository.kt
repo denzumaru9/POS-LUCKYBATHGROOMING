@@ -184,20 +184,51 @@ class AuthRepository(private val dao: StaffUserDao) {
         }
     }
 
-    suspend fun changePassword(userId: Long, password: CharArray, now: Long) {
-        require(password.size >= 10 && password.any(Char::isLetter) && password.any(Char::isDigit)) {
-            "Kata sandi minimal 10 karakter dan harus memuat huruf serta angka."
+    suspend fun changePassword(
+        actor: AuthenticatedUser,
+        targetUserId: Long,
+        currentPassword: CharArray,
+        newPassword: CharArray,
+        now: Long
+    ) {
+        val actorRecord = dao.findById(actor.userId)
+            ?: throw IllegalArgumentException("Akun yang melakukan perubahan tidak ditemukan.")
+        require(actorRecord.active && runCatching { StaffRole.valueOf(actorRecord.role) }.getOrNull() == actor.role) {
+            "Sesi akun tidak valid atau sudah dinonaktifkan."
         }
-        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+        val target = dao.findById(targetUserId)
+            ?: throw IllegalArgumentException("Akun tujuan tidak ditemukan.")
+        val targetRole = runCatching { StaffRole.valueOf(target.role) }.getOrNull()
+            ?: throw IllegalArgumentException("Role akun tujuan tidak valid.")
+        if (actor.userId != targetUserId) {
+            require(actor.role == StaffRole.CREATOR || actor.role == StaffRole.ADMIN) {
+                "Hanya Admin/Creator yang dapat mengubah kata sandi akun lain."
+            }
+            require(!(actor.role == StaffRole.ADMIN && targetRole == StaffRole.CREATOR)) {
+                "Admin tidak dapat mengubah kata sandi Creator."
+            }
+        }
+        val authenticated = try {
+            val salt = Base64.decode(actorRecord.passwordSalt, Base64.NO_WRAP)
+            val expected = Base64.decode(actorRecord.passwordHash, Base64.NO_WRAP)
+            MessageDigest.isEqual(expected, derive(currentPassword, salt))
+        } finally {
+            currentPassword.fill('\u0000')
+        }
+        require(authenticated) { "Kata sandi saat ini salah; perubahan dibatalkan." }
         try {
+            require(newPassword.size >= 10 && newPassword.any(Char::isLetter) && newPassword.any(Char::isDigit)) {
+                "Kata sandi minimal 10 karakter dan harus memuat huruf serta angka."
+            }
+            val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
             dao.updatePassword(
-                userId,
+                targetUserId,
                 Base64.encodeToString(salt, Base64.NO_WRAP),
-                Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
+                Base64.encodeToString(derive(newPassword, salt), Base64.NO_WRAP),
                 now
             )
         } finally {
-            password.fill('\u0000')
+            newPassword.fill('\u0000')
         }
     }
 
