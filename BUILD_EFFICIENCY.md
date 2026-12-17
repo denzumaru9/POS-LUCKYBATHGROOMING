@@ -31,3 +31,17 @@ Reduce LuckyPet POS development turnaround time without sacrificing correctness,
 
 ## Completion standard
 A successful unit-test workflow is not proof that an APK was assembled. An APK build is not proof of runtime behavior or vivo Y16 compatibility. Device acceptance and final release checks remain mandatory.
+
+## JVM unit-test policy (mandatory for future work)
+
+JVM unit tests remain a required quality gate for business logic, domain/use cases, repositories, authentication/authorization, calculations, and other testable non-UI behavior. They are not an APK build and do not replace Android instrumentation, UI, physical-device, or acceptance testing.
+
+Use this cadence:
+- **Documentation-only changes:** no JVM test required.
+- **Small UI-only or resource-only changes:** review the diff and run the narrowest relevant static/compile check available; do not run the full JVM suite automatically unless shared logic or behavior changed.
+- **Small logic change:** run the focused JVM test(s) covering the changed behavior.
+- **Coherent logic/security/database feature batch:** run focused tests during implementation, then the complete JVM unit-test suite before considering the batch validated.
+- **Milestone/integration checkpoint:** run the complete JVM suite and other relevant integration/migration checks; build a debug APK at the checkpoint when needed for installation/device validation.
+- **Pre-release:** run the complete required test suite, build the release APK, and complete physical-device acceptance on vivo Y16.
+
+Never skip or weaken a failing relevant test merely to save time. Fix the cause or document a genuine blocker. A green JVM suite proves only the behaviors covered by those tests; it does not prove APK assembly, Android UI runtime behavior, offline acceptance, or device compatibility. Preserve the distinction between test evidence and unverified gates.
