@@ -14,6 +14,9 @@ interface CustomerCatDao {
     @Query("SELECT * FROM cats WHERE customerId = :customerId ORDER BY name COLLATE NOCASE")
     fun observeCatsForCustomer(customerId: Long): Flow<List<CatEntity>>
 
+    @Query("SELECT COUNT(*) FROM cats WHERE customerId = :customerId")
+    suspend fun countCatsForCustomer(customerId: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCustomer(customer: CustomerEntity): Long
 
