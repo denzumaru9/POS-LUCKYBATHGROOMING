@@ -194,6 +194,41 @@ class AuthRepositoryRoomTest {
         assertFalse(events.any { it.details.contains("rahasia1234") || it.details.contains("kasir123456") })
     }
 
+
+    @Test
+    fun unknownUsernameLoginIsRecordedWithoutStoringSubmittedUsername(): Unit = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val result = repository.login("unknown-user-123", "wrong12345".toCharArray(), 2L)
+        assertTrue(result is LoginResult.Rejected)
+
+        val event = database.auditEventDao().latest(1).first()
+        assertEquals("LOGIN_FAILED_UNKNOWN_USERNAME", event.eventType)
+        assertEquals(null, event.actorUserId)
+        assertEquals(null, event.subjectUserId)
+        assertFalse(event.details.contains("unknown-user-123"))
+        assertFalse(event.details.contains("wrong12345"))
+    }
+
+    @Test
+    fun debugCreatorBootstrapIsAuditedOnlyWhenAccountIsCreated(): Unit = runBlocking {
+        val id = repository.ensureDebugCreatorAccount(1L)
+        if (BuildConfig.CREATOR_USERNAME.isBlank() && BuildConfig.CREATOR_PASSWORD.isBlank()) {
+            assertEquals(0L, id)
+            assertEquals(0, database.auditEventDao().count())
+            return@runBlocking
+        }
+
+        val eventsAfterCreation = database.auditEventDao().latest(5)
+        assertTrue(eventsAfterCreation.any {
+            it.eventType == "DEBUG_CREATOR_BOOTSTRAPPED" && it.subjectUserId == id
+        })
+
+        repository.ensureDebugCreatorAccount(2L)
+        assertEquals(1, database.auditEventDao().latest(10).count {
+            it.eventType == "DEBUG_CREATOR_BOOTSTRAPPED"
+        })
+    }
+
     @Test
     fun auditEventsCannotBeUpdatedOrDeleted(): Unit = runBlocking {
         database.auditEventDao().insert(
