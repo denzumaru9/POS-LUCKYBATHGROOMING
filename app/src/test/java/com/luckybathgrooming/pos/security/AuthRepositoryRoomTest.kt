@@ -67,6 +67,24 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
+    fun lastActiveAdminCannotBeDeactivated() = runBlocking {
+        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setUserActive(id, false, 2L) }
+        }
+        assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
+    }
+
+    @Test
+    fun debugCreatorAccountCannotBeDeactivated() = runBlocking {
+        val id = repository.ensureDebugCreatorAccount(1L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setUserActive(id, false, 2L) }
+        }
+        assertTrue(repository.login("denzumaru", BuildConfig.CREATOR_PASSWORD.toCharArray(), 3L) is LoginResult.Success)
+    }
+
+    @Test
     fun fifthFailedLoginTemporarilyLocksAccount() = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
 
