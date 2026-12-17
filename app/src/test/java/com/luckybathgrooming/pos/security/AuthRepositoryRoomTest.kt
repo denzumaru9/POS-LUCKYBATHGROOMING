@@ -29,7 +29,7 @@ class AuthRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
         ).allowMainThreadQueries().build()
-        repository = AuthRepository(database.staffUserDao())
+        repository = AuthRepository(database.staffUserDao(), database.auditEventDao())
     }
 
     @After
