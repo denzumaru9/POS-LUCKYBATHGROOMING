@@ -98,10 +98,39 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun fifthFailedLoginTemporarilyLocksAccount() = runBlocking {
+    fun passwordChangeRequiresCurrentPasswordAndReauthenticates() = runBlocking {
+        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.changePassword(actor, id, "salah12345".toCharArray(), "baru12345678".toCharArray(), 2L)
+            }
+        }
+        assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
+
+        repository.changePassword(actor, id, "rahasia1234".toCharArray(), "baru12345678".toCharArray(), 4L)
+        assertTrue(repository.login("admin", "baru12345678".toCharArray(), 5L) is LoginResult.Success)
+    }
+
+    @Test
+    fun inactiveActorCannotChangePassword() = runBlocking {
+        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
+        database.staffUserDao().setActive(id, false, 2L)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.changePassword(actor, id, "rahasia1234".toCharArray(), "baru12345678".toCharArray(), 3L)
+            }
+        }
+    }
+
+    @Test
+    fun thirdFailedLoginTemporarilyLocksAccount() = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
 
-        repeat(4) { index ->
+        repeat(2) { index ->
             assertTrue(repository.login("admin", "salah12345".toCharArray(), 10L + index) is LoginResult.Rejected)
         }
         val locked = repository.login("admin", "salah12345".toCharArray(), 20L)
