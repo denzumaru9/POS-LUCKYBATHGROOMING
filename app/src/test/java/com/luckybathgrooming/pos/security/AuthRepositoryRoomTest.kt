@@ -49,7 +49,7 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun firstAdminCannotBeCreatedTwice() = runBlocking {
+    fun firstAdminCannotBeCreatedTwice(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking {
