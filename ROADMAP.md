@@ -307,3 +307,10 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Otorisasi wajib ditegakkan di use case/domain dan repository/data layer, bukan hanya UI.
 - Restore, perubahan password, dan persetujuan refund wajib autentikasi ulang.
 - Kriteria penerimaan: uji positif/negatif per peran, uji akses langsung ke repository/use case, uji konflik pemohon-approver refund, uji audit append-only, uji nonaktif akun dengan histori tetap utuh, dan uji autentikasi ulang.
+
+## Kebijakan lintas-tahap: percepatan pengembangan
+- Gunakan GitHub connector dan GitHub Actions sebagai jalur utama inspeksi, perubahan, dan validasi repository.
+- Kerjakan audit/dokumentasi/analisis independen secara paralel; perubahan pada file, API, atau skema database yang saling bergantung harus berurutan.
+- Kelompokkan perubahan terkait; hindari build APK penuh pada setiap edit kecil.
+- Pertahankan unit tests, validasi migrasi, pemeriksaan keamanan, dan acceptance testing. Optimasi tidak boleh menghapus gate kualitas.
+- Ikuti `DEVELOPMENT_ACCELERATION.md` dan `BUILD_EFFICIENCY.md` untuk pemilihan plugin, CI, cache, dan checkpoint APK.
