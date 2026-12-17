@@ -65,6 +65,26 @@ class ServiceCatalogRepositoryRoomTest {
     }
 
     @Test
+    fun catalogInsertRollsBackWhenAuditInsertFails() = runBlocking {
+        database.openHelper.writableDatabase.execSQL(
+            """CREATE TRIGGER fail_catalog_audit
+                BEFORE INSERT ON audit_events
+                WHEN NEW.eventType = 'SERVICE_CATALOG_CREATED'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced audit failure');
+                END"""
+        )
+
+        assertThrows(RuntimeException::class.java) {
+            runBlocking {
+                repository.add(admin, "GR-FAIL", "Grooming Failure", "Grooming", "sesi", 50000L, 15L)
+            }
+        }
+        assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
+        assertEquals(0, database.auditEventDao().count())
+    }
+
+    @Test
     fun duplicateItemCodeIsRejectedCaseInsensitively() = runBlocking {
         repository.add(admin, "GR-001", "Grooming Basic", "Grooming", "ekor", 85000L, 10L)
         assertThrows(IllegalArgumentException::class.java) {
