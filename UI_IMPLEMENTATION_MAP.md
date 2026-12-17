@@ -142,3 +142,10 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Item katalog nonaktif tidak muncul di pilihan dan tetap ditolak repository jika status berubah sebelum save.
 - Pengeditan draft baris transaksi lama perlu memilih ulang item master sebelum penyimpanan; jalur transaksi manual tidak lagi dipanggil dari form pembuatan bill.
 - UI belum menampilkan unit katalog/aturan multi-item ID untuk varian cost-price; kebutuhan stok dan inventory belum diimplementasikan.
+
+
+## Master layanan & item — enforcement akses
+
+- `ServiceCatalogScreen` menerima aktor login dan dependency staff/audit; seluruh mutasi memanggil `ServiceCatalogRepository` dengan aktor.
+- Repository memverifikasi ulang status dan role tersimpan pada setiap operasi tulis. UI role gate tetap dipertahankan sebagai lapisan pengalaman pengguna, bukan satu-satunya kontrol.
+- Event perubahan dan penolakan akses dicatat pada audit log lokal. Uji role enforcement berjalan melalui Room/Robolectric; tunggu CI terbaru sebelum menyatakan batch tervalidasi.
