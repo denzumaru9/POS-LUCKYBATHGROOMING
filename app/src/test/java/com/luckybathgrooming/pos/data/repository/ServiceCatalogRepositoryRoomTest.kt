@@ -109,4 +109,28 @@ class ServiceCatalogRepositoryRoomTest {
         assertEquals(1, database.serviceCatalogDao().observeActive().first().size)
         assertEquals(30L, database.serviceCatalogDao().findById(id)?.updatedAtEpochMillis)
     }
+    @Test
+    fun updateRejectsBlankRequiredFieldsAndNegativePrice() = runBlocking {
+        val id = repository.add("GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val saved = database.serviceCatalogDao().findById(id)!!
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(saved.copy(category = "  "), 20L) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(saved.copy(unit = ""), 20L) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(saved.copy(priceRupiah = -5L), 20L) }
+        }
+        assertEquals("Grooming", database.serviceCatalogDao().findById(id)?.category)
+        assertEquals(85000L, database.serviceCatalogDao().findById(id)?.priceRupiah)
+    }
+
+    @Test
+    fun setActiveRejectsInvalidId() = runBlocking {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setActive(0L, false, 10L) }
+        }
+    }
+
 }
