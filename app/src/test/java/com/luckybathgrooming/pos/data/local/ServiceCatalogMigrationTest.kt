@@ -78,6 +78,57 @@ class ServiceCatalogMigrationTest {
         helper.close()
     }
 
+    @Test
+    fun migration6To7AddsNullableCatalogIdentityAndPreservesLegacyLines() {
+        val helper = openHelper(
+            version = 6,
+            callback = object : SupportSQLiteOpenHelper.Callback(6) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("""CREATE TABLE transaction_lines (
+                        lineId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionId INTEGER NOT NULL,
+                        category TEXT NOT NULL,
+                        itemNameSnapshot TEXT NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        unitPriceSnapshot INTEGER NOT NULL,
+                        lineTotalSnapshot INTEGER NOT NULL,
+                        catId INTEGER,
+                        catNameSnapshot TEXT
+                    )""")
+                    db.execSQL("INSERT INTO transaction_lines(transactionId,category,itemNameSnapshot,quantity,unitPriceSnapshot,lineTotalSnapshot,catId,catNameSnapshot) VALUES(1,'Produk','Snack',2,5000,10000,NULL,NULL)")
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }
+        )
+        helper.writableDatabase
+        helper.close()
+
+        val upgraded = openHelper(
+            version = 7,
+            callback = object : SupportSQLiteOpenHelper.Callback(7) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    assertEquals(6, oldVersion)
+                    assertEquals(7, newVersion)
+                    PosDatabase.MIGRATION_6_7.migrate(db)
+                }
+            }
+        )
+        val db = upgraded.writableDatabase
+        val columns = mutableSetOf<String>()
+        db.query("PRAGMA table_info(transaction_lines)").use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) columns += cursor.getString(nameIndex)
+        }
+        assertTrue(columns.contains("catalogItemId"))
+        db.query("SELECT catalogItemId, itemNameSnapshot FROM transaction_lines WHERE lineId=1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(null, cursor.getString(cursor.getColumnIndexOrThrow("catalogItemId")))
+            assertEquals("Snack", cursor.getString(cursor.getColumnIndexOrThrow("itemNameSnapshot")))
+        }
+        upgraded.close()
+    }
+
     private fun createVersion5Database() {
         val helper = openHelper(
             version = 5,
