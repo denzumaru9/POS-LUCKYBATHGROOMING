@@ -163,3 +163,13 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - **Status aktual Tahap 4:** master katalog terhubung Room dan transaksi; master tarif/HPP, kamar/kapasitas, pekerja/upah, profil usaha, dan metode pembayaran masih belum tersimpan/terintegrasi.
 - Gap berikutnya: tandai item grooming inti yang memenuhi syarat HPP secara terpisah dari add-on; tambahkan migration dan test. Jangan hitung nominal HPP sampai aturan pembulatan Rupiah dipastikan.
 - Catatan status lama di bagian sebelumnya adalah historis; poin checkpoint ini menjadi status terbaru untuk merge, integrasi katalog, CI, dan APK.
+
+
+## Branding dan splash checkpoint — 2026-12-17
+
+- MainActivity.kt menampilkan simbol LuckyPet POS serta wordmark dan descriptor pada TopAppBar; Dashboard juga menampilkan identitas produk agar branding tetap jelas walau raster logo tidak termuat.
+- SplashTheme memakai AndroidX Core SplashScreen dengan latar biru utama, simbol dual-pet, dan transisi kembali ke AppTheme; dipanggil melalui installSplashScreen() sebelum Activity dibuat.
+- Manifest memakai adaptive launcher icon @mipmap/ic_launcher; foreground adalah vector mark dual-pet dengan palet biru/kuning/putih, bukan paw generik.
+- Catatan: aset logo raster resmi dari paket LuckyPet_POS_Brand_Assets.zip belum dapat dimasukkan melalui jalur konektor file teks. Vector dual-pet ini adalah mark sementara berbasis brand guideline, bukan pengganti final artwork resmi. Jika file ZIP tersedia pada workspace/Codespaces, ekstrak logo/icon final ke resource Android dan ganti resource vector sebelum rilis.
+- CI Run #228 pada commit c9a0565c5b286946ce2a51e512b693a2f5815e87 gagal satu test migrasi karena fixture upgrade full Room belum memasukkan migration v7→v8. Fixture telah diperbarui agar membuka schema v8; verifikasi CI batch branding terbaru masih menunggu.
+- Tidak ada build APK penuh yang dijalankan untuk perubahan kecil ini; sesuai aturan efisiensi, gunakan JVM CI terlebih dahulu dan build APK pada checkpoint berikutnya.
