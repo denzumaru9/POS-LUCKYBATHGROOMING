@@ -15,7 +15,7 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 ## Batas batch
 
 - UI CRUD katalog lokal kini tersedia dari menu Lainnya khusus Admin/Creator: tambah, edit, aktif/nonaktif, dan aktifkan kembali. Akses menu mengikuti role pada navigasi utama; layar katalog hanya dipanggil dari jalur Admin/Creator.
-- Belum ada integrasi pemilihan katalog item di transaksi.
+- Repository transaksi kini menyediakan `createBillFromCatalog(...)`: hanya menerima ID katalog aktif, mengambil nama/kategori/harga dari Room, dan meneruskan nilai ke alur bill yang menyimpan snapshot. UI transaksi belum menggunakan API katalog ini; input manual masih tersedia sehingga integrasi end-to-end belum selesai.
 - Belum ada konfigurasi HPP, tarif penitipan, master kamar, pekerja/upah, identitas usaha, atau printer.
 - Kategori disimpan sebagai teks untuk menjaga fleksibilitas awal; enum dan daftar kategori resmi perlu dipastikan sebelum UI diaktifkan.
 - Migration 5→6 dan Room schema validation masih harus dibuktikan lewat CI/migration test.
@@ -23,4 +23,4 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 
 ## UI katalog — batch lanjutan 2026-12-17
 
-Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. UI dan perubahan integrasi masih menunggu CI; kategori tetap teks bebas dan pemilihan katalog pada transaksi belum dibuat.
+Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. API transaksi berbasis katalog dan wiring DAO masuk ke composition root; test repository baru menguji harga snapshot serta penolakan item nonaktif. UI transaksi belum memilih katalog dan CI untuk commit integrasi ini masih berjalan. Kategori tetap teks bebas.
