@@ -12,8 +12,13 @@ import com.luckybathgrooming.pos.security.StaffRole
  * the current account state and role are reloaded inside the same Room transaction as every write.
  */
 class ServiceCatalogRepository(
-    private val dao: ServiceCatalogDao
+    private val dao: ServiceCatalogDao,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean
 ) {
+    private fun requireCurrentSession(actor: AuthenticatedUser) {
+        require(isCurrentSession(actor)) { "Sesi tidak valid atau sudah berakhir. Silakan login kembali." }
+    }
+
     private fun changeEvent(actor: AuthenticatedUser, event: String, details: String, now: Long) =
         AuditEventEntity(
             actorUserId = actor.userId,
@@ -32,6 +37,7 @@ class ServiceCatalogRepository(
         priceRupiah: Long,
         nowEpochMillis: Long
     ): Long {
+        requireCurrentSession(actor)
         val code = itemCode.trim().uppercase()
         val normalizedName = name.trim()
         val normalizedCategory = ServiceCatalogCategory.normalize(category)
@@ -61,6 +67,7 @@ class ServiceCatalogRepository(
     }
 
     suspend fun update(actor: AuthenticatedUser, item: ServiceCatalogEntity, nowEpochMillis: Long): Int {
+        requireCurrentSession(actor)
         require(item.itemId > 0L) { "Item katalog belum tersimpan." }
         val code = item.itemCode.trim().uppercase()
         val name = item.name.trim()
@@ -85,6 +92,7 @@ class ServiceCatalogRepository(
     }
 
     suspend fun setActive(actor: AuthenticatedUser, itemId: Long, active: Boolean, nowEpochMillis: Long): Int {
+        requireCurrentSession(actor)
         require(itemId > 0L) { "ID item tidak valid." }
         val changed = dao.setActiveAuthorizedWithAudit(
             actor.userId,
