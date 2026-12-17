@@ -1,5 +1,12 @@
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
+}
+
 val creatorLocalProperties = Properties().apply {
     val secretFile = rootProject.file("creator.local.properties")
     if (secretFile.isFile) secretFile.inputStream().use { load(it) }
@@ -11,13 +18,6 @@ val creatorPassword = providers.environmentVariable("LUCKYPET_CREATOR_PASSWORD")
     .orElse(creatorLocalProperties.getProperty("creator.password", ""))
 .get()
 fun asBuildConfigString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
-
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
-}
 
 android {
     namespace = "com.luckybathgrooming.pos"
