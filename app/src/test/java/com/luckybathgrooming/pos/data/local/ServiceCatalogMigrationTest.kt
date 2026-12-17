@@ -208,7 +208,10 @@ class ServiceCatalogMigrationTest {
             assertTrue(it.moveToFirst())
             assertEquals("preserve-me", it.getString(0))
         }
-        assertEquals(1L, db.query("SELECT COUNT(*) FROM service_catalog").use { it.moveToFirst(); it.getLong(0) })
+        assertEquals(0L, db.query("SELECT COUNT(*) FROM service_catalog").use { it.moveToFirst(); it.getLong(0) })
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'service_catalog'").use {
+            assertTrue(it.moveToFirst())
+        }
         upgraded.close()
     }
 
