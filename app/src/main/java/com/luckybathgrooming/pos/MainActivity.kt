@@ -12,6 +12,7 @@ import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +50,7 @@ private val Rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { PosApp() }
     }
@@ -115,11 +117,17 @@ private fun PosApp() {
                 topBar = {
                     TopAppBar(
                         title = {
-                            Image(
-                                painter = painterResource(id = R.drawable.luckypet_logo),
-                                contentDescription = "Logo LuckyPet POS",
-                                modifier = Modifier.height(52.dp).width(78.dp)
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_luckypet_mark),
+                                    contentDescription = "Simbol LuckyPet POS",
+                                    modifier = Modifier.size(38.dp)
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                                    Text("LuckyPet POS", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    Text("POINT OF SALE • PET CARE", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                                }
+                            }
                         },
                         actions = {
                             Column(horizontalAlignment = Alignment.End) {
@@ -218,11 +226,17 @@ private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (Strin
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.luckypet_logo),
-            contentDescription = "Logo LuckyPet POS",
-            modifier = Modifier.fillMaxWidth().heightIn(max = 176.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_luckypet_mark),
+                contentDescription = "Simbol LuckyPet POS",
+                modifier = Modifier.size(54.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("LuckyPet POS", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("POINT OF SALE • PET CARE MANAGEMENT", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+            }
+        }
         Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text("Point of Sale • Pet Care Management", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
