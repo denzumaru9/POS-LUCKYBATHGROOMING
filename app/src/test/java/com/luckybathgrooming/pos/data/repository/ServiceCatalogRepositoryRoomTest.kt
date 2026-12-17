@@ -327,4 +327,30 @@ class ServiceCatalogRepositoryRoomTest {
         assertEquals("SERVICE_CATALOG_ACCESS_DENIED", database.auditEventDao().latest(1).first().eventType)
     }
 
+
+    @Test
+    fun hppEligibilityCanBeEnabledOnlyForCoreGroomingCategory() = runBlocking {
+        val id = repository.add(admin, "GR-CORE", "Grooming Core", "Grooming", "ekor", 85000L, 10L, true)
+        assertEquals(true, database.serviceCatalogDao().findById(id)?.hppEligible)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(admin, "PT-001", "Penitipan", "Penitipan", "hari", 50000L, 11L, true) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(admin, "LN-001", "Add-on", "Lainnya", "pcs", 10000L, 12L, true) }
+        }
+
+        val saved = database.serviceCatalogDao().findById(id)!!
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(admin, saved.copy(category = "Lainnya"), 13L) }
+        }
+        assertEquals("Grooming", database.serviceCatalogDao().findById(id)?.category)
+        assertEquals(true, database.serviceCatalogDao().findById(id)?.hppEligible)
+    }
+
+    @Test
+    fun hppEligibilityDefaultsToFalseForExistingCatalogCreation() = runBlocking {
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        assertEquals(false, database.serviceCatalogDao().findById(id)?.hppEligible)
+    }
 }
