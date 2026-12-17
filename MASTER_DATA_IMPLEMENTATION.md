@@ -14,8 +14,13 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 
 ## Batas batch
 
-- Belum ada UI CRUD, kontrol role Admin di layar, atau integrasi pemilihan item di transaksi.
+- UI CRUD katalog lokal kini tersedia dari menu Lainnya khusus Admin/Creator: tambah, edit, aktif/nonaktif, dan aktifkan kembali. Akses menu mengikuti role pada navigasi utama; layar katalog hanya dipanggil dari jalur Admin/Creator.
+- Belum ada integrasi pemilihan katalog item di transaksi.
 - Belum ada konfigurasi HPP, tarif penitipan, master kamar, pekerja/upah, identitas usaha, atau printer.
 - Kategori disimpan sebagai teks untuk menjaga fleksibilitas awal; enum dan daftar kategori resmi perlu dipastikan sebelum UI diaktifkan.
 - Migration 5→6 dan Room schema validation masih harus dibuktikan lewat CI/migration test.
 - Batch tidak mengubah login/role, transaksi yang sudah ada, aturan bisnis, atau APK rilis.
+
+## UI katalog — batch lanjutan 2026-12-17
+
+Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. UI dan perubahan integrasi masih menunggu CI; kategori tetap teks bebas dan pemilihan katalog pada transaksi belum dibuat.
