@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate an autonomy task issue without modifying GitHub state."""
+"""Validate autonomy task issues without modifying GitHub state."""
 
 from __future__ import annotations
 
@@ -12,13 +12,8 @@ import urllib.request
 from pathlib import Path
 
 REQUIRED_SECTIONS = (
-    "Objective",
-    "Acceptance Criteria",
-    "Allowed Paths",
-    "Dependencies",
-    "Risk",
-    "Validation",
-    "Approval Required",
+    "Objective", "Acceptance Criteria", "Allowed Paths", "Dependencies",
+    "Risk", "Validation", "Approval Required",
 )
 ISSUE_REF = re.compile(r"(?<![A-Za-z0-9_])#([1-9][0-9]*)(?![0-9])")
 
@@ -27,21 +22,7 @@ class ValidationError(Exception):
     pass
 
 
-def parse_sections(body: str) -> dict[str, str]:
-    sections: dict[str, list[str]] = {}
-    current: str | None = None
-    for line in body.splitlines():
-        if line.startswith("## "):
-            heading = line[3:].strip()
-            current = heading
-            sections.setdefault(heading, [])
-        elif current is not None:
-            sections[current].append(line)
-    return {key: "\n".join(lines).strip() for key, lines in sections.items()}
-
-
-def dependency_state(repo: str, number: int, token: str) -> str:
-    url = f"https://api.github.com/repos/{repo}/issues/{number}"
+def api_get(url: str, token: str):
     request = urllib.request.Request(
         url,
         headers={
@@ -52,21 +33,36 @@ def dependency_state(repo: str, number: int, token: str) -> str:
     )
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+            return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            raise ValidationError(f"Dependency issue #{number} was not found or is inaccessible.")
-        raise ValidationError(f"GitHub API lookup failed for dependency #{number}: HTTP {exc.code}.")
+            raise ValidationError("A referenced issue was not found or is inaccessible.")
+        raise ValidationError(f"GitHub API request failed: HTTP {exc.code}.")
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise ValidationError(f"Could not verify dependency #{number}: {exc}.")
+        raise ValidationError(f"GitHub API request could not be completed: {exc}.")
+
+
+def parse_sections(body: str) -> dict[str, str]:
+    sections: dict[str, list[str]] = {}
+    current: str | None = None
+    for line in body.splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip()
+            sections.setdefault(current, [])
+        elif current is not None:
+            sections[current].append(line)
+    return {key: "\n".join(lines).strip() for key, lines in sections.items()}
+
+
+def dependency_state(repo: str, number: int, token: str) -> str:
+    payload = api_get(f"https://api.github.com/repos/{repo}/issues/{number}", token)
     if "pull_request" in payload:
-        raise ValidationError(f"Dependency #{number} is a pull request; only issue dependencies are supported.")
+        raise ValidationError(f"Dependency #{number} is a pull request; only issues are supported.")
     return str(payload.get("state", "unknown"))
 
 
 def validate(issue: dict, repo: str, token: str) -> tuple[str, list[str], list[str]]:
-    title = str(issue.get("title", ""))
-    if not title.startswith("[AUTONOMY]"):
+    if not str(issue.get("title", "")).startswith("[AUTONOMY]"):
         return "IGNORED", [], []
 
     errors: list[str] = []
@@ -88,7 +84,7 @@ def validate(issue: dict, repo: str, token: str) -> tuple[str, list[str], list[s
         residue = ISSUE_REF.sub("", dependencies_text)
         residue = re.sub(r"[\s,;\-•*]+", "", residue)
         if not matches or residue:
-            errors.append("Dependencies must be 'None' or a list containing only same-repository issue references such as #42.")
+            errors.append("Dependencies must be 'None' or only issue references such as #42.")
         else:
             dependencies = [int(value) for value in matches]
             if len(dependencies) != len(set(dependencies)):
@@ -97,27 +93,38 @@ def validate(issue: dict, repo: str, token: str) -> tuple[str, list[str], list[s
                 errors.append("A task cannot depend on itself.")
 
     if errors:
-        return "INVALID", errors, notes
+        return "INVALID", errors, []
 
-    if str(issue.get("state", "open")) == "closed":
-        return "CLOSED", [], notes
-
-    open_dependencies: list[int] = []
-    for number in dependencies:
-        state = dependency_state(repo, number, token)
-        if state != "closed":
-            open_dependencies.append(number)
-
+    open_dependencies = [
+        number for number in dependencies
+        if dependency_state(repo, number, token) != "closed"
+    ]
     if open_dependencies:
         notes.append("Open dependencies: " + ", ".join(f"#{n}" for n in open_dependencies))
         return "BLOCKED", [], notes
 
-    if dependencies:
-        notes.append("All dependencies are closed.")
-    else:
-        notes.append("No dependencies declared.")
-    notes.append(f"Risk recorded as: {risk}. Risk level does not grant execution approval.")
+    notes.append("All dependencies are closed." if dependencies else "No dependencies declared.")
+    notes.append(f"Risk recorded as: {risk}; this does not authorize execution.")
     return "READY_FOR_REVIEW", [], notes
+
+
+def open_autonomy_tasks(repo: str, token: str) -> list[dict]:
+    tasks: list[dict] = []
+    page = 1
+    while True:
+        url = f"https://api.github.com/repos/{repo}/issues?state=open&per_page=100&page={page}"
+        batch = api_get(url, token)
+        if not isinstance(batch, list):
+            raise ValidationError("GitHub returned an unexpected issue-list response.")
+        tasks.extend(
+            item for item in batch
+            if "pull_request" not in item
+            and str(item.get("title", "")).startswith("[AUTONOMY]")
+        )
+        if len(batch) < 100:
+            break
+        page += 1
+    return tasks
 
 
 def main() -> int:
@@ -135,33 +142,45 @@ def main() -> int:
         return 0
 
     try:
-        status, errors, notes = validate(issue, repo, token)
+        # Closing any issue may satisfy dependencies, so re-evaluate the open queue.
+        targets = open_autonomy_tasks(repo, token) if event.get("action") == "closed" else [issue]
+        reports = []
+        invalid_found = False
+        for task in targets:
+            status, errors, notes = validate(task, repo, token)
+            invalid_found = invalid_found or status == "INVALID"
+            reports.append((task, status, errors, notes))
     except ValidationError as exc:
-        status, errors, notes = "BLOCKED", [str(exc)], []
+        reports = [(issue, "BLOCKED", [str(exc)], [])]
+        invalid_found = False
 
-    summary = [
-        f"## Autonomy task coordinator — issue #{issue.get('number', '?')}",
+    output: list[str] = ["## Autonomy task coordinator", ""]
+    if event.get("action") == "closed":
+        output.append("Queue re-evaluation triggered by an issue closure.")
+    for task, status, errors, notes in reports:
+        output += [
+            "",
+            f"### Issue #{task.get('number', '?')}: {task.get('title', '(untitled)')}",
+            f"- **Result:** {status}",
+            f"- **Issue:** {task.get('html_url', '')}",
+        ]
+        if errors:
+            output += ["- **Validation errors:**"] + [f"  - {item}" for item in errors]
+        if notes:
+            output += ["- **Notes:**"] + [f"  - {item}" for item in notes]
+    output += [
         "",
-        f"- **Task:** {issue.get('title', '(untitled)')}",
-        f"- **Result:** {status}",
-        f"- **Issue:** {issue.get('html_url', '')}",
-        "",
-    ]
-    if errors:
-        summary += ["### Validation errors", *[f"- {item}" for item in errors], ""]
-    if notes:
-        summary += ["### Notes", *[f"- {item}" for item in notes], ""]
-    summary += [
         "> Read-only result. READY_FOR_REVIEW is not authorization to execute, merge, deploy, or release.",
         "",
     ]
 
+    rendered = "\n".join(output)
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as handle:
-            handle.write("\n".join(summary))
-    print("\n".join(summary))
-    return 1 if status == "INVALID" else 0
+            handle.write(rendered)
+    print(rendered)
+    return 1 if invalid_found else 0
 
 
 if __name__ == "__main__":
