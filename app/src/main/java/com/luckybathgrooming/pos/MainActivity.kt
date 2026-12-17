@@ -169,7 +169,7 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
+                        PendingStagesScreen()
                     }
                 }
             }
