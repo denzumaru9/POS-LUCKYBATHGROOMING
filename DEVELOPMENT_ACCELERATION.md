@@ -61,3 +61,11 @@ Optimize elapsed time to a verified, usable offline POS—not number of commits,
 ## JVM testing cadence (required)
 
 Apply the shared policy in `BUILD_EFFICIENCY.md`: docs-only edits do not need JVM tests; UI/resource-only edits use focused review/checks; small logic edits run focused JVM tests; each coherent logic/security/database batch runs the full JVM unit-test suite; milestones run the full suite plus relevant integration/migration tests; pre-release runs the full suite, release APK build, and vivo Y16 acceptance. Do not build a full APK for every small edit. Never suppress a relevant failing test to accelerate delivery, and never treat JVM success as proof of APK/device acceptance.
+
+
+## UI parallelism while CI is running — 2026-12-17
+
+- Continue independent UI drafts while a prior CI run is active to reduce wall-clock time; avoid touching shared dependencies or files under validation unless reviewed.
+- Follow `UI_STAGE_IMPLEMENTATION_RULES.md` and `UI_IMPLEMENTATION_MAP.md` to prevent duplicated screens and inconsistent business behavior.
+- Clearly label unconnected drafts and never fake persistence, calculations, permissions, approvals, backup/restore, or exports.
+- Batch related UI work; keep role/security/business logic gates and tests intact. Record actual CI results, not pending status as success.
