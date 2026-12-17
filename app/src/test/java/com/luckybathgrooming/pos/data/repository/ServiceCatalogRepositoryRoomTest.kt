@@ -127,7 +127,7 @@ class ServiceCatalogRepositoryRoomTest {
     }
 
     @Test
-    fun setActiveRejectsInvalidId() = runBlocking {
+    fun setActiveRejectsInvalidId(): Unit = runBlocking {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.setActive(0L, false, 10L) }
         }
