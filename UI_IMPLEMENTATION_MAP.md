@@ -109,3 +109,11 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Draft hanya state layar lokal untuk preview; belum menyimpan database, menghitung bisnis, melakukan approval, export, backup/restore, atau acceptance.
 - Role enforcement, repository/domain, audit, validasi operasional dan test integrasi tetap gate aktivasi.
 - Aturan kerja: `UI_STAGE_IMPLEMENTATION_RULES.md`. CI untuk batch ini belum diverifikasi.
+
+
+## Draft pengaturan master data tahap 4 — batch 2026-12-17
+
+- `PendingStageDraftScreen.kt` kini menyediakan draft form konfigurasi HPP grooming, tarif penitipan VIP/Normal, kamar/kapasitas, pekerja/upah harian, identitas usaha, metode pembayaran, dan printer.
+- Draft dibuka dari detail Tahap 4 di `PendingStagesScreen.kt`; tidak menambah hub/menu baru.
+- Form masih local Compose state dan preview-only. Katalog layanan adalah bagian Tahap 4 yang sudah terhubung Room; field konfigurasi lainnya belum tersimpan dan belum menjadi master operasional.
+- HPP grooming tidak berlaku untuk add-on; nilai tarif belum dikarang. CI dan compile untuk commit batch ini harus diperiksa; APK/device test belum dilakukan.
