@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.local
 
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -126,6 +127,88 @@ class ServiceCatalogMigrationTest {
             assertEquals(null, cursor.getString(cursor.getColumnIndexOrThrow("catalogItemId")))
             assertEquals("Snack", cursor.getString(cursor.getColumnIndexOrThrow("itemNameSnapshot")))
         }
+        upgraded.close()
+    }
+
+    @Test
+    fun fullRoomUpgradeFromVersion5To7PreservesLegacyBusinessData() {
+        val legacy = openHelper(
+            version = 5,
+            callback = object : SupportSQLiteOpenHelper.Callback(5) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }
+        )
+        val oldDb = legacy.writableDatabase
+        oldDb.execSQL("CREATE TABLE customers (customerId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, notes TEXT NOT NULL, createdAtEpochMillis INTEGER NOT NULL)")
+        oldDb.execSQL("CREATE TABLE cats (catId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, customerId INTEGER NOT NULL, name TEXT NOT NULL, breed TEXT NOT NULL, sex TEXT NOT NULL, birthDate TEXT NOT NULL, notes TEXT NOT NULL, createdAtEpochMillis INTEGER NOT NULL, FOREIGN KEY(customerId) REFERENCES customers(customerId) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        oldDb.execSQL("CREATE INDEX index_cats_customerId ON cats(customerId)")
+        oldDb.execSQL("CREATE TABLE pos_transactions (transactionId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, transactionCode TEXT NOT NULL, customerId INTEGER NOT NULL, customerNameSnapshot TEXT NOT NULL, customerPhoneSnapshot TEXT NOT NULL, createdAtEpochMillis INTEGER NOT NULL, subtotal INTEGER NOT NULL, totalAmount INTEGER NOT NULL, status TEXT NOT NULL, FOREIGN KEY(customerId) REFERENCES customers(customerId) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        oldDb.execSQL("CREATE INDEX index_pos_transactions_customerId ON pos_transactions(customerId)")
+        oldDb.execSQL("CREATE UNIQUE INDEX index_pos_transactions_transactionCode ON pos_transactions(transactionCode)")
+        oldDb.execSQL("CREATE TABLE transaction_lines (lineId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, transactionId INTEGER NOT NULL, category TEXT NOT NULL, itemNameSnapshot TEXT NOT NULL, quantity INTEGER NOT NULL, unitPriceSnapshot INTEGER NOT NULL, lineTotalSnapshot INTEGER NOT NULL, catId INTEGER, catNameSnapshot TEXT, FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE CASCADE, FOREIGN KEY(catId) REFERENCES cats(catId) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        oldDb.execSQL("CREATE INDEX index_transaction_lines_transactionId ON transaction_lines(transactionId)")
+        oldDb.execSQL("CREATE INDEX index_transaction_lines_catId ON transaction_lines(catId)")
+        oldDb.execSQL("CREATE TABLE transaction_payments (paymentId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, transactionId INTEGER NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, receivedAtEpochMillis INTEGER NOT NULL, reference TEXT NOT NULL, recordedByUserId INTEGER, FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        oldDb.execSQL("CREATE INDEX index_transaction_payments_transactionId ON transaction_payments(transactionId)")
+        oldDb.execSQL("CREATE TABLE staff_users (userId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, displayName TEXT NOT NULL, username TEXT NOT NULL, role TEXT NOT NULL, passwordSalt TEXT NOT NULL, passwordHash TEXT NOT NULL, active INTEGER NOT NULL, failedAttempts INTEGER NOT NULL, lockedUntilEpochMillis INTEGER NOT NULL, createdAtEpochMillis INTEGER NOT NULL, updatedAtEpochMillis INTEGER NOT NULL)")
+        oldDb.execSQL("CREATE UNIQUE INDEX index_staff_users_username ON staff_users(username)")
+        oldDb.execSQL("CREATE TABLE audit_events (eventId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, actorUserId INTEGER, subjectUserId INTEGER, eventType TEXT NOT NULL, details TEXT NOT NULL, occurredAtEpochMillis INTEGER NOT NULL)")
+        oldDb.execSQL("CREATE INDEX index_audit_events_occurredAtEpochMillis ON audit_events(occurredAtEpochMillis)")
+        oldDb.execSQL("CREATE INDEX index_audit_events_actorUserId ON audit_events(actorUserId)")
+        oldDb.execSQL("CREATE INDEX index_audit_events_subjectUserId ON audit_events(subjectUserId)")
+        oldDb.execSQL("CREATE TRIGGER audit_events_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events are append-only'); END")
+        oldDb.execSQL("CREATE TRIGGER audit_events_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events are append-only'); END")
+        oldDb.execSQL("INSERT INTO customers VALUES(1, 'Customer Lama', '08123456789', 'Alamat lama', 'Catatan lama', 100)")
+        oldDb.execSQL("INSERT INTO cats VALUES(2, 1, 'Mochi', 'Domestic', 'Betina', '2022-01-01', 'Kucing lama', 101)")
+        oldDb.execSQL("INSERT INTO pos_transactions VALUES(3, 'POS-LEGACY-001', 1, 'Customer Snapshot', '08123456789', 102, 125000, 125000, 'PAID')")
+        oldDb.execSQL("INSERT INTO transaction_lines VALUES(4, 3, 'Grooming', 'Grooming Basic', 1, 125000, 125000, 2, 'Mochi')")
+        oldDb.execSQL("INSERT INTO transaction_payments VALUES(5, 3, 125000, 'Tunai', 103, 'REF-OLD', 6)")
+        oldDb.execSQL("INSERT INTO staff_users VALUES(6, 'Admin Lama', 'admin.lama', 'ADMIN', 'salt', 'hash', 1, 0, 0, 90, 90)")
+        oldDb.execSQL("INSERT INTO audit_events VALUES(7, 6, NULL, 'LEGACY_EVENT', 'preserve-me', 104)")
+        legacy.close()
+
+        val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7)
+            .allowMainThreadQueries()
+            .build()
+        val db = upgraded.openHelper.writableDatabase
+
+        // Opening the real Room database validates the complete v7 schema after both migrations.
+        db.query("SELECT name FROM customers WHERE customerId=1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Customer Lama", it.getString(0))
+        }
+        db.query("SELECT name FROM cats WHERE catId=2").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Mochi", it.getString(0))
+        }
+        db.query("SELECT transactionCode FROM pos_transactions WHERE transactionId=3").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("POS-LEGACY-001", it.getString(0))
+        }
+        db.query("SELECT catalogItemId, itemNameSnapshot, unitPriceSnapshot, catId FROM transaction_lines WHERE lineId=4").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(null, it.getString(it.getColumnIndexOrThrow("catalogItemId")))
+            assertEquals("Grooming Basic", it.getString(it.getColumnIndexOrThrow("itemNameSnapshot")))
+            assertEquals(125000L, it.getLong(it.getColumnIndexOrThrow("unitPriceSnapshot")))
+            assertEquals(2L, it.getLong(it.getColumnIndexOrThrow("catId")))
+        }
+        db.query("SELECT amount, method, reference FROM transaction_payments WHERE paymentId=5").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(125000L, it.getLong(0))
+            assertEquals("Tunai", it.getString(1))
+            assertEquals("REF-OLD", it.getString(2))
+        }
+        db.query("SELECT username FROM staff_users WHERE userId=6").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("admin.lama", it.getString(0))
+        }
+        db.query("SELECT details FROM audit_events WHERE eventId=7").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("preserve-me", it.getString(0))
+        }
+        assertEquals(1L, db.query("SELECT COUNT(*) FROM service_catalog").use { it.moveToFirst(); it.getLong(0) })
         upgraded.close()
     }
 
