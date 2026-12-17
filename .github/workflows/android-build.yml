@@ -80,12 +80,12 @@ jobs:
       - name: Run JVM unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK (manual checkpoint only)
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+      - name: Build debug APK (temporary one-time checkpoint)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_apk == true)
         uses: actions/upload-artifact@v4
         with:
           name: luckybathgrooming-debug-apk
