@@ -13,7 +13,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CatEntity::class,
         PosTransactionEntity::class,
         TransactionLineEntity::class,
-        TransactionPaymentEntity::class
+        TransactionPaymentEntity::class,
+        StaffUserEntity::class
     ],
     version = 3,
     exportSchema = true
@@ -21,6 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 abstract class PosDatabase : RoomDatabase() {
     abstract fun customerCatDao(): CustomerCatDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun staffUserDao(): StaffUserDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -84,6 +86,27 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS staff_users (
+                        userId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        displayName TEXT NOT NULL,
+                        username TEXT NOT NULL,
+                        role TEXT NOT NULL,
+                        passwordSalt TEXT NOT NULL,
+                        passwordHash TEXT NOT NULL,
+                        active INTEGER NOT NULL,
+                        failedAttempts INTEGER NOT NULL,
+                        lockedUntilEpochMillis INTEGER NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )"""
+                )
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_staff_users_username ON staff_users(username)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -94,7 +117,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
