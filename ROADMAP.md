@@ -21,9 +21,11 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Buat proyek Android Kotlin + Jetpack Compose.
 - Tetapkan arsitektur berlapis: UI, domain/use cases, data/repository.
 - Siapkan dependency injection, navigasi, tema, format Rupiah, dan penanganan error.
-- Tetapkan minimum Android SDK setelah kompatibilitas perangkat ditentukan.
+- Perangkat acuan utama: **vivo Y16** (profil acuan Android 12 / Funtouch OS 12, layar 6,51 inci HD+; varian RAM 3 GB/4 GB perlu diperhatikan).
+- Konfigurasi proyek saat ini: minSdk 26, targetSdk 36, compileSdk 36. Android 12 memenuhi minimum SDK, tetapi kecocokan final harus dibuktikan pada perangkat fisik.
+- Sesuaikan layout Compose untuk layar perangkat acuan dan jaga penggunaan memori agar wajar pada varian RAM rendah.
 - Siapkan antarmuka printer (printer abstraction) agar modul transaksi tidak bergantung pada merek/model printer.
-- Hasil: aplikasi dapat dibangun dan dijalankan pada emulator/perangkat.
+- Hasil: aplikasi dapat dibangun, dipasang, dibuka, dan menjalankan alur dasar pada vivo Y16; keberhasilan build saja tidak memenuhi hasil tahap.
 
 ## Tahap 3 — Database lokal dan keamanan
 - Implementasikan Room/SQLite dan skema awal.
