@@ -28,7 +28,7 @@ class AuthRepositoryRoomTest {
         database = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
-        ).allowMainThreadQueries().build()
+        ).addCallback(PosDatabase.AUDIT_CALLBACK).allowMainThreadQueries().build()
         repository = AuthRepository(database.staffUserDao(), database.auditEventDao())
     }
 
