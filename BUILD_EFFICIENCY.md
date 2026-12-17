@@ -26,7 +26,8 @@ Reduce LuckyPet POS development turnaround time without sacrificing correctness,
 - Use Gradle caching through `gradle/actions/setup-gradle`.
 - Keep routine push/PR validation focused on unit tests.
 - Keep debug APK assembly and artifact upload behind manual `workflow_dispatch`.
-- Avoid redundant runs and do not cancel an in-progress run just to obtain a newer status.
+- Keep in-progress CI jobs alive when new commits arrive; newer runs queue instead of cancelling useful validation. Minimize redundant pushes so the queue does not grow.
+- Ensure pull requests targeting either `main` or `feature/android-ui-foundation` can run the same code-validation workflow when relevant app/build files change.
 - Consider reducing SDK installation only after verifying the exact SDK requirements of the Gradle test task; never remove required packages based on guesswork.
 
 ## Completion standard
