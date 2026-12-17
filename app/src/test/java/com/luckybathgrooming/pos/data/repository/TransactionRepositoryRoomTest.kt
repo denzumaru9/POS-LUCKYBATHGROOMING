@@ -107,7 +107,7 @@ class TransactionRepositoryRoomTest {
             com.luckybathgrooming.pos.data.local.ServiceCatalogEntity(
                 itemCode = "GRM-001",
                 name = "Grooming Standard",
-                category = "Grooming",
+                category = " gRoOmInG ",
                 unit = "sesi",
                 priceRupiah = 125_000L,
                 createdAtEpochMillis = 1L,
@@ -124,6 +124,7 @@ class TransactionRepositoryRoomTest {
         )
         val savedLine = repository.getLines(transactionId).single()
 
+        assertEquals("Grooming", savedLine.category)
         assertEquals("Grooming Standard", savedLine.itemNameSnapshot)
         assertEquals(125_000L, savedLine.unitPriceSnapshot)
         assertEquals(125_000L, savedLine.lineTotalSnapshot)
@@ -223,6 +224,40 @@ class TransactionRepositoryRoomTest {
             }
         }
         assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun unknownCategoryIsRejectedBeforeBillPersistence() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Unknown Category Customer", createdAtEpochMillis = 1L)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.createBill(
+                    customerId = customerId,
+                    lines = listOf(NewTransactionLine("Groomming", "Unknown", 1, 10000L)),
+                    paymentAmount = 0L,
+                    paymentMethod = "",
+                    nowEpochMillis = 2L
+                )
+            }
+        }
+        assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun legacyProductCategoryAliasIsNormalizedToLainnya() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Product Alias Customer", createdAtEpochMillis = 1L)
+        )
+        val transactionId = repository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine(" Produk ", "Snack", 1, 5000L)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 3L
+        )
+        assertEquals("Lainnya", repository.getLines(transactionId).single().category)
     }
 
     @Test
