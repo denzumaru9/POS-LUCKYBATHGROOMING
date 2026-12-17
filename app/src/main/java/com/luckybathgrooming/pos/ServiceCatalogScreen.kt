@@ -23,7 +23,7 @@ import java.util.Locale
 private val CatalogRupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 
 @Composable
-fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, staffDao: com.luckybathgrooming.pos.data.local.StaffUserDao, auditDao: com.luckybathgrooming.pos.data.local.AuditEventDao, onBack: () -> Unit) {
+fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, onBack: () -> Unit) {
     val items by dao.observeAll().collectAsState(initial = emptyList())
     val repository = remember(dao) { ServiceCatalogRepository(dao) }
     val scope = rememberCoroutineScope()
