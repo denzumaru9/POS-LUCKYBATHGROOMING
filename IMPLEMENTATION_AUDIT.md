@@ -138,3 +138,11 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 
 - Menambahkan `ServiceCatalogMigrationTest` untuk menjalankan SQL migrasi v5→v6 pada SQLite database ber-versi 5 dan memverifikasi tabel, kolom, indeks, serta insert/read.
 - Tes bersifat terisolasi untuk migration 5→6; belum merupakan Room MigrationTestHelper terhadap schema v5 penuh dan belum membuktikan preservation data tabel lama. CI terbaru untuk batch ini masih harus diverifikasi setelah commit tes.
+
+
+## Security boundary review — catalog CRUD — 2026-12-17
+
+- Current navigation exposes Master Katalog only to Admin/Creator, but `ServiceCatalogRepository` mutation methods accept no authenticated actor and do not re-check account status/role. This is UI-level restriction, not a repository/domain authorization boundary.
+- Before production activation, move catalog mutations behind an authorized use case/repository contract that validates the current actor against persisted active account + role, and test Kasir/Karyawan rejection, inactive-account rejection, Admin/Creator success, and Creator/Admin hierarchy limits. Do not treat hidden navigation as authorization.
+- This review is recorded as a security gap; no role bypass was introduced in this batch. The new migration test validates only the isolated 5→6 catalog SQL, not full Room v5 upgrade preservation.
+- CI run #172 for HEAD `bc9bd6c6b606e6b3833d6bc40879ea60233e6080` is pending; no success claim until it completes.
