@@ -9,6 +9,8 @@ import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.paymentStatus
+import androidx.room.withTransaction
+import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
@@ -29,7 +31,8 @@ data class NewTransactionLine(
 class TransactionRepository(
     private val transactionDao: TransactionDao,
     private val customerCatDao: CustomerCatDao,
-    private val serviceCatalogDao: ServiceCatalogDao? = null
+    private val serviceCatalogDao: ServiceCatalogDao,
+    private val database: PosDatabase
 ) {
     /** Resolves bill lines from active catalog records so transaction prices are sourced
      * from local master data and copied into immutable transaction snapshots. */
@@ -44,21 +47,26 @@ class TransactionRepository(
         val catalog = serviceCatalogDao
             ?: throw IllegalStateException("Katalog layanan belum tersedia pada repository transaksi.")
         require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
-        val resolvedLines = catalogItems.map { requested ->
-            require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
-            val item = catalog.findById(requested.itemId)
-                ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
-            require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
-            NewTransactionLine(
-                category = item.category,
-                itemName = item.name,
-                quantity = requested.quantity,
-                unitPrice = item.priceRupiah,
-                catId = requested.catId,
-                catalogItemId = item.itemId
-            )
+        // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
+        // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
+        // between resolving the master item and committing the bill.
+        return database.withTransaction {
+            val resolvedLines = catalogItems.map { requested ->
+                require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
+                val item = catalog.findById(requested.itemId)
+                    ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
+                require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
+                NewTransactionLine(
+                    category = item.category,
+                    itemName = item.name,
+                    quantity = requested.quantity,
+                    unitPrice = item.priceRupiah,
+                    catId = requested.catId,
+                    catalogItemId = item.itemId
+                )
+            }
+            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
         }
-        return createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
     }
 
     fun observeCatalogActive(): Flow<List<ServiceCatalogEntity>> =
