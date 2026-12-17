@@ -518,3 +518,15 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 7. Admin dapat melihat status backup, menjalankan retry/ekspor ulang, dan memilih ulang dokumen tujuan.
 8. Restore membaca workbook, memvalidasi format/versi, ID, relasi, dan konsistensi angka; meminta konfirmasi; serta membuat backup kondisi database saat ini sebelum mengganti/memulihkan data bila memungkinkan.
 9. Setelah aplikasi di-uninstall, dokumen bersama tidak ikut dihapus oleh Android. Setelah instalasi ulang, pengguna memilih kembali dokumen melalui SAF bila izin akses sebelumnya tidak berlaku.
+
+
+## Alur otorisasi, audit, dan operasi sensitif
+
+1. Setelah login, sistem memuat identitas dan peran akun. Setiap use case memeriksa izin eksplisit; repository/data layer juga menolak operasi tanpa otorisasi yang sah.
+2. Pembuatan Creator tidak tersedia di menu Admin maupun pembuatan staf biasa. Creator hanya disiapkan melalui jalur bootstrap khusus yang dilindungi dan tidak dapat dinonaktifkan melalui pengelolaan staf biasa.
+3. Admin mengelola akun Kasir/Karyawan. Penonaktifan memblokir login tanpa menghapus akun atau relasi historis. Semua perubahan akun/peran/status dicatat ke audit trail.
+4. Kasir dapat mengirim permintaan refund/pembatalan. Sistem menyimpan pemohon dan pelaksana, lalu mewajibkan persetujuan oleh Admin yang berbeda. Kasir tidak dapat menyetujui permintaannya sendiri.
+5. Karyawan hanya menerima tampilan data pribadi dan tugas yang ditugaskan kepadanya; query/repository harus membatasi cakupan data berdasarkan user ID aktif.
+6. Perubahan harga/master, HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun menghasilkan audit event yang tidak dapat dihapus melalui UI Admin. Koreksi dicatat sebagai event baru.
+7. Restore, perubahan password, dan persetujuan refund meminta autentikasi ulang. Jika verifikasi gagal atau sesi tidak valid, operasi dibatalkan.
+8. Semua penolakan otorisasi dicatat secara aman bila relevan, tanpa menyimpan password/token atau data sensitif yang tidak diperlukan.
