@@ -36,6 +36,8 @@ class AuthRepositoryRoomTest {
         database.close()
     }
 
+    private fun adminActor() = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+
     @Test
     fun firstAdminCanBeCreatedAndLoginSucceeds() = runBlocking {
         assertFalse(repository.hasAnyUser())
@@ -61,7 +63,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun inactiveAccountCannotLogin() = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        repository.setUserActive(id, false, 2L)
+        repository.setUserActive(adminActor(), id, false, 2L)
 
         val result = repository.login("admin", "rahasia1234".toCharArray(), 3L)
         assertTrue(result is LoginResult.Rejected)
@@ -86,6 +88,16 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
+    fun cashierCannotManageStaffAccounts() = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val cashier = AuthenticatedUser(2L, "Kasir", "kasir", StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.listStaff(cashier) } }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.createStaff(cashier, "Petugas", "petugas", "rahasia1234".toCharArray(), StaffRole.KARYAWAN, 2L) }
+        }
+    }
+
+    @Test
     fun fifthFailedLoginTemporarilyLocksAccount() = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
 
@@ -103,7 +115,7 @@ class AuthRepositoryRoomTest {
         for (role in listOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
             assertThrows(IllegalArgumentException::class.java) {
                 runBlocking {
-                    repository.createStaff("Petugas", "staff${role.name.lowercase()}", "rahasia1234".toCharArray(), role, 2L)
+                    repository.createStaff(adminActor(), "Petugas", "staff${role.name.lowercase()}", "rahasia1234".toCharArray(), role, 2L)
                 }
             }
         }
