@@ -207,6 +207,62 @@ class ServiceCatalogRepositoryRoomTest {
 
 
     @Test
+    fun invalidCategoryIsRejectedOnCreateAndUpdate() = runBlocking {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(admin, "BAD-001", "Unknown", "Groomming", "pcs", 1000L, 10L) }
+        }
+        val id = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 11L)
+        val saved = database.serviceCatalogDao().findById(id)!!
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.update(admin, saved.copy(category = "Boarding"), 12L) }
+        }
+        assertEquals("Grooming", database.serviceCatalogDao().findById(id)?.category)
+    }
+
+    @Test
+    fun creatorCanPerformEveryCatalogMutation() = runBlocking {
+        val creatorId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Creator Test", username = "creator.test", role = StaffRole.CREATOR.name,
+                passwordSalt = "salt", passwordHash = "hash", createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val creator = AuthenticatedUser(creatorId, "Creator Test", "creator.test", StaffRole.CREATOR)
+        val id = repository.add(creator, "CR-001", "Catalog Item", "Lainnya", "pcs", 12000L, 10L)
+        val saved = database.serviceCatalogDao().findById(id)!!
+        assertEquals(1, repository.update(creator, saved.copy(name = "Updated Item"), 11L))
+        assertEquals(1, repository.setActive(creator, id, false, 12L))
+        assertEquals(1, repository.setActive(creator, id, true, 13L))
+        assertEquals("Updated Item", database.serviceCatalogDao().findById(id)?.name)
+        assertEquals(true, database.serviceCatalogDao().findById(id)?.active)
+        assertEquals(4, database.auditEventDao().count())
+    }
+
+    @Test
+    fun cashierAndEmployeeCannotUpdateOrChangeCatalogActivation() = runBlocking {
+        val itemId = repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 10L)
+        val saved = database.serviceCatalogDao().findById(itemId)!!
+        for (role in listOf(StaffRole.KASIR, StaffRole.KARYAWAN)) {
+            val username = role.name.lowercase()
+            val userId = database.staffUserDao().insert(
+                StaffUserEntity(
+                    displayName = role.name, username = username, role = role.name,
+                    passwordSalt = "salt", passwordHash = "hash", createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+                )
+            )
+            val actor = AuthenticatedUser(userId, role.name, username, role)
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { repository.update(actor, saved.copy(name = "Unauthorized"), 20L) }
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { repository.setActive(actor, itemId, false, 21L) }
+            }
+        }
+        assertEquals("Basic", database.serviceCatalogDao().findById(itemId)?.name)
+        assertEquals(true, database.serviceCatalogDao().findById(itemId)?.active)
+    }
+
+    @Test
     fun cashierCannotMutateCatalogAndDeniedAttemptIsAudited() = runBlocking {
         val cashierId = database.staffUserDao().insert(
             StaffUserEntity(
