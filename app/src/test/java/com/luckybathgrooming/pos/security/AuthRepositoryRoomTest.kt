@@ -54,10 +54,9 @@ class AuthRepositoryRoomTest {
     fun firstAdminCannotBeCreatedTwice(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking {
-                repository.createFirstAdmin("Admin Kedua", "admin2", "rahasia5678".toCharArray(), 2L)
-            }
+            runBlocking { repository.createFirstAdmin("Admin Kedua", "admin2", "rahasia5678".toCharArray(), 2L) }
         }
+        Unit
     }
 
     @Test
@@ -73,7 +72,7 @@ class AuthRepositoryRoomTest {
     fun lastActiveAdminCannotBeDeactivated() = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.setUserActive(id, false, 2L) }
+            runBlocking { repository.setUserActive(adminActor(), id, false, 2L) }
         }
         assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
     }
