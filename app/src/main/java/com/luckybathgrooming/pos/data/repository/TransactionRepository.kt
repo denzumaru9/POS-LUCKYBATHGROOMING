@@ -23,7 +23,8 @@ data class NewTransactionLine(
     val quantity: Int,
     val unitPrice: Long,
     val catId: Long? = null,
-    val catalogItemId: Long? = null
+    val catalogItemId: Long? = null,
+    val hppEligibleSnapshot: Boolean = false
 ) {
     val lineTotal: Long get() = Math.multiplyExact(quantity.toLong(), unitPrice)
 }
@@ -61,7 +62,8 @@ class TransactionRepository(
                     quantity = requested.quantity,
                     unitPrice = item.priceRupiah,
                     catId = requested.catId,
-                    catalogItemId = item.itemId
+                    catalogItemId = item.itemId,
+                    hppEligibleSnapshot = item.hppEligible
                 )
             }
             createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
@@ -157,7 +159,8 @@ class TransactionRepository(
                 lineTotalSnapshot = line.lineTotal,
                 catId = line.catId,
                 catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
-                catalogItemId = line.catalogItemId
+                catalogItemId = line.catalogItemId,
+                hppEligibleSnapshot = line.hppEligibleSnapshot
             )
         }
         val payment = if (paymentAmount > 0L) {
