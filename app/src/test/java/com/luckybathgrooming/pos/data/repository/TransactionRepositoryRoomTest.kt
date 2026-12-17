@@ -33,7 +33,8 @@ class TransactionRepositoryRoomTest {
         repository = TransactionRepository(
             database.transactionDao(),
             database.customerCatDao(),
-            database.serviceCatalogDao()
+            database.serviceCatalogDao(),
+            database
         )
     }
 
