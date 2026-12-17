@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AuditEventEntity::class,
         ServiceCatalogEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -177,6 +177,13 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Preserve old transaction lines and exclude them from HPP unless their snapshot is explicit.
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN hppEligibleSnapshot INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -206,7 +213,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
