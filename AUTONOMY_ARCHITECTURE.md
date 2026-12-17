@@ -190,7 +190,7 @@ Arsitektur belum dinyatakan aktif penuh sebelum:
 - Tidak ditemukan PR terbuka saat audit.
 - Workflow yang ditemukan: `.github/workflows/android-build.yml`.
 - Workflow saat ini memicu tes JVM pada push/PR dengan path filter Android; build APK dan upload artifact hanya saat `workflow_dispatch`.
-- Workflow memakai `cancel-in-progress: true`; risiko pembatalan run sebelumnya perlu ditangani sebelum event automation diparalelkan.
+- Pada audit awal workflow memakai `cancel-in-progress: true`. Setelah audit, branch `feature/android-ui-foundation` telah diperbarui menjadi `cancel-in-progress: false`, sehingga run validasi yang sedang berjalan tidak dibatalkan oleh commit baru. Perubahan ini belum tentu berlaku pada default branch sampai perubahan branch pengembangan diterima.
 - Dokumen `DEVELOPMENT_ACCELERATION.md`, `BUILD_EFFICIENCY.md`, `ROADMAP.md`, `UI_IMPLEMENTATION_MAP.md`, `IMPLEMENTATION_AUDIT.md`, `RULES.md`, dan `COMMANDS.md` sudah menjadi dasar kebijakan.
 - Branch `feature/android-ui-foundation` adalah basis desain. Perubahan otomatisasi tahap berikutnya harus tetap terpisah dari perubahan fitur POS.
 - Belum ada bukti bahwa agent worker, task queue, webhook/event coordinator, atau AI coding execution telah dipasang.
