@@ -9,6 +9,9 @@ interface StaffUserDao {
     @Query("SELECT COUNT(*) FROM staff_users")
     suspend fun countUsers(): Int
 
+    @Query("SELECT COUNT(*) FROM staff_users WHERE role = 'ADMIN' AND active = 1")
+    suspend fun countActiveAdmins(): Int
+
     @Query("SELECT * FROM staff_users WHERE username = :username COLLATE NOCASE LIMIT 1")
     suspend fun findByUsername(username: String): StaffUserEntity?
 
