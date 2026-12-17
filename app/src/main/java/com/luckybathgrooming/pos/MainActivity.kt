@@ -10,6 +10,7 @@ import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
@@ -78,10 +80,11 @@ private fun PosApp() {
             containerColor = CanvasColor,
             topBar = {
                 TopAppBar(title = {
-                    Column {
-                        Text("LuckyPet POS", fontWeight = FontWeight.Bold, color = Ink)
-                        Text("POINT OF SALE", fontSize = 10.sp, letterSpacing = 1.5.sp, color = Muted)
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.luckypet_logo),
+                        contentDescription = "Logo LuckyPet POS",
+                        modifier = Modifier.height(52.dp).width(78.dp)
+                    )
                 })
             },
             bottomBar = {
@@ -132,6 +135,11 @@ private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (Strin
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.luckypet_logo),
+            contentDescription = "Logo LuckyPet POS",
+            modifier = Modifier.fillMaxWidth().heightIn(max = 176.dp)
+        )
         Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text("Point of Sale • Pet Care Management", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
