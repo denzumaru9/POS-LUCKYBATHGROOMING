@@ -24,3 +24,10 @@ Implementasi awal Tahap 4 mencakup fondasi Room untuk katalog item yang dikelola
 ## UI katalog — batch lanjutan 2026-12-17
 
 Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form memvalidasi lewat repository saat simpan; daftar menampilkan item aktif maupun nonaktif; edit mengisi form; status dapat dinonaktifkan/diaktifkan kembali tanpa hard delete. Akses tersedia di menu Lainnya untuk Admin/Creator. Harga yang diedit tidak mengubah snapshot transaksi terdahulu. API transaksi berbasis katalog dan wiring DAO masuk ke composition root; test repository baru menguji harga snapshot serta penolakan item nonaktif. UI transaksi belum memilih katalog dan CI untuk commit integrasi ini masih berjalan. Kategori tetap teks bebas.
+
+
+## Tes migrasi katalog 5→6 — 2026-12-17
+
+- `ServiceCatalogMigrationTest` membuka database SQLite pada versi 5 lalu menjalankan `MIGRATION_5_6` melalui callback upgrade versi 6.
+- Tes memeriksa tabel `service_catalog`, sembilan kolom entity, indeks unik `itemCode`, indeks `category/active`, dan insert/read record setelah migrasi.
+- Tes ini menguji SQL migrasi katalog secara terisolasi; belum membuktikan upgrade penuh database Room v5 produksi dengan semua tabel lama, validasi schema Room, atau preservation data transaksi/customer. Gate tersebut tetap perlu tes upgrade end-to-end sebelum rilis.
