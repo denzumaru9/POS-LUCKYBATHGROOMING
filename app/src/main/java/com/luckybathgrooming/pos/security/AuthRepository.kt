@@ -75,7 +75,7 @@ class AuthRepository(
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val password = creatorPassword.toCharArray()
         return try {
-            dao.insert(
+            val creatorId = dao.insert(
                 StaffUserEntity(
                     displayName = "Creator",
                     username = creatorUsername,
@@ -86,6 +86,8 @@ class AuthRepository(
                     updatedAtEpochMillis = now
                 )
             )
+            recordAudit("DEBUG_CREATOR_BOOTSTRAPPED", now, subjectId = creatorId, details = "Debug Creator account provisioned")
+            creatorId
         } finally {
             password.fill('\u0000')
         }
@@ -157,8 +159,13 @@ class AuthRepository(
     }
 
     suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
-        val user = dao.findByUsername(username.trim().lowercase())
-            ?: run { password.fill('\u0000'); return LoginResult.Rejected("Username atau kata sandi salah.") }
+        val normalizedUsername = username.trim().lowercase()
+        val user = dao.findByUsername(normalizedUsername)
+            ?: run {
+                password.fill('\u0000')
+                recordAudit("LOGIN_FAILED_UNKNOWN_USERNAME", now, details = "Unknown username login attempt")
+                return LoginResult.Rejected("Username atau kata sandi salah.")
+            }
         if (!user.active) {
             password.fill('\u0000')
             recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
