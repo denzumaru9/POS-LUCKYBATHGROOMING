@@ -87,6 +87,8 @@ class TransactionRepositoryRoomTest {
         assertEquals("PARTIAL", bill?.status)
         assertEquals(2, lines.size)
         assertEquals("Milo", lines.first().catNameSnapshot)
+        assertEquals(false, lines.first().hppEligibleSnapshot)
+        assertEquals(false, lines.last().hppEligibleSnapshot)
         assertEquals(50_000L, payments.single().amount)
         assertEquals("Tunai", payments.single().method)
     }
@@ -111,6 +113,7 @@ class TransactionRepositoryRoomTest {
                 category = " gRoOmInG ",
                 unit = "sesi",
                 priceRupiah = 125_000L,
+                hppEligible = true,
                 createdAtEpochMillis = 1L,
                 updatedAtEpochMillis = 1L
             )
@@ -131,6 +134,7 @@ class TransactionRepositoryRoomTest {
         assertEquals(125_000L, savedLine.lineTotalSnapshot)
         assertEquals("Luna", savedLine.catNameSnapshot)
         assertEquals(catalogItemId, savedLine.catalogItemId)
+        assertEquals(true, savedLine.hppEligibleSnapshot)
     }
 
     @Test
