@@ -72,3 +72,12 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Tujuan: mencegah konten layar pengelolaan staf berada di bawah TopAppBar atau NavigationBar.
 - Ini perbaikan layout; tidak mengubah hak akses, skema database, atau aturan bisnis.
 - Perubahan tetap memerlukan CI compile/unit test; APK dan uji perangkat belum diklaim.
+
+
+## Batch fondasi katalog layanan/item — 2026-12-17
+
+- Branch `feature/master-service-catalog-room` menambah entitas `service_catalog`, DAO, dan repository untuk kode unik, nama, kategori, satuan, harga Rupiah, status aktif, serta timestamp.
+- Validasi repository: kode/nama/kategori/satuan wajib, harga tidak negatif, kode dinormalisasi uppercase dan harus unik; item dinonaktifkan tanpa hard delete.
+- Room database dinaikkan dari versi 5 ke 6 melalui migration `MIGRATION_5_6`; transaksi lama tidak diubah dan wajib mempertahankan snapshot harga/nama.
+- Test Room/Robolectric baru meliputi insert/normalisasi, kode duplikat, validasi nama/harga, serta deactivate tanpa menghapus item.
+- Belum ada UI CRUD Admin, integrasi transaksi, test migrasi dari DB v5, atau hasil CI terverifikasi. Tidak ada perubahan role/login atau build APK manual.
