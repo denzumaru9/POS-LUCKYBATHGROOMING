@@ -35,7 +35,8 @@ class ServiceCatalogRepository(
         category: String,
         unit: String,
         priceRupiah: Long,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        hppEligible: Boolean = false
     ): Long {
         requireCurrentSession(actor)
         val code = itemCode.trim().uppercase()
@@ -48,6 +49,7 @@ class ServiceCatalogRepository(
         require(normalizedCategory.isNotEmpty()) { "Kategori wajib diisi." }
         require(normalizedUnit.isNotEmpty()) { "Satuan wajib diisi." }
         require(priceRupiah >= 0L) { "Harga tidak boleh negatif." }
+        require(!hppEligible || normalizedCategory == ServiceCatalogCategory.GROOMING) { "HPP Grooming hanya boleh diaktifkan untuk kategori Grooming." }
         require(dao.findByCode(code) == null) { "Kode item sudah digunakan." }
 
         val createdId = dao.insertAuthorizedWithAudit(actor.userId, actor.role.name,
@@ -57,6 +59,7 @@ class ServiceCatalogRepository(
                 category = normalizedCategory,
                 unit = normalizedUnit,
                 priceRupiah = priceRupiah,
+                hppEligible = hppEligible,
                 createdAtEpochMillis = nowEpochMillis,
                 updatedAtEpochMillis = nowEpochMillis
             ),
@@ -79,6 +82,7 @@ class ServiceCatalogRepository(
         require(category.isNotEmpty()) { "Kategori wajib diisi." }
         require(unit.isNotEmpty()) { "Satuan wajib diisi." }
         require(item.priceRupiah >= 0L) { "Harga tidak boleh negatif." }
+        require(!item.hppEligible || category == ServiceCatalogCategory.GROOMING) { "HPP Grooming hanya boleh diaktifkan untuk kategori Grooming." }
         val duplicate = dao.findByCode(code)
         require(duplicate == null || duplicate.itemId == item.itemId) { "Kode item sudah digunakan." }
         val changed = dao.updateAuthorizedWithAudit(
