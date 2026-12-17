@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransactionLineEntity::class,
         TransactionPaymentEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -74,6 +74,16 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE customers ADD COLUMN address TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE customers ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE cats ADD COLUMN breed TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE cats ADD COLUMN sex TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE cats ADD COLUMN birthDate TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -84,7 +94,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
