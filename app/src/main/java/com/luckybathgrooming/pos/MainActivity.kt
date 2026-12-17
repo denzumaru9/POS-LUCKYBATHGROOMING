@@ -679,6 +679,7 @@ private fun SummaryRow(label: String, value: String, emphasized: Boolean) {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomerScreen(
     modifier: Modifier = Modifier,
