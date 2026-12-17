@@ -320,3 +320,13 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 
 ## Pencadangan transaksi otomatis ke Excel perangkat
 Setiap transaksi dan pembayaran yang berhasil disimpan ke database lokal wajib otomatis dicadangkan ke workbook Excel LuckyPet POS pada dokumen bersama/perangkat yang dipilih pengguna (di luar penyimpanan privat aplikasi), agar file tidak ikut terhapus saat aplikasi di-uninstall. Room tetap menjadi sumber data utama. Kegagalan ekspor tidak membatalkan transaksi; sistem menyimpan status tertunda dan mencoba kembali tanpa membuat baris duplikat. Workbook mencakup transaksi, detail item, pembayaran, customer, kucing, dan catatan pembatalan/refund/audit yang tersedia. Admin dapat memantau status, mencoba ekspor ulang, memilih ulang dokumen, dan memulihkan data melalui validasi serta konfirmasi. Setelah instalasi ulang, Android mungkin meminta pengguna memilih kembali dokumen karena izin SAF sebelumnya dapat dicabut. Backup ini bersifat lokal dan tetap berisiko jika perangkat/file hilang.
+
+
+## Model otoritas dan keamanan
+Hierarki otoritas LuckyPet POS: **CREATOR → ADMIN → KASIR / KARYAWAN**.
+- **CREATOR:** otoritas sistem tertinggi; hanya dibuat melalui mekanisme bootstrap khusus yang dilindungi, bukan menu Admin/pembuatan staf biasa.
+- **ADMIN:** mengelola bisnis, konfigurasi, dan akun Kasir/Karyawan; tidak dapat menghapus atau mengubah diam-diam audit trail.
+- **KASIR:** menjalankan transaksi dan dapat mengajukan refund, tetapi tidak boleh menyetujui permintaannya sendiri.
+- **KARYAWAN:** hanya melihat data pribadi sendiri dan tugas yang ditugaskan, bukan seluruh data bisnis.
+
+Standar wajib: perubahan harga/HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun/hak akses diaudit; penonaktifan akun memblokir login tanpa menghapus histori; otorisasi diperiksa di domain/use case dan repository/data layer; restore, perubahan password, serta persetujuan refund meminta autentikasi ulang. Audit trail dikoreksi melalui entri baru/reversal, bukan penghapusan. Detail implementasi dan matriks uji ada di SECURITY_MODEL.md.
