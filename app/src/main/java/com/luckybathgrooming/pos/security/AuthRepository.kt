@@ -27,6 +27,11 @@ sealed interface LoginResult {
 class AuthRepository(private val dao: StaffUserDao) {
     suspend fun hasAnyUser(): Boolean = dao.countUsers() > 0
 
+    suspend fun listStaff(actor: AuthenticatedUser): List<StaffUserEntity> {
+        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Akses pengelolaan akun ditolak." }
+        return dao.getAll()
+    }
+
     /** Debug-only account bootstrap. Caller must guard with BuildConfig.DEBUG. */
     suspend fun ensureDebugCreatorAccount(now: Long): Long {
         val creatorUsername = BuildConfig.CREATOR_USERNAME
@@ -65,13 +70,15 @@ class AuthRepository(private val dao: StaffUserDao) {
     }
 
     suspend fun createStaff(
+        actor: AuthenticatedUser,
         displayName: String,
         username: String,
         password: CharArray,
         role: StaffRole,
         now: Long
     ): Long {
-        require(role != StaffRole.ADMIN && role != StaffRole.CREATOR) { "Role akun tidak dapat dibuat melalui prosedur petugas." }
+        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Hanya Admin/Creator yang dapat mengelola akun petugas." }
+        require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Akun Admin/Creator hanya dapat dibuat melalui prosedur khusus." }
         return createUserInternal(displayName, username, password, role, now)
     }
 
@@ -142,11 +149,13 @@ class AuthRepository(private val dao: StaffUserDao) {
         return LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
     }
 
-    suspend fun setUserActive(userId: Long, active: Boolean, now: Long) {
+    suspend fun setUserActive(actor: AuthenticatedUser, userId: Long, active: Boolean, now: Long) {
+        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) { "Akses perubahan status akun ditolak." }
         val user = dao.findById(userId) ?: throw IllegalArgumentException("Akun tidak ditemukan.")
         val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
             ?: throw IllegalArgumentException("Role akun tidak valid.")
         require(role != StaffRole.CREATOR) { "Akun Creator khusus tidak dapat dinonaktifkan." }
+        if (actor.role == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Admin hanya dapat mengelola akun Kasir/Karyawan." }
         if (!active && role == StaffRole.ADMIN) {
             require(dao.countActiveAdmins() > 1) { "Admin aktif terakhir tidak dapat dinonaktifkan." }
         }
