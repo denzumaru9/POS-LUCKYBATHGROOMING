@@ -1,6 +1,11 @@
 name: Autonomy Task Coordinator
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/autonomy-task-coordinator.yml'
   issues:
     types: [opened, edited, reopened, closed]
 
@@ -9,12 +14,26 @@ permissions:
   issues: read
 
 concurrency:
-  group: autonomy-task-coordinator
+  group: autonomy-task-coordinator-${{ github.event_name == 'issues' && 'issues' || github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
+  test-validator:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check Python syntax and validator tests
+        run: |
+          python -m py_compile .github/scripts/validate_autonomy_task.py
+          python -m unittest discover -s .github/scripts -p 'test_*.py'
+
   validate-task:
-    if: github.event.action == 'closed' || startsWith(github.event.issue.title, '[AUTONOMY]')
+    if: github.event_name == 'issues' && (github.event.action == 'closed' || startsWith(github.event.issue.title, '[AUTONOMY]'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout trusted default-branch workflow code
