@@ -27,8 +27,8 @@ Risk must be exactly `low`, `medium`, or `high`. Dependencies must be `None` or 
 1. A non-`[AUTONOMY]` issue is ignored.
 2. Missing or malformed required fields produce `INVALID`.
 3. Any open dependency produces `BLOCKED`.
-4. An issue with all required fields and all dependencies closed is `READY_FOR_REVIEW` — not permission to execute.
-5. Closed task issues are reported as `CLOSED`, not reopened or modified by automation.
+4. An open task with all required fields and all dependencies closed is `READY_FOR_REVIEW` — not permission to execute.
+5. Closing any issue triggers a read-only re-evaluation of all open autonomy tasks, so dependency closures can unblock downstream tasks. Closed tasks are not reopened or modified.
 
 High-risk tasks may be recorded, but the coordinator never authorizes them. Security, authentication/authorization, encryption, backup/restore, destructive migrations, financial rules, wages, pricing, refunds, and data deletion still require explicit owner approval as defined in `AUTONOMY_ARCHITECTURE.md`.
 
@@ -39,7 +39,7 @@ High-risk tasks may be recorded, but the coordinator never authorizes them. Secu
 - No write token, secret, model provider, API key, external service, or paid runner is added.
 - Issue text is parsed as data; it is never evaluated or executed as code or shell.
 - Dependency lookups are restricted to issue numbers in the same repository.
-- Concurrency is keyed by issue number and does not cancel an in-progress report.
+- Coordinator runs are serialized in one non-cancelling concurrency group to avoid conflicting queue snapshots.
 - No customer records, transaction data, credentials, or secrets belong in task issues.
 
 ## Activation and acceptance
