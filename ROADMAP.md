@@ -336,3 +336,8 @@ Tes JVM dipertahankan sebagai quality gate untuk logika bisnis, domain/use case,
 - Pra-rilis: seluruh tes wajib, build APK release, dan acceptance test fisik di vivo Y16.
 
 Tes relevan yang gagal tidak boleh dilewati atau dilemahkan hanya demi kecepatan; perbaiki penyebabnya atau catat blocker yang nyata. Kelulusan JVM hanya membuktikan perilaku yang dicakup tes, bukan keberhasilan build APK, perilaku UI saat runtime, operasi offline, atau kompatibilitas perangkat. Jangan menyamakan bukti tes dengan acceptance gate yang belum diuji. Detail frekuensi dan optimasi CI mengacu pada `BUILD_EFFICIENCY.md`.
+
+
+## Catatan progres Tahap 4 — 2026-12-17
+
+Fondasi lokal katalog layanan/item mulai dikerjakan pada branch `feature/master-service-catalog-room`: entity, DAO, repository validasi, migration Room 5→6, dan test Room/Robolectric. Ini kemajuan parsial, bukan penyelesaian Tahap 4. UI Admin, kategori resmi, tarif/HPP, kamar, pekerja/upah, identitas usaha, printer, integrasi transaksi, dan migration test masih tersisa. Status harus menunggu CI serta review sebelum dinyatakan tervalidasi.
