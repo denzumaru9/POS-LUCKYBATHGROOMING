@@ -169,4 +169,43 @@ class AuthRepositoryRoomTest {
             }
         }
     }
+
+    @Test
+    fun authenticationAndStaffChangesAreRecordedInAppendOnlyAuditLog(): Unit = runBlocking {
+        val adminId = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val admin = AuthenticatedUser(adminId, "Admin Utama", "admin", StaffRole.ADMIN)
+        repository.login("admin", "salah12345".toCharArray(), 2L)
+        repository.login("admin", "rahasia1234".toCharArray(), 3L)
+        val cashierId = repository.createStaff(admin, "Kasir", "kasir", "kasir123456".toCharArray(), StaffRole.KASIR, 4L)
+        repository.setUserActive(admin, cashierId, false, 5L)
+
+        val events = database.auditEventDao().latest(20)
+        val types = events.map { it.eventType }
+        assertTrue(types.contains("FIRST_ADMIN_CREATED"))
+        assertTrue(types.contains("LOGIN_FAILED"))
+        assertTrue(types.contains("LOGIN_SUCCESS"))
+        assertTrue(types.contains("STAFF_ACCOUNT_CREATED"))
+        assertTrue(types.contains("STAFF_ACCOUNT_DEACTIVATED"))
+        assertFalse(events.any { it.details.contains("rahasia1234") || it.details.contains("kasir123456") })
+    }
+
+    @Test
+    fun auditEventsCannotBeUpdatedOrDeleted(): Unit = runBlocking {
+        database.auditEventDao().insert(
+            com.luckybathgrooming.pos.data.local.AuditEventEntity(
+                actorUserId = null,
+                subjectUserId = null,
+                eventType = "TEST_EVENT",
+                details = "immutable",
+                occurredAtEpochMillis = 1L
+            )
+        )
+        assertThrows(RuntimeException::class.java) {
+            database.openHelper.writableDatabase.execSQL("UPDATE audit_events SET details = 'tampered' WHERE eventType = 'TEST_EVENT'")
+        }
+        assertThrows(RuntimeException::class.java) {
+            database.openHelper.writableDatabase.execSQL("DELETE FROM audit_events WHERE eventType = 'TEST_EVENT'")
+        }
+        assertEquals("immutable", database.auditEventDao().latest(1).first().details)
+    }
 }
