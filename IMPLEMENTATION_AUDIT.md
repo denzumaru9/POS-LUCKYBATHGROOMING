@@ -55,3 +55,12 @@ Ruang lingkup: pemeriksaan read-only atas MainActivity, TransactionRepository, T
 - Hindari mengubah transaksi historis saat harga atau konfigurasi Admin berubah; pertahankan snapshot.
 
 Audit ini hanya mencatat gap yang ditemukan; tidak mengubah atau melemahkan kontrol keamanan.
+
+
+## Pembaruan UI dan CI — 2026-12-17
+
+- CI Android Build #111 untuk commit `b52f369f9a080b2bef645949d3cee5e05f4d45ef` berstatus **success**; unit test lulus. Build APK penuh tidak dijalankan pada workflow tersebut karena checkpoint APK bersifat manual.
+- `PendingStagesScreen.kt` ditambahkan sebagai hub UI untuk Tahap 4 dan Tahap 6–12; `MainActivity.kt` menghubungkannya dari tab Lainnya.
+- Setiap tahap menampilkan area UI dan batas integrasi. Kontrol bisnis tidak diaktifkan karena repository/use case untuk modul tersebut belum tersedia.
+- `UI_IMPLEMENTATION_MAP.md` menjadi sumber acuan tunggal status layar, entry point, aturan integrasi, dan checklist anti-pengulangan.
+- Status tahap roadmap tidak berubah menjadi selesai. Belum ada bukti build APK untuk perubahan UI baru ini, uji runtime, atau uji fisik pada vivo Y16.
