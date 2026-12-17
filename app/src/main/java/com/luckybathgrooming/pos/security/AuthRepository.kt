@@ -143,6 +143,13 @@ class AuthRepository(private val dao: StaffUserDao) {
     }
 
     suspend fun setUserActive(userId: Long, active: Boolean, now: Long) {
+        val user = dao.findById(userId) ?: throw IllegalArgumentException("Akun tidak ditemukan.")
+        val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+            ?: throw IllegalArgumentException("Role akun tidak valid.")
+        require(role != StaffRole.CREATOR) { "Akun Creator khusus tidak dapat dinonaktifkan." }
+        if (!active && role == StaffRole.ADMIN) {
+            require(dao.countActiveAdmins() > 1) { "Admin aktif terakhir tidak dapat dinonaktifkan." }
+        }
         dao.setActive(userId, active, now)
     }
 
