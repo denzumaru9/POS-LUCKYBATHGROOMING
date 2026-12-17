@@ -41,7 +41,7 @@ flowchart TD
 
 ## 3. Flowchart relasi customer dan kucing
 
-Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing terhubung ke satu customer.
+Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing wajib terhubung ke satu customer. Customer dan kucing merupakan satu kesatuan operasional. Customer harus dipilih atau didaftarkan terlebih dahulu; sistem tidak boleh menyimpan data kucing tanpa customer_id yang valid.
 
 ~~~mermaid
 flowchart TD
@@ -55,8 +55,9 @@ flowchart TD
   G --> H[Tampilkan daftar kucing milik customer]
   H --> I{Tambah kucing?}
   I -- Ya --> J[Input profil kucing]
-  J --> K[Validasi Customer ID]
-  K --> L[Simpan kucing dengan Customer ID]
+  J --> K{Customer ID valid dan terhubung?}
+  K -- Tidak --> D
+  K -- Ya --> L[Simpan kucing dengan Customer ID]
   L --> H
   I -- Tidak --> M[Pilih satu atau beberapa kucing]
   M --> N([Kembali ke transaksi])
@@ -167,9 +168,11 @@ KELOLA CUSTOMER
     Simpan customer.
 
 KELOLA KUCING
-  Pilih Customer ID.
-  Input data kucing.
-  Pastikan Customer ID valid.
+  Wajib cari/pilih customer yang sudah ada atau input customer baru terlebih dahulu.
+  Jika customer belum tersedia: hentikan input kucing dan arahkan pengguna untuk membuat customer.
+  Input data kucing setelah Customer ID tersedia.
+  Validasi Customer ID valid dan terhubung.
+  Jika Customer ID kosong/tidak valid: tolak penyimpanan.
   Buat Cat ID unik.
   Simpan cat dengan Customer ID.
   Saat customer dipilih, tampilkan seluruh kucing miliknya.
