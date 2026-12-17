@@ -141,6 +141,25 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+                    BEFORE UPDATE ON audit_events
+                    BEGIN
+                        SELECT RAISE(ABORT, 'audit_events are append-only');
+                    END"""
+                )
+                db.execSQL(
+                    """CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+                    BEFORE DELETE ON audit_events
+                    BEGIN
+                        SELECT RAISE(ABORT, 'audit_events are append-only');
+                    END"""
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: PosDatabase? = null
 
@@ -152,24 +171,7 @@ abstract class PosDatabase : RoomDatabase() {
                     "pos_luckybathgrooming.db"
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                    .addCallback(object : RoomDatabase.Callback() {
-                        override fun onCreate(db: SupportSQLiteDatabase) {
-                            db.execSQL(
-                                """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
-                                BEFORE UPDATE ON audit_events
-                                BEGIN
-                                    SELECT RAISE(ABORT, 'audit_events are append-only');
-                                END"""
-                            )
-                            db.execSQL(
-                                """CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
-                                BEFORE DELETE ON audit_events
-                                BEGIN
-                                    SELECT RAISE(ABORT, 'audit_events are append-only');
-                                END"""
-                            )
-                        }
-                    })
+                    .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
             }
