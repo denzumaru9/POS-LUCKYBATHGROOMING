@@ -16,6 +16,7 @@ import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.repository.ServiceCatalogRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.AuthRepository
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -23,9 +24,9 @@ import java.util.Locale
 private val CatalogRupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 
 @Composable
-fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, onBack: () -> Unit) {
+fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, actor: AuthenticatedUser, authRepository: AuthRepository, onBack: () -> Unit) {
     val items by dao.observeAll().collectAsState(initial = emptyList())
-    val repository = remember(dao) { ServiceCatalogRepository(dao) }
+    val repository = remember(dao, authRepository) { ServiceCatalogRepository(dao, authRepository::isCurrentSession) }
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<ServiceCatalogEntity?>(null) }
     var code by remember { mutableStateOf("") }
