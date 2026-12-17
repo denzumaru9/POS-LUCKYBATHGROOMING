@@ -87,7 +87,8 @@ private fun PosApp() {
         else -> allTabs.take(1)
     }
     var selectedTab by remember { mutableIntStateOf(0) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0 }
+    var showStaffManagement by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -169,7 +170,26 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        PendingStagesScreen()
+                        if (showStaffManagement && currentUser != null) {
+                            com.luckybathgrooming.pos.StaffManagementScreen(
+                                actor = currentUser!!,
+                                authRepository = authRepository,
+                                auditDao = database.auditEventDao(),
+                                onBack = { showStaffManagement = false }
+                            )
+                        } else {
+                            Column(
+                                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CompactAction(
+                                    "Pengelolaan staf & audit",
+                                    "Akun Kasir/Karyawan dan riwayat aktivitas",
+                                    Icons.Default.People
+                                ) { showStaffManagement = true }
+                                PendingStagesScreen()
+                            }
+                        }
                     }
                 }
             }
