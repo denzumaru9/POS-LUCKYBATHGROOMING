@@ -24,6 +24,39 @@ interface TransactionDao {
         lines: List<TransactionLineEntity>,
         payment: TransactionPaymentEntity?
     ): Long {
+        require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        require(transaction.subtotal >= 0L && transaction.totalAmount >= 0L) {
+            "Total transaksi tidak valid."
+        }
+        require(transaction.subtotal == transaction.totalAmount) {
+            "Subtotal dan total transaksi tidak sesuai."
+        }
+        val calculatedTotal = lines.fold(0L) { total, line ->
+            require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
+            require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
+            require(line.unitPriceSnapshot >= 0L) { "Harga item tidak valid." }
+            val calculatedLineTotal = Math.multiplyExact(line.quantity.toLong(), line.unitPriceSnapshot)
+            require(line.lineTotalSnapshot == calculatedLineTotal) {
+                "Subtotal item tidak sesuai dengan kuantitas dan harga."
+            }
+            Math.addExact(total, calculatedLineTotal)
+        }
+        require(calculatedTotal == transaction.totalAmount) {
+            "Total bill tidak sesuai dengan rincian item."
+        }
+        if (payment != null) {
+            require(payment.amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
+            require(payment.method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+            require(payment.amount <= transaction.totalAmount) {
+                "Pembayaran awal tidak boleh melebihi total bill."
+            }
+        }
+        val expectedStatus = when {
+            payment == null -> "UNPAID"
+            payment.amount == transaction.totalAmount -> "PAID"
+            else -> "PARTIAL"
+        }
+        require(transaction.status == expectedStatus) { "Status transaksi tidak sesuai dengan pembayaran awal." }
         val transactionId = insertTransaction(transaction)
         insertLines(lines.map { it.copy(transactionId = transactionId) })
         if (payment != null) insertPayment(payment.copy(transactionId = transactionId))
