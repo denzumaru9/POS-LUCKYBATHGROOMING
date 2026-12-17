@@ -21,6 +21,9 @@ data class CatEntity(
     @PrimaryKey(autoGenerate = true) val catId: Long = 0,
     val customerId: Long,
     val name: String,
+    val breed: String = "",
+    val sex: String = "",
+    val birthDate: String = "",
     val notes: String = "",
     val createdAtEpochMillis: Long
 )
