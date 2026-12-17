@@ -217,6 +217,7 @@ private fun TransactionScreen(
     var detailMessage by remember { mutableStateOf("") }
     var detailLoading by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("Grooming") }
+    var categoryExpanded by remember { mutableStateOf(false) }
     var itemName by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
     var unitPrice by remember { mutableStateOf("") }
@@ -316,9 +317,15 @@ private fun TransactionScreen(
         }
         FormSection("2. Tambahkan item ke bill") {
             Text("Kategori", color = Muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Grooming", "Penitipan", "Produk", "Lainnya").forEach { option ->
-                    FilterChip(selected = category == option, onClick = { category = option }, label = { Text(option, fontSize = 11.sp) })
+            Box {
+                OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(category, modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih kategori")
+                }
+                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                    listOf("Grooming", "Penitipan", "Produk", "Lainnya").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { category = option; categoryExpanded = false })
+                    }
                 }
             }
             OutlinedTextField(value = itemName, onValueChange = { itemName = it }, label = { Text("Nama layanan / barang *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
