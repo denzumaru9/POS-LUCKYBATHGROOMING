@@ -80,4 +80,13 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Validasi repository: kode/nama/kategori/satuan wajib, harga tidak negatif, kode dinormalisasi uppercase dan harus unik; item dinonaktifkan tanpa hard delete.
 - Room database dinaikkan dari versi 5 ke 6 melalui migration `MIGRATION_5_6`; transaksi lama tidak diubah dan wajib mempertahankan snapshot harga/nama.
 - Test Room/Robolectric baru meliputi insert/normalisasi, kode duplikat, validasi nama/harga, serta deactivate tanpa menghapus item.
-- Belum ada UI CRUD Admin, integrasi transaksi, test migrasi dari DB v5, atau hasil CI terverifikasi. Tidak ada perubahan role/login atau build APK manual.
+- UI CRUD katalog Admin/Creator ditambahkan melalui `ServiceCatalogScreen.kt` dan menu Lainnya: add/edit, soft deactivate/reactivate, daftar aktif/nonaktif; penyimpanan menggunakan `ServiceCatalogRepository`.
+- Belum ada integrasi pemilihan katalog pada layar transaksi, test migrasi dari DB v5, atau hasil CI terverifikasi. Tidak ada perubahan role/login atau build APK manual.
+
+
+## UI Master layanan & item — 2026-12-17
+
+- Layar katalog terhubung pada menu Lainnya dan dibatasi navigasi Admin/Creator.
+- Fitur tambah/edit kode, nama, kategori, satuan, harga Rupiah; daftar katalog; nonaktifkan/aktifkan kembali.
+- Repository tetap menjadi validator dan transaksi lama tidak diperbarui retroaktif.
+- CI belum diverifikasi untuk commit UI ini; APK dan device acceptance belum dijalankan.
