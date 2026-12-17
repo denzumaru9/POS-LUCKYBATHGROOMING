@@ -1,0 +1,22 @@
+package com.luckybathgrooming.pos
+
+import android.content.Context
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
+import com.luckybathgrooming.pos.data.repository.TransactionRepository
+import com.luckybathgrooming.pos.security.AuthRepository
+
+/**
+ * Application composition root for local-only dependencies.
+ * Keeps one Room database instance and builds repositories from its DAOs.
+ * No network, cloud, or remote service dependency is registered here.
+ */
+class PosAppContainer(context: Context) {
+    val database: PosDatabase = PosDatabase.getInstance(context.applicationContext)
+    val customerCatRepository: CustomerCatRepository =
+        CustomerCatRepository(database.customerCatDao())
+    val transactionRepository: TransactionRepository =
+        TransactionRepository(database.transactionDao(), database.customerCatDao())
+    val authRepository: AuthRepository =
+        AuthRepository(database.staffUserDao(), database.auditEventDao())
+}
