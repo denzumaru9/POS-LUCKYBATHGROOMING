@@ -174,7 +174,7 @@ private fun PosApp() {
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
                         if (showServiceCatalog) {
-                            ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), onBack = { showServiceCatalog = false })
+                            ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), actor = currentUser!!, staffDao = database.staffUserDao(), auditDao = database.auditEventDao(), onBack = { showServiceCatalog = false })
                         } else if (showStaffManagement && currentUser != null) {
                             com.luckybathgrooming.pos.StaffManagementScreen(
                                 modifier = Modifier.padding(padding),
