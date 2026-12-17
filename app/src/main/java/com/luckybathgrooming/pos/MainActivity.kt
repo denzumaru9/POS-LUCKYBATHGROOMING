@@ -65,65 +65,110 @@ private fun PosApp() {
     val database = remember { PosDatabase.getInstance(context) }
     val repository = remember { CustomerCatRepository(database.customerCatDao()) }
     val transactionRepository = remember { TransactionRepository(database.transactionDao(), database.customerCatDao()) }
+    val authRepository = remember { com.luckybathgrooming.pos.security.AuthRepository(database.staffUserDao()) }
+    var hasUsers by remember { mutableStateOf<Boolean?>(null) }
+    var currentUser by remember { mutableStateOf<com.luckybathgrooming.pos.security.AuthenticatedUser?>(null) }
+    LaunchedEffect(Unit) { hasUsers = authRepository.hasAnyUser() }
+
     var selectedCustomerId by remember { mutableLongStateOf(0L) }
     var selectedCatId by remember { mutableLongStateOf(0L) }
-    val tabs = listOf(
+    val allTabs = listOf(
         MainTab("Beranda", Icons.Default.Home),
         MainTab("Transaksi", Icons.Default.PointOfSale),
         MainTab("Customer", Icons.Default.People),
         MainTab("Lainnya", Icons.Default.MoreHoriz)
     )
+    val tabs = when (currentUser?.role) {
+        com.luckybathgrooming.pos.security.StaffRole.ADMIN -> allTabs
+        com.luckybathgrooming.pos.security.StaffRole.KASIR -> allTabs.take(3)
+        else -> allTabs.take(1)
+    }
     var selectedTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0 }
 
     MaterialTheme {
-        Scaffold(
-            containerColor = CanvasColor,
-            topBar = {
-                TopAppBar(title = {
-                    Image(
-                        painter = painterResource(id = R.drawable.luckypet_logo),
-                        contentDescription = "Logo LuckyPet POS",
-                        modifier = Modifier.height(52.dp).width(78.dp)
+        if (hasUsers == null || (currentUser == null && hasUsers == null)) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (currentUser == null) {
+            com.luckybathgrooming.pos.security.AuthGateScreen(
+                loading = false,
+                hasUsers = hasUsers == true,
+                authRepository = authRepository,
+                onAuthenticated = { user ->
+                    currentUser = user
+                    hasUsers = true
+                }
+            )
+        } else {
+            Scaffold(
+                containerColor = CanvasColor,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Image(
+                                painter = painterResource(id = R.drawable.luckypet_logo),
+                                contentDescription = "Logo LuckyPet POS",
+                                modifier = Modifier.height(52.dp).width(78.dp)
+                            )
+                        },
+                        actions = {
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(currentUser?.displayName.orEmpty(), fontSize = 11.sp, color = Ink)
+                                Text(currentUser?.role?.name.orEmpty(), fontSize = 9.sp, color = Muted)
+                            }
+                            TextButton(onClick = {
+                                currentUser = null
+                                selectedCustomerId = 0L
+                                selectedCatId = 0L
+                                selectedTab = 0
+                            }) { Text("Keluar") }
+                        }
                     )
-                })
-            },
-            bottomBar = {
-                NavigationBar(containerColor = Color.White) {
-                    tabs.forEachIndexed { index, tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = Color.White) {
+                        tabs.forEachIndexed { index, tab ->
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label) }
+                            )
+                        }
+                    }
+                }
+            ) { padding ->
+                when (selectedTab) {
+                    0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
+                        selectedTab = when {
+                            moduleTitle.equals("Transaksi Baru", ignoreCase = true) && tabs.size >= 2 -> 1
+                            moduleTitle.equals("Customer & Kucing", ignoreCase = true) && tabs.size >= 3 -> 2
+                            else -> 0
+                        }
+                    }
+                    1 -> if (currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN) {
+                        TransactionScreen(
+                            Modifier.padding(padding),
+                            repository,
+                            transactionRepository,
+                            selectedCustomerId,
+                            { selectedCustomerId = it; selectedCatId = 0L },
+                            selectedCatId,
+                            { selectedCatId = it }
                         )
                     }
-                }
-            }
-        ) { padding ->
-            when (selectedTab) {
-                0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
-                    selectedTab = when {
-                        moduleTitle.equals("Transaksi Baru", ignoreCase = true) -> 1
-                        moduleTitle.equals("Customer & Kucing", ignoreCase = true) -> 2
-                        else -> 3
+                    2 -> if (currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN) {
+                        CustomerScreen(
+                            Modifier.padding(padding),
+                            repository,
+                            selectedCustomerId,
+                            { selectedCustomerId = it; selectedCatId = 0L }
+                        )
+                    }
+                    3 -> if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.ADMIN) {
+                        PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
                     }
                 }
-                1 -> TransactionScreen(
-                    Modifier.padding(padding),
-                    repository,
-                    transactionRepository,
-                    selectedCustomerId,
-                    { selectedCustomerId = it; selectedCatId = 0L },
-                    selectedCatId,
-                    { selectedCatId = it }
-                )
-                2 -> CustomerScreen(
-                    Modifier.padding(padding),
-                    repository,
-                    selectedCustomerId,
-                    { selectedCustomerId = it; selectedCatId = 0L }
-                )
-                else -> PlaceholderScreen("Menu lainnya", "Kalender, upah, pengeluaran, laporan, dan pengaturan Admin.")
             }
         }
     }
