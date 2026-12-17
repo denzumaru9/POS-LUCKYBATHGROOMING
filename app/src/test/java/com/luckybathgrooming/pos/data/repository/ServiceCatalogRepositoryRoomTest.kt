@@ -183,4 +183,15 @@ class ServiceCatalogRepositoryRoomTest {
         }
     }
 
+
+    @Test
+    fun sessionRoleMismatchCannotMutateCatalog() = runBlocking {
+        val forgedSession = admin.copy(role = StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.add(forgedSession, "GR-001", "Basic", "Grooming", "ekor", 85000L, 40L) }
+        }
+        assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
+        assertEquals("SERVICE_CATALOG_ACCESS_DENIED", database.auditEventDao().latest(1).first().eventType)
+    }
+
 }
