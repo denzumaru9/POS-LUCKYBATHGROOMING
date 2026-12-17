@@ -35,6 +35,14 @@ interface TransactionDao {
             require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
             require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
             require(line.unitPriceSnapshot >= 0L) { "Harga item tidak valid." }
+            if (line.category == "Grooming" || line.category == "Penitipan") {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            if (line.catId != null) {
+                require(getCatCustomerId(line.catId) == transaction.customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
             val calculatedLineTotal = Math.multiplyExact(line.quantity.toLong(), line.unitPriceSnapshot)
             require(line.lineTotalSnapshot == calculatedLineTotal) {
                 "Subtotal item tidak sesuai dengan kuantitas dan harga."
@@ -65,6 +73,9 @@ interface TransactionDao {
 
     @Query("SELECT * FROM pos_transactions WHERE transactionId = :transactionId LIMIT 1")
     suspend fun getTransaction(transactionId: Long): PosTransactionEntity?
+
+    @Query("SELECT customerId FROM cats WHERE catId = :catId LIMIT 1")
+    suspend fun getCatCustomerId(catId: Long): Long?
 
     @Query("UPDATE pos_transactions SET status = :status WHERE transactionId = :transactionId")
     suspend fun updateStatus(transactionId: Long, status: String)
