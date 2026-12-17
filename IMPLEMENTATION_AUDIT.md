@@ -28,6 +28,15 @@ Ruang lingkup: pemeriksaan read-only atas MainActivity, TransactionRepository, T
 
 - Run Android Build #60 (`49971049564`) untuk commit `3e88201`: JVM unit tests lulus; build Debug APK masih berjalan saat audit diperbarui. Belum ada kesimpulan build APK atau artifact.
 
+## Target perangkat dan status kompatibilitas
+
+- Perangkat uji utama yang ditetapkan: **vivo Y16**.
+- Profil perangkat acuan: Android 12 / Funtouch OS 12, layar 6,51 inci HD+; perangkat tersedia dalam varian RAM yang berbeda sehingga pengujian perlu menyebutkan varian aktual.
+- Konfigurasi Gradle yang diperiksa: `minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`. Android 12 memenuhi minimum SDK secara konfigurasi.
+- **Status kompatibilitas: belum terverifikasi pada perangkat fisik.** Kompatibilitas konfigurasi dan build CI tidak sama dengan bukti instalasi/runtime.
+- Acceptance gate perangkat: instalasi APK; first launch dan splash; navigasi/layout pada resolusi layar; input dan transaksi; Room/database setelah app restart; operasi offline; penanganan lifecycle; stabilitas dan penggunaan memori; serta backup/restore setelah modulnya tersedia.
+- Catat hasil uji dengan model/varian vivo Y16, versi Android/Funtouch OS, versi APK dan commit SHA. Jangan menyatakan siap dipakai atau rilis sebelum semua skenario wajib lulus.
+
 ## Gap dan risiko yang perlu ditangani sebelum rilis
 
 1. **Autentikasi dan role belum diimplementasikan.** UI saat ini langsung membuka aplikasi tanpa login; Admin/Kasir dan otorisasi belum ditegakkan. Ini gap keamanan kritis, bukan sekadar UI.
