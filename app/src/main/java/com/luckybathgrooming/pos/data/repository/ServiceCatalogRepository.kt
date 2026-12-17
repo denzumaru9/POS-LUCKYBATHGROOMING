@@ -1,22 +1,18 @@
 package com.luckybathgrooming.pos.data.repository
 
-import com.luckybathgrooming.pos.data.local.AuditEventDao
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
-import com.luckybathgrooming.pos.data.local.StaffUserDao
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 
 /**
  * Domain boundary for catalog mutations. The supplied session is never trusted by itself:
- * the current account state and role are reloaded from the local database for every write.
+ * the current account state and role are reloaded inside the same Room transaction as every write.
  */
 class ServiceCatalogRepository(
-    private val dao: ServiceCatalogDao,
-    private val staffDao: StaffUserDao,
-    private val auditDao: AuditEventDao
+    private val dao: ServiceCatalogDao
 ) {
     private fun changeEvent(actor: AuthenticatedUser, event: String, details: String, now: Long) =
         AuditEventEntity(
