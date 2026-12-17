@@ -107,8 +107,8 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 2. Customer wajib sudah dipilih atau didaftarkan sebelum data kucing diinput/disimpan. Data kucing tidak boleh dibuat, disimpan, atau dibiarkan tanpa customer_id yang valid dan terhubung ke satu customer.
 3. Jika customer belum terdaftar, alur input kucing harus mengarahkan pengguna untuk mendaftarkan customer terlebih dahulu. Sistem wajib memvalidasi relasi ini dan menolak penyimpanan kucing tanpa customer, untuk mengantisipasi kelalaian operasional.
 4. Kasir boleh menambahkan customer dan kucing. Saat customer dipilih, tampilkan daftar kucing terkait.
-4. Satu transaksi dapat melibatkan satu atau beberapa kucing dari customer tersebut. Item umum yang tidak terkait kucing boleh memiliki cat_id null.
-5. Riwayat grooming dan penitipan harus dapat ditelusuri berdasarkan customer dan kucing.
+5. Satu transaksi dapat melibatkan satu atau beberapa kucing dari customer tersebut. Item umum yang tidak terkait kucing boleh memiliki cat_id null.
+6. Riwayat grooming dan penitipan harus dapat ditelusuri berdasarkan customer dan kucing.
 
 ### 12.2 Peran dan batas kasir
 1. Setiap kasir menggunakan akun individual dengan username sendiri.
