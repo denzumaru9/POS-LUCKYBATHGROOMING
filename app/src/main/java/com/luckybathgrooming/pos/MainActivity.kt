@@ -308,8 +308,6 @@ private fun TransactionScreen(
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
     var detailMessage by remember { mutableStateOf("") }
     var detailLoading by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("Grooming") }
-    var categoryExpanded by remember { mutableStateOf(false) }
     var customerExpanded by remember { mutableStateOf(false) }
     var customerQuery by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
@@ -472,7 +470,6 @@ private fun TransactionScreen(
                             text = { Text("${item.itemCode} • ${item.name} • ${Rupiah.format(item.priceRupiah)}") },
                             onClick = {
                                 selectedCatalogItemId = item.itemId
-                                category = item.category
                                 itemName = item.name
                                 unitPrice = item.priceRupiah.toString()
                                 catalogExpanded = false
