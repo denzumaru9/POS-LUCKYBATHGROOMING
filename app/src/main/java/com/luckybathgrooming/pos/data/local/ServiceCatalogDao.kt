@@ -28,8 +28,35 @@ interface ServiceCatalogDao {
     @Insert
     suspend fun insertAuditEvent(event: AuditEventEntity): Long
 
+    @Query("""
+        SELECT COUNT(*) FROM staff_users
+        WHERE userId = :actorUserId
+          AND active = 1
+          AND role = :expectedRole
+          AND role IN ('ADMIN', 'CREATOR')
+    """)
+    suspend fun countActiveCatalogManagers(actorUserId: Long, expectedRole: String): Int
+
+    private suspend fun recordCatalogAccessDenied(actorUserId: Long, action: String, now: Long) {
+        insertAuditEvent(
+            AuditEventEntity(
+                actorUserId = actorUserId.takeIf { it > 0L },
+                subjectUserId = null,
+                eventType = "SERVICE_CATALOG_ACCESS_DENIED",
+                details = "action=$action",
+                occurredAtEpochMillis = now
+            )
+        )
+    }
+
     @Transaction
-    suspend fun insertWithAudit(item: ServiceCatalogEntity, event: AuditEventEntity): Long {
+    suspend fun insertAuthorizedWithAudit(
+        actorUserId: Long, expectedRole: String, item: ServiceCatalogEntity, event: AuditEventEntity
+    ): Long {
+        if (countActiveCatalogManagers(actorUserId, expectedRole) != 1) {
+            recordCatalogAccessDenied(actorUserId, "ADD", event.occurredAtEpochMillis)
+            return -1L
+        }
         val itemId = insert(item)
         insertAuditEvent(event.copy(details = ("itemId=" + itemId + "; " + event.details).take(240)))
         return itemId
@@ -39,7 +66,13 @@ interface ServiceCatalogDao {
     suspend fun update(item: ServiceCatalogEntity): Int
 
     @Transaction
-    suspend fun updateWithAudit(item: ServiceCatalogEntity, event: AuditEventEntity): Int {
+    suspend fun updateAuthorizedWithAudit(
+        actorUserId: Long, expectedRole: String, item: ServiceCatalogEntity, event: AuditEventEntity
+    ): Int {
+        if (countActiveCatalogManagers(actorUserId, expectedRole) != 1) {
+            recordCatalogAccessDenied(actorUserId, "UPDATE", event.occurredAtEpochMillis)
+            return -1
+        }
         val changed = update(item)
         if (changed > 0) insertAuditEvent(event.copy(details = ("itemId=" + item.itemId + "; " + event.details).take(240)))
         return changed
@@ -49,7 +82,13 @@ interface ServiceCatalogDao {
     suspend fun setActive(itemId: Long, active: Boolean, updatedAt: Long): Int
 
     @Transaction
-    suspend fun setActiveWithAudit(itemId: Long, active: Boolean, updatedAt: Long, event: AuditEventEntity): Int {
+    suspend fun setActiveAuthorizedWithAudit(
+        actorUserId: Long, expectedRole: String, itemId: Long, active: Boolean, updatedAt: Long, event: AuditEventEntity
+    ): Int {
+        if (countActiveCatalogManagers(actorUserId, expectedRole) != 1) {
+            recordCatalogAccessDenied(actorUserId, if (active) "ACTIVATE" else "DEACTIVATE", event.occurredAtEpochMillis)
+            return -1
+        }
         val changed = setActive(itemId, active, updatedAt)
         if (changed > 0) insertAuditEvent(event.copy(details = ("itemId=" + itemId + "; " + event.details).take(240)))
         return changed
