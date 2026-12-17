@@ -1,6 +1,7 @@
 package com.luckybathgrooming.pos.security
 
 import android.util.Base64
+import com.luckybathgrooming.pos.BuildConfig
 import com.luckybathgrooming.pos.data.local.StaffUserDao
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import java.security.MessageDigest
@@ -28,14 +29,19 @@ class AuthRepository(private val dao: StaffUserDao) {
 
     /** Debug-only account bootstrap. Caller must guard with BuildConfig.DEBUG. */
     suspend fun ensureDebugCreatorAccount(now: Long): Long {
-        dao.findByUsername(DEBUG_CREATOR_USERNAME)?.let { return it.userId }
+        val creatorUsername = BuildConfig.CREATOR_USERNAME
+        val creatorPassword = BuildConfig.CREATOR_PASSWORD
+        require(creatorUsername.isNotBlank() && creatorPassword.isNotBlank()) {
+            "Akun Creator hanya tersedia pada build debug."
+        }
+        dao.findByUsername(creatorUsername)?.let { return it.userId }
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
-        val password = DEBUG_CREATOR_PASSWORD.toCharArray()
+        val password = creatorPassword.toCharArray()
         return try {
             dao.insert(
                 StaffUserEntity(
                     displayName = "Creator",
-                    username = DEBUG_CREATOR_USERNAME,
+                    username = creatorUsername,
                     role = StaffRole.CREATOR.name,
                     passwordSalt = Base64.encodeToString(salt, Base64.NO_WRAP),
                     passwordHash = Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
@@ -167,8 +173,6 @@ class AuthRepository(private val dao: StaffUserDao) {
     }
 
     companion object {
-        private const val DEBUG_CREATOR_USERNAME = "denzumaru"
-        private const val DEBUG_CREATOR_PASSWORD = "pandemous"
         private const val SALT_BYTES = 16
         private const val HASH_BITS = 256
         private const val PBKDF2_ITERATIONS = 210_000
