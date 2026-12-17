@@ -34,5 +34,7 @@ data class TransactionLineEntity(
     val catId: Long?,
     val catNameSnapshot: String?,
     /** Source catalog identity; nullable for legacy/manual historical rows. */
-    val catalogItemId: Long? = null
+    val catalogItemId: Long? = null,
+    /** Immutable transaction-time HPP eligibility snapshot; legacy/manual lines default excluded. */
+    val hppEligibleSnapshot: Boolean = false
 )
