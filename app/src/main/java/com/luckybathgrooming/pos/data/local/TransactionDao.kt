@@ -59,11 +59,10 @@ interface TransactionDao {
                 "Pembayaran awal tidak boleh melebihi total bill."
             }
         }
-        val expectedStatus = when {
-            payment == null -> "UNPAID"
-            payment.amount == transaction.totalAmount -> "PAID"
-            else -> "PARTIAL"
-        }
+        val expectedStatus = paymentStatus(
+            transaction.totalAmount,
+            payment?.amount ?: 0L
+        )
         require(transaction.status == expectedStatus) { "Status transaksi tidak sesuai dengan pembayaran awal." }
         val transactionId = insertTransaction(transaction)
         insertLines(lines.map { it.copy(transactionId = transactionId) })
@@ -106,12 +105,7 @@ interface TransactionDao {
                 reference = reference
             )
         )
-        val newStatus = when {
-            newPaid == 0L -> "UNPAID"
-            newPaid == transaction.totalAmount -> "PAID"
-            else -> "PARTIAL"
-        }
-        updateStatus(transactionId, newStatus)
+        updateStatus(transactionId, paymentStatus(transaction.totalAmount, newPaid))
         return paymentId
     }
 
