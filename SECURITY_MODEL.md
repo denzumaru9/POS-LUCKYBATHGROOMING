@@ -93,3 +93,11 @@ Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesa
 - Aplikasi tidak meminta izin INTERNET; operasi utama tetap lokal dan tidak menyediakan koneksi server/cloud.
 - Backup dan restore data bisnis harus dilakukan melalui fitur eksplisit Tahap 11, dengan pilihan tujuan, validasi, audit, dan konfirmasi Admin. Jangan mengaktifkan Android Auto Backup sebagai pengganti backup POS.
 - Ini penguatan konfigurasi manifest, bukan bukti uji runtime offline atau backup/restore. Validasi CI dan acceptance perangkat tetap wajib.
+
+
+## Enforcement master katalog — 2026-12-17
+
+- Setiap mutasi katalog (tambah, edit, aktif/nonaktif) memverifikasi ulang akun aktor ke tabel `staff_users`; status akun harus aktif dan role tersimpan harus cocok dengan sesi serta berupa Admin atau Creator.
+- Kasir, Karyawan, sesi yang role-nya tidak cocok, akun nonaktif, dan ID akun yang tidak ditemukan ditolak di repository, bukan hanya disembunyikan dari UI.
+- Penolakan akses menghasilkan event `SERVICE_CATALOG_ACCESS_DENIED`; mutasi berhasil menghasilkan event `SERVICE_CATALOG_CREATED`, `SERVICE_CATALOG_UPDATED`, `SERVICE_CATALOG_ACTIVATED`, atau `SERVICE_CATALOG_DEACTIVATED` dengan actor ID dan item ID/kode.
+- Uji repository mencakup penolakan Kasir dan akun Admin yang sudah dinonaktifkan. Kontrol ini belum menggantikan review keamanan keseluruhan atau uji perangkat.
