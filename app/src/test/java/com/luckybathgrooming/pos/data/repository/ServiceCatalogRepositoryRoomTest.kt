@@ -45,7 +45,7 @@ class ServiceCatalogRepositoryRoomTest {
             )
         }
         admin = AuthenticatedUser(adminId, "Admin Test", "admin.test", StaffRole.ADMIN)
-        repository = ServiceCatalogRepository(database.serviceCatalogDao())
+        repository = ServiceCatalogRepository(database.serviceCatalogDao()) { true }
     }
 
     @After
@@ -291,6 +291,22 @@ class ServiceCatalogRepositoryRoomTest {
             runBlocking { repository.add(admin, "GR-001", "Basic", "Grooming", "ekor", 85000L, 30L) }
         }
         assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
+    }
+
+    @Test
+    fun forgedOrExpiredSessionObjectCannotMutateCatalog() = runBlocking {
+        val trustedRepository = ServiceCatalogRepository(database.serviceCatalogDao()) { supplied ->
+            supplied === admin
+        }
+        val forgedCopy = admin.copy()
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                trustedRepository.add(forgedCopy, "FORGED-001", "Forged", "Lainnya", "pcs", 1000L, 50L)
+            }
+        }
+        assertEquals(0, database.serviceCatalogDao().observeAll().first().size)
+        trustedRepository.add(admin, "REAL-001", "Trusted", "Lainnya", "pcs", 1000L, 51L)
+        assertEquals(1, database.serviceCatalogDao().observeAll().first().size)
     }
 
     @Test
