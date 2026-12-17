@@ -1,6 +1,6 @@
-# POS Luckybathgrooming
+# LuckyPet POS — Pet Care Point of Sale
 
-Aplikasi POS Android offline untuk operasional grooming, penitipan kucing, dan transaksi lainnya.
+Aplikasi Android POS offline untuk bisnis pet care: grooming, penitipan, produk, pembayaran, dan operasional harian. Dibangun untuk operasional cepat, pencatatan terstruktur, dan pengalaman kasir yang sederhana.
 
 ## Dasar bisnis
 Dokumen acuan awal: `RINCIAN LAPORAN JUNI.xlsx`, dengan enam lembar:
@@ -38,6 +38,8 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 - Printing: lapisan printer terpisah dari logika transaksi; koneksi printer tidak boleh menjadi syarat penyimpanan transaksi.
 
 ## Status
+Nama produk resmi: **LuckyPet POS**. Identitas visual menggunakan palet biru dan kuning dengan maskot anjing-kucing.
+
 Status implementasi: fondasi UI Android, data customer/kucing lokal, transaksi gabungan, detail transaksi, dan pembayaran sedang dibangun pada branch `feature/android-ui-foundation`. Main branch tetap menjadi baseline dokumentasi dan belum menerima merge implementasi.
 
 
