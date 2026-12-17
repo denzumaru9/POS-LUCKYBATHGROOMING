@@ -104,7 +104,12 @@ class TransactionRepository(
         val customer = customerCatDao.getCustomer(customerId)
             ?: throw IllegalArgumentException("Customer tidak ditemukan.")
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
-        lines.forEach { line ->
+        val normalizedLines = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
+        normalizedLines.forEach { line ->
             require(line.itemName.isNotBlank()) { "Nama item wajib diisi." }
             require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
             require(line.unitPrice >= 0L) { "Harga item tidak valid." }
@@ -118,7 +123,7 @@ class TransactionRepository(
                 }
             }
         }
-        val subtotal = lines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
+        val subtotal = normalizedLines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
         require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         require(paymentAmount in 0L..subtotal) {
             "Pembayaran awal tidak boleh melebihi total bill."
@@ -135,7 +140,7 @@ class TransactionRepository(
             totalAmount = subtotal,
             status = status
         )
-        val lineEntities = lines.map { line ->
+        val lineEntities = normalizedLines.map { line ->
             TransactionLineEntity(
                 transactionId = 0L,
                 category = line.category,
