@@ -45,7 +45,7 @@ class ServiceCatalogRepositoryRoomTest {
             )
         }
         admin = AuthenticatedUser(adminId, "Admin Test", "admin.test", StaffRole.ADMIN)
-        repository = ServiceCatalogRepository(database.serviceCatalogDao(), database.staffUserDao(), database.auditEventDao())
+        repository = ServiceCatalogRepository(database.serviceCatalogDao())
     }
 
     @After
