@@ -35,7 +35,7 @@ sealed interface LoginResult {
 class AuthRepository(private val dao: StaffUserDao) {
     suspend fun hasAnyUser(): Boolean = dao.countUsers() > 0
 
-    suspend fun listStaff(actor: AuthenticatedUser): List<StaffUserEntity> {
+    suspend fun listStaff(actor: AuthenticatedUser): List<StaffAccountSummary> {
         requireManager(actor)
         return dao.getAll().mapNotNull { user ->
             val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull() ?: return@mapNotNull null
