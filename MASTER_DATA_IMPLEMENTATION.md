@@ -47,3 +47,6 @@ Layar `ServiceCatalogScreen.kt` terhubung ke DAO dan repository katalog. Form me
 - Repository menormalisasi kapitalisasi/spasi dan alias historis `Produk` menjadi `Lainnya`; kategori tidak dikenal ditolak saat tambah maupun edit.
 - Grooming dan Penitipan tetap mewajibkan relasi kucing pada repository dan DAO; kategori Lainnya tidak otomatis diperlakukan sebagai jasa Grooming/Penitipan.
 - Klasifikasi HPP grooming tetap belum diimplementasikan. Jangan menerapkan HPP grooming pada add-on atau item Lainnya hanya berdasarkan nama item.
+
+
+- Pengetatan tambahan: `TransactionRepository` dan `TransactionDao` menormalisasi kategori setiap bill baru, termasuk jalur pemanggilan non-UI. `Produk` disimpan sebagai `Lainnya`; kategori tak dikenal ditolak sebelum transaksi dibuat. Grooming/Penitipan wajib memiliki kucing terkait.
