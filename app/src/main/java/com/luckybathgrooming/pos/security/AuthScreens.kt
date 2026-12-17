@@ -50,8 +50,15 @@ fun AuthGateScreen(
                     try {
                         if (!hasUsers) {
                             require(password == confirmPassword) { "Konfirmasi kata sandi tidak sama." }
-                            val id = authRepository.createFirstAdmin(displayName, username, password.toCharArray(), System.currentTimeMillis())
-                            onAuthenticated(AuthenticatedUser(id, displayName.trim(), username.trim().lowercase(), StaffRole.ADMIN))
+                            val now = System.currentTimeMillis()
+                            authRepository.createFirstAdmin(displayName, username, password.toCharArray(), now)
+                            // First-admin setup must also establish the same trusted in-memory session
+                            // as an ordinary login; never manufacture an AuthenticatedUser in the UI.
+                            when (val result = authRepository.login(username, password.toCharArray(), now)) {
+                                is LoginResult.Success -> onAuthenticated(result.user)
+                                is LoginResult.Rejected -> throw IllegalStateException(result.message)
+                                is LoginResult.Locked -> throw IllegalStateException("Akun terkunci setelah penyiapan awal.")
+                            }
                         } else {
                             when (val result = authRepository.login(username, password.toCharArray(), System.currentTimeMillis())) {
                                 is LoginResult.Success -> onAuthenticated(result.user)
