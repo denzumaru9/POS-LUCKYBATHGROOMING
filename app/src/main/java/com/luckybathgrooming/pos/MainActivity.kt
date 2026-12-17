@@ -696,7 +696,13 @@ private fun CustomerScreen(
     var customerSearch by remember { mutableStateOf("") }
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }
+    var customerAddress by remember { mutableStateOf("") }
+    var customerNotes by remember { mutableStateOf("") }
     var catName by remember { mutableStateOf("") }
+    var catBreed by remember { mutableStateOf("") }
+    var catSex by remember { mutableStateOf("Betina") }
+    var catSexMenuExpanded by remember { mutableStateOf(false) }
+    var catBirthDate by remember { mutableStateOf("") }
     var catNotes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
 
@@ -732,14 +738,18 @@ private fun CustomerScreen(
         FormSection("Tambah customer") {
             OutlinedTextField(customerName, { customerName = it; message = "" }, label = { Text("Nama customer *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(customerPhone, { customerPhone = it }, label = { Text("Nomor telepon (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(customerAddress, { customerAddress = it }, label = { Text("Alamat (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(customerNotes, { customerNotes = it }, label = { Text("Catatan customer (opsional)") }, modifier = Modifier.fillMaxWidth())
             Button(
                 onClick = {
                     scope.launch {
                         try {
-                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis())
+                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis(), customerAddress, customerNotes)
                             onCustomerSelected(id)
                             customerName = ""
                             customerPhone = ""
+                            customerAddress = ""
+                            customerNotes = ""
                             message = "Customer berhasil disimpan di database lokal."
                         } catch (error: Exception) {
                             message = error.message ?: "Customer gagal disimpan."
@@ -771,13 +781,26 @@ private fun CustomerScreen(
                     }
                 }
                 OutlinedTextField(catName, { catName = it; message = "" }, label = { Text("Nama kucing *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(catNotes, { catNotes = it }, label = { Text("Catatan (opsional)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(catBreed, { catBreed = it }, label = { Text("Ras (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                ExposedDropdownMenuBox(expanded = catSexMenuExpanded, onExpandedChange = { catSexMenuExpanded = it }) {
+                    OutlinedTextField(value = catSex, onValueChange = {}, readOnly = true, label = { Text("Jenis kelamin") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catSexMenuExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                    ExposedDropdownMenu(expanded = catSexMenuExpanded, onDismissRequest = { catSexMenuExpanded = false }) {
+                        listOf("Betina", "Jantan", "Belum diketahui").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { catSex = option; catSexMenuExpanded = false })
+                        }
+                    }
+                }
+                OutlinedTextField(catBirthDate, { catBirthDate = it }, label = { Text("Tanggal lahir / usia (opsional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(catNotes, { catNotes = it }, label = { Text("Catatan kondisi/perawatan (opsional)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = {
                         scope.launch {
                             try {
-                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis())
+                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis(), catBreed, catSex, catBirthDate)
                                 catName = ""
+                                catBreed = ""
+                                catSex = "Betina"
+                                catBirthDate = ""
                                 catNotes = ""
                                 message = "Kucing berhasil disimpan dan ditautkan ke customer."
                             } catch (error: Exception) {
