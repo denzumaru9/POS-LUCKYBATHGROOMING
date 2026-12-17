@@ -146,3 +146,12 @@ Pembaruan ini menggantikan pernyataan gap lama yang tidak lagi sesuai dengan imp
 - Before production activation, move catalog mutations behind an authorized use case/repository contract that validates the current actor against persisted active account + role, and test Kasir/Karyawan rejection, inactive-account rejection, Admin/Creator success, and Creator/Admin hierarchy limits. Do not treat hidden navigation as authorization.
 - This review is recorded as a security gap; no role bypass was introduced in this batch. The new migration test validates only the isolated 5→6 catalog SQL, not full Room v5 upgrade preservation.
 - CI run #172 for HEAD `bc9bd6c6b606e6b3833d6bc40879ea60233e6080` is pending; no success claim until it completes.
+
+
+## Atomicity katalog dan audit — 2026-12-17
+
+- Operasi tambah, ubah, aktifkan, dan nonaktifkan katalog kini memakai metode @Transaction pada ServiceCatalogDao untuk menggabungkan perubahan master dengan penulisan audit event.
+- Jika insert audit gagal, perubahan katalog pada transaksi Room yang sama harus ikut rollback. Tes regresi membuat trigger SQLite yang sengaja menggagalkan audit SERVICE_CATALOG_CREATED, lalu memastikan katalog dan audit tidak menyisakan record.
+- Audit penolakan akses tetap dicatat melalui jalur terpisah karena percobaan yang ditolak tidak boleh membatalkan pencatatan penolakan.
+- Batch ini belum menutup kebutuhan migration test Room penuh v5→v6, kategori domain terkontrol, HPP, stok, actor attribution transaksi/payment, dan acceptance perangkat.
+- CI harus diverifikasi terhadap HEAD batch ini; belum ada klaim sukses sebelum hasil GitHub Actions final tersedia.
