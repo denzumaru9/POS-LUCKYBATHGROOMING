@@ -62,10 +62,13 @@ class AuthRepositoryRoomTest {
 
     @Test
     fun inactiveAccountCannotLogin(): Unit = runBlocking {
-        val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        repository.setUserActive(adminActor(), id, false, 2L)
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val admin = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+        repository.createStaff(admin, "Kasir", "kasir-nonaktif", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
+        val cashier = (repository.login("kasir-nonaktif", "kasir123456".toCharArray(), 3L) as LoginResult.Success).user
+        repository.setUserActive(admin, cashier.userId, false, 4L)
 
-        val result = repository.login("admin", "rahasia1234".toCharArray(), 3L)
+        val result = repository.login("kasir-nonaktif", "kasir123456".toCharArray(), 5L)
         assertTrue(result is LoginResult.Rejected)
     }
 
