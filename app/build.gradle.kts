@@ -1,3 +1,17 @@
+import java.util.Properties
+
+val creatorLocalProperties = Properties().apply {
+    val secretFile = rootProject.file("creator.local.properties")
+    if (secretFile.isFile) secretFile.inputStream().use { load(it) }
+}
+val creatorUsername = providers.environmentVariable("LUCKYPET_CREATOR_USERNAME")
+    .orElse(creatorLocalProperties.getProperty("creator.username", ""))
+.get()
+val creatorPassword = providers.environmentVariable("LUCKYPET_CREATOR_PASSWORD")
+    .orElse(creatorLocalProperties.getProperty("creator.password", ""))
+.get()
+fun asBuildConfigString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,8 +34,8 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
         debug {
-            buildConfigField("String", "CREATOR_USERNAME", "\"denzumaru\"")
-            buildConfigField("String", "CREATOR_PASSWORD", "\"pandemous\"")
+            buildConfigField("String", "CREATOR_USERNAME", asBuildConfigString(creatorUsername))
+            buildConfigField("String", "CREATOR_PASSWORD", asBuildConfigString(creatorPassword))
         }
         release {
             buildConfigField("String", "CREATOR_USERNAME", "\"\"")
