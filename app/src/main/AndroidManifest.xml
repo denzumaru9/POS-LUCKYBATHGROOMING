@@ -1,11 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_luckypet_mark"
+        android:icon="@mipmap/ic_launcher"
         android:label="LuckyPet POS"
-        android:roundIcon="@drawable/ic_luckypet_mark"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/SplashTheme">
         <activity
             android:name=".MainActivity"
             android:exported="true">
