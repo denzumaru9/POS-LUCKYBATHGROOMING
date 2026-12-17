@@ -37,17 +37,14 @@ class ServiceCatalogRepository(
         }
     }
 
-    private suspend fun recordChange(actor: AuthenticatedUser, event: String, itemId: Long, details: String, now: Long) {
-        auditDao.insert(
-            AuditEventEntity(
-                actorUserId = actor.userId,
-                subjectUserId = null,
-                eventType = event,
-                details = "itemId=$itemId; $details".take(240),
-                occurredAtEpochMillis = now
-            )
+    private fun changeEvent(actor: AuthenticatedUser, event: String, details: String, now: Long) =
+        AuditEventEntity(
+            actorUserId = actor.userId,
+            subjectUserId = null,
+            eventType = event,
+            details = details,
+            occurredAtEpochMillis = now
         )
-    }
 
     suspend fun add(
         actor: AuthenticatedUser,
@@ -70,7 +67,7 @@ class ServiceCatalogRepository(
         require(priceRupiah >= 0L) { "Harga tidak boleh negatif." }
         require(dao.findByCode(code) == null) { "Kode item sudah digunakan." }
 
-        val id = dao.insert(
+        return dao.insertWithAudit(
             ServiceCatalogEntity(
                 itemCode = code,
                 name = normalizedName,
@@ -79,10 +76,9 @@ class ServiceCatalogRepository(
                 priceRupiah = priceRupiah,
                 createdAtEpochMillis = nowEpochMillis,
                 updatedAtEpochMillis = nowEpochMillis
-            )
+            ),
+            changeEvent(actor, "SERVICE_CATALOG_CREATED", "code=$code", nowEpochMillis)
         )
-        recordChange(actor, "SERVICE_CATALOG_CREATED", id, "code=$code", nowEpochMillis)
-        return id
     }
 
     suspend fun update(actor: AuthenticatedUser, item: ServiceCatalogEntity, nowEpochMillis: Long): Int {
@@ -99,22 +95,25 @@ class ServiceCatalogRepository(
         require(item.priceRupiah >= 0L) { "Harga tidak boleh negatif." }
         val duplicate = dao.findByCode(code)
         require(duplicate == null || duplicate.itemId == item.itemId) { "Kode item sudah digunakan." }
-        val changed = dao.update(item.copy(itemCode = code, name = name, category = category, unit = unit, updatedAtEpochMillis = nowEpochMillis))
-        if (changed > 0) recordChange(actor, "SERVICE_CATALOG_UPDATED", item.itemId, "code=$code", nowEpochMillis)
-        return changed
+        return dao.updateWithAudit(
+            item.copy(itemCode = code, name = name, category = category, unit = unit, updatedAtEpochMillis = nowEpochMillis),
+            changeEvent(actor, "SERVICE_CATALOG_UPDATED", "code=$code", nowEpochMillis)
+        )
     }
 
     suspend fun setActive(actor: AuthenticatedUser, itemId: Long, active: Boolean, nowEpochMillis: Long): Int {
         requireCatalogManager(actor, if (active) "ACTIVATE" else "DEACTIVATE")
         require(itemId > 0L) { "ID item tidak valid." }
-        val changed = dao.setActive(itemId, active, nowEpochMillis)
-        if (changed > 0) recordChange(
-            actor,
-            if (active) "SERVICE_CATALOG_ACTIVATED" else "SERVICE_CATALOG_DEACTIVATED",
+        return dao.setActiveWithAudit(
             itemId,
-            "active=$active",
-            nowEpochMillis
+            active,
+            nowEpochMillis,
+            changeEvent(
+                actor,
+                if (active) "SERVICE_CATALOG_ACTIVATED" else "SERVICE_CATALOG_DEACTIVATED",
+                "active=$active",
+                nowEpochMillis
+            )
         )
-        return changed
     }
 }
