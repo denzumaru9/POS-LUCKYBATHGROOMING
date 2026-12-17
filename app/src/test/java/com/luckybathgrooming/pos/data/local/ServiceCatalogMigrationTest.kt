@@ -131,7 +131,7 @@ class ServiceCatalogMigrationTest {
     }
 
     @Test
-    fun fullRoomUpgradeFromVersion5To8PreservesLegacyBusinessData() {
+    fun fullRoomUpgradeFromVersion5To9PreservesLegacyBusinessData() {
         val legacy = openHelper(
             version = 5,
             callback = object : SupportSQLiteOpenHelper.Callback(5) {
@@ -169,12 +169,12 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
 
-        // Opening the real Room database validates the complete v8 schema after all migrations.
+        // Opening the real Room database validates the complete v9 schema after all migrations.
         db.query("SELECT name FROM customers WHERE customerId=1").use {
             assertTrue(it.moveToFirst())
             assertEquals("Customer Lama", it.getString(0))
@@ -187,12 +187,13 @@ class ServiceCatalogMigrationTest {
             assertTrue(it.moveToFirst())
             assertEquals("POS-LEGACY-001", it.getString(0))
         }
-        db.query("SELECT catalogItemId, itemNameSnapshot, unitPriceSnapshot, catId FROM transaction_lines WHERE lineId=4").use {
+        db.query("SELECT catalogItemId, itemNameSnapshot, unitPriceSnapshot, catId, hppEligibleSnapshot FROM transaction_lines WHERE lineId=4").use {
             assertTrue(it.moveToFirst())
             assertEquals(null, it.getString(it.getColumnIndexOrThrow("catalogItemId")))
             assertEquals("Grooming Basic", it.getString(it.getColumnIndexOrThrow("itemNameSnapshot")))
             assertEquals(125000L, it.getLong(it.getColumnIndexOrThrow("unitPriceSnapshot")))
             assertEquals(2L, it.getLong(it.getColumnIndexOrThrow("catId")))
+            assertEquals(0, it.getInt(it.getColumnIndexOrThrow("hppEligibleSnapshot")))
         }
         db.query("SELECT amount, method, reference FROM transaction_payments WHERE paymentId=5").use {
             assertTrue(it.moveToFirst())
@@ -281,5 +282,49 @@ class ServiceCatalogMigrationTest {
             .callback(callback)
             .build()
         return FrameworkSQLiteOpenHelperFactory().create(configuration)
+    }
+
+    @Test
+    fun migration8To9AddsHppSnapshotAndDefaultsLegacyTransactionLinesToExcluded() {
+        val helper = openHelper(
+            version = 8,
+            callback = object : SupportSQLiteOpenHelper.Callback(8) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("""CREATE TABLE transaction_lines (
+                        lineId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionId INTEGER NOT NULL,
+                        category TEXT NOT NULL,
+                        itemNameSnapshot TEXT NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        unitPriceSnapshot INTEGER NOT NULL,
+                        lineTotalSnapshot INTEGER NOT NULL,
+                        catId INTEGER,
+                        catNameSnapshot TEXT,
+                        catalogItemId INTEGER
+                    )""")
+                    db.execSQL("INSERT INTO transaction_lines VALUES(1,2,'Grooming','Old Service',1,50000,50000,NULL,NULL,NULL)")
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }
+        )
+        helper.writableDatabase
+        helper.close()
+
+        val upgraded = openHelper(
+            version = 9,
+            callback = object : SupportSQLiteOpenHelper.Callback(9) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    assertEquals(8, oldVersion)
+                    assertEquals(9, newVersion)
+                    PosDatabase.MIGRATION_8_9.migrate(db)
+                }
+            }
+        )
+        upgraded.writableDatabase.query("SELECT hppEligibleSnapshot FROM transaction_lines WHERE lineId=1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+        upgraded.close()
     }
 }
