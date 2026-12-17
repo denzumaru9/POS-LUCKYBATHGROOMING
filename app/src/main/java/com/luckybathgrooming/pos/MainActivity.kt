@@ -37,10 +37,10 @@ import java.util.Locale
 import java.util.Date
 import java.text.SimpleDateFormat
 
-private val Ink = Color(0xFF24312D)
-private val Green = Color(0xFF527A68)
-private val CanvasColor = Color(0xFFF5F7F4)
-private val Muted = Color(0xFF77827C)
+private val Ink = Color(0xFF12345A)
+private val Green = Color(0xFF0757B7)
+private val CanvasColor = Color(0xFFF3F7FC)
+private val Muted = Color(0xFF60758D)
 private val Rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
 
 class MainActivity : ComponentActivity() {
@@ -179,7 +179,7 @@ private fun CompactAction(title: String, subtitle: String, icon: ImageVector, on
 private fun ModuleCard(module: Module, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = modifier.clickable(onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Box(Modifier.size(38.dp).background(Color(0xFFE8F0EB), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).background(Color(0xFFE7F1FF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Icon(module.icon, contentDescription = null, tint = Green)
             }
             Text(module.title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -284,7 +284,7 @@ private fun TransactionScreen(
             Text("Transaksi baru", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("Satu bill dapat berisi beberapa jenis layanan dan barang.", color = Muted, fontSize = 13.sp)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF1EC)), shape = RoundedCornerShape(14.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FF)), shape = RoundedCornerShape(14.dp)) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = Green)
                 Spacer(Modifier.width(8.dp))
@@ -293,7 +293,7 @@ private fun TransactionScreen(
         }
         FormSection("1. Customer dan kucing") {
             if (customers.isEmpty()) {
-                Text("Belum ada customer. Tambahkan melalui menu Data terlebih dahulu.", color = Muted, fontSize = 13.sp)
+                Text("Belum ada customer. Tambahkan melalui menu Customer terlebih dahulu.", color = Muted, fontSize = 13.sp)
             } else {
                 Text("Pilih customer *", color = Muted, fontSize = 12.sp)
                 val matchingCustomers = customers.filter {
@@ -880,7 +880,7 @@ private fun CustomerScreen(
 @Composable
 private fun PlaceholderScreen(title: String, description: String) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(shape = CircleShape, color = Color(0xFFE8F0EB)) {
+        Surface(shape = CircleShape, color = Color(0xFFE7F1FF)) {
             Icon(Icons.Default.PointOfSale, contentDescription = null, tint = Green, modifier = Modifier.padding(20.dp).size(34.dp))
         }
         Spacer(Modifier.height(16.dp))
