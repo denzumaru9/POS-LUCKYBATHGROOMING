@@ -1,0 +1,66 @@
+# Peta Implementasi UI — LuckyPet POS
+
+Tanggal pembaruan: 2026-12-17  
+Branch kerja: `feature/android-ui-foundation`
+
+## Tujuan dokumen
+
+Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas integrasi UI. Periksa dokumen ini sebelum membuat layar baru atau mengulang komponen yang sudah ada. Perbarui bagian status setiap kali UI, integrasi data, atau hak akses berubah.
+
+## Prinsip yang tidak boleh dilanggar
+
+1. Aplikasi tetap offline-only. UI tidak boleh menambahkan ketergantungan server/cloud.
+2. Room adalah sumber data utama. Tampilan contoh, placeholder, atau state lokal bukan bukti data tersimpan.
+3. Jangan mengaktifkan tombol simpan, setujui, hitung final, restore, cetak, atau ekspor sebelum repository/use case, validasi, hak akses, dan test tersedia.
+4. Semua harga/tarif berasal dari konfigurasi Admin dan transaksi menyimpan snapshot historis. Jangan menyediakan input harga bebas untuk Kasir.
+5. Jangan mengarang tarif, nilai HPP, metode valuasi stok, kebijakan refund, atau aturan bisnis yang belum disetujui.
+6. Pertahankan relasi customer-kucing dan validasi kepemilikan pada domain/repository; UI saja tidak cukup.
+7. Desain layar kecil untuk vivo Y16: scroll vertikal, teks terbaca, state kosong/loading/error, dan kontrol yang mudah disentuh.
+8. Satu modul UI yang sudah ada harus dikembangkan di tempat. Jangan membuat layar duplikat dengan nama atau fungsi berbeda.
+
+## Peta layar dan status
+
+| Tahap | Area UI | File/entry point | Status UI | Integrasi yang belum boleh diasumsikan |
+|---|---|---|---|---|
+| 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi sudah ada; lanjutkan hardening | Audit trail, uji perangkat, seluruh otorisasi end-to-end |
+| 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `PendingStagesScreen.kt` → Tahap 4 | Kerangka navigasi dan spesifikasi bagian layar | CRUD, validasi duplikasi, akun staf UI, harga resmi, pengaturan printer |
+| 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
+| 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
+| 7 | Keuangan, kas, pengeluaran, modal, alokasi | `PendingStagesScreen.kt` → Tahap 7 | Kerangka UI dan daftar bagian | Ledger, approval Admin, bukti lokal, rekonsiliasi, audit |
+| 8 | Kalender dan okupansi | `PendingStagesScreen.kt` → Tahap 8 | Kerangka UI dan daftar bagian | Query kalender, status kamar/reservasi real-time lokal, bentrok |
+| 9 | Upah dan absensi | `PendingStagesScreen.kt` → Tahap 9 | Kerangka UI dan daftar bagian | Ledger upah, absensi, pengambilan, saldo kekurangan/carry-forward |
+| 10 | Dashboard laporan dan ekspor | `PendingStagesScreen.kt` → Tahap 10 | Kerangka UI dan daftar bagian | Query laporan, rekonsiliasi, PDF/spreadsheet, gate role |
+| 11 | Backup, restore, ketahanan offline | `PendingStagesScreen.kt` → Tahap 11 | Kerangka UI dan daftar bagian | SAF, ekspor workbook, antrean retry, anti-duplikasi, restore tervalidasi |
+| 12 | Acceptance test dan rilis | `PendingStagesScreen.kt` → Tahap 12 | Kerangka checklist UI | Eksekusi test, bukti vivo Y16, release APK, checksum |
+
+## Navigasi saat ini
+
+- Bottom navigation tetap: Beranda, Transaksi, Customer, Lainnya (menu sesuai role).
+- Tab Lainnya membuka `PendingStagesScreen()`.
+- Hub menampilkan Tahap 4 dan Tahap 6–12. Tahap 5 tetap menggunakan layar transaksi yang sudah ada.
+- Memilih kartu membuka ringkasan bagian UI tahap terkait; tombol kembali mengembalikan daftar modul.
+- Akses tab Lainnya tetap dibatasi pada Admin/Creator sesuai aturan navigasi yang sudah ada.
+
+## Batas implementasi yang sudah dibuat
+
+`PendingStagesScreen.kt` adalah kerangka navigasi/spesifikasi visual, bukan implementasi proses bisnis. Tidak ada perubahan database atau skema Room dalam penambahan UI ini. Kontrol proses bisnis belum diaktifkan; setiap item di layar hanya menjelaskan ruang lingkup yang akan dihubungkan setelah backend lokal dan aturan terkait siap.
+
+### Aturan pengembangan lanjutan
+
+- Jangan membuat ulang hub atau kartu modul. Tambahkan detail/aksi ke modul yang sama.
+- Sebelum mengaktifkan aksi, catat nama repository/use case, sumber data, validasi, role yang diizinkan, error state, dan test.
+- Ketika integrasi selesai, ubah status modul dari "kerangka UI" menjadi "terhubung sebagian" atau "terhubung", sertakan file dan bukti test.
+- Jangan mengubah status roadmap menjadi selesai hanya karena layar tampil.
+- Tahap 12 hanya selesai setelah acceptance checklist benar-benar diuji; build CI bukan pengganti uji perangkat.
+- Jika aturan bisnis belum jelas, pertahankan sebagai catatan/tampilan nonaktif dan minta keputusan pemilik sebelum implementasi.
+
+## Checklist anti-pengulangan untuk setiap sesi P
+
+- [ ] Baca peta ini dan status CI terakhir.
+- [ ] Periksa file/komponen yang sudah ada sebelum membuat yang baru.
+- [ ] Pertahankan navigasi dan kontrol role.
+- [ ] Implementasikan satu kelompok UI yang koheren, bukan duplikasi.
+- [ ] Hubungkan hanya ke API/repository yang benar-benar tersedia.
+- [ ] Tambahkan/update test yang relevan.
+- [ ] Perbarui peta ini, ROADMAP, dan audit implementasi.
+- [ ] Catat commit SHA dan hasil CI aktual; jangan mengklaim build/device test yang belum dilakukan.
