@@ -35,7 +35,9 @@ interface TransactionDao {
             require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
             require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
             require(line.unitPriceSnapshot >= 0L) { "Harga item tidak valid." }
-            if (line.category == "Grooming" || line.category == "Penitipan") {
+            if (line.category.trim().equals("Grooming", ignoreCase = true) ||
+                line.category.trim().equals("Penitipan", ignoreCase = true)
+            ) {
                 require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
             }
             if (line.catId != null) {
