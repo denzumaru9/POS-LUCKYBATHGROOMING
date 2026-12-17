@@ -35,7 +35,7 @@ fun ServiceCatalogScreen(modifier: Modifier = Modifier, dao: ServiceCatalogDao, 
     var busy by remember { mutableStateOf(false) }
 
     fun resetForm() {
-        selected = null; code = ""; name = ""; category = "Grooming"; unit = "ekor"; price = ""; message = ""
+        selected = null; code = ""; name = ""; category = "Grooming"; unit = "ekor"; price = ""
     }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
