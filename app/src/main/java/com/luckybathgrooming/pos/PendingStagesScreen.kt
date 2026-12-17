@@ -167,7 +167,7 @@ fun PendingStagesScreen() {
                     }
                 }
             }
-            if (selected.stage in 6..12) {
+            if (selected.stage == 4 || selected.stage in 6..12) {
                 Button(onClick = { showDraftForm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubBlue)) {
                     Text("Buka rancangan form UI tahap ${selected.stage}")
                 }
