@@ -317,3 +317,19 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 9. File Excel merupakan salinan cadangan, bukan pengganti database Room dan bukan bukti bahwa restore sudah teruji. Uji ekspor, retry, anti-duplikasi, uninstall/reinstall, dan restore wajib dilakukan sebelum rilis.
 10. File pada perangkat yang sama tetap berisiko hilang jika perangkat rusak/hilang atau file dihapus. Aplikasi tidak boleh menyebut backup perangkat sebagai backup cloud.
 11. Setelah uninstall, file dokumen bersama tetap ada, tetapi izin akses aplikasi sebelumnya dapat dicabut Android; setelah instalasi ulang pengguna mungkin perlu memilih kembali file melalui pemilih dokumen untuk restore/kelanjutan pencadangan.
+
+
+## 13. Model otoritas dan standar keamanan empat peran
+
+Hierarki otoritas: **CREATOR → ADMIN → KASIR / KARYAWAN**. CREATOR adalah otoritas sistem tertinggi; ADMIN mengelola bisnis; KASIR menjalankan transaksi; KARYAWAN menjalankan tugas operasional terbatas.
+
+1. **CREATOR** tidak boleh dibuat melalui menu Admin atau alur pembuatan staf biasa. Pembuatan/aktivasi hanya melalui mekanisme khusus yang dilindungi. Akun Creator dilindungi dari penonaktifan melalui pengelolaan staf biasa.
+2. **ADMIN** mengelola operasional dan konfigurasi bisnis serta akun Kasir/Karyawan sesuai kebijakan. Admin tidak boleh menghapus, mengubah diam-diam, atau menonaktifkan jejak audit. Perubahan harga/master, HPP/tarif, refund, pengeluaran, alokasi dana, dan perubahan akun/hak akses wajib menghasilkan catatan audit yang dapat ditelusuri.
+3. **KASIR** boleh mengajukan pembatalan/refund, tetapi tidak boleh menyetujui permintaan refund yang diajukan atau diprosesnya sendiri. Persetujuan harus dilakukan Admin/otoritas lain yang berwenang dan berbeda dari pemohon/pelaksana.
+4. **KARYAWAN** hanya boleh melihat data pribadi miliknya dan tugas/penugasan yang relevan. Karyawan tidak boleh mengakses seluruh data bisnis, data pelanggan yang tidak diperlukan, transaksi, pembayaran, atau laporan keuangan menyeluruh.
+5. Penonaktifan akun bukan penghapusan. Akun yang dinonaktifkan tidak dapat login, tetapi identitas, transaksi, pembayaran, penugasan, dan audit historis tetap tersimpan serta dapat ditelusuri.
+6. Otorisasi wajib diperiksa pada use case/domain dan repository/data layer untuk setiap operasi sensitif. Menyembunyikan tombol/menu UI bukan kontrol keamanan yang memadai.
+7. Operasi sensitif meminta autentikasi ulang atau verifikasi kredensial terkini, minimal untuk restore, perubahan password, dan persetujuan refund. Kegagalan verifikasi membatalkan operasi.
+8. Audit trail bersifat append-only dari sisi aplikasi: koreksi dilakukan dengan entri koreksi/reversal baru, bukan menghapus atau menimpa kejadian lama. Catat aktor, peran, waktu, tindakan, objek/ID, alasan, dan nilai sebelum/sesudah bila relevan.
+9. Setiap akses ditolak secara default jika peran/identitas tidak valid atau izin tidak eksplisit. Hak Creator tidak diwariskan kepada Admin.
+10. Perubahan peran, aktivasi/nonaktif akun, reset password, dan tindakan administratif harus mencatat aktor serta hasilnya. Jangan menyimpan password, token, atau kredensial dalam audit log.
