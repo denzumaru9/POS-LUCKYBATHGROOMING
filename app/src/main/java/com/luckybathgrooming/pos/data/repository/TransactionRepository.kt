@@ -10,7 +10,9 @@ import com.luckybathgrooming.pos.data.local.paymentStatus
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
-data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)\n\ndata class NewTransactionLine(
+data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)
+
+data class NewTransactionLine(
     val category: String,
     val itemName: String,
     val quantity: Int,
