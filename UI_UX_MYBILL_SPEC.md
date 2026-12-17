@@ -1,4 +1,4 @@
-# Spesifikasi UI/UX MyBill Android POS — Acuan Implementasi
+# Spesifikasi UI/UX LuckyPet POS Android POS — Acuan Implementasi
 
 Status: spesifikasi resmi UI/UX, 22 halaman, navigasi 4 menu, 3 role, Compact POS UI.
 Branch acuan: `feature/android-ui-foundation`
@@ -22,7 +22,7 @@ Tujuan: UI sederhana, ringkas, profesional, hemat ruang layar HP, mengurangi hal
 Lainnya: Kalender Penitipan, Riwayat Transaksi, Kas dan Keuangan, Pengupahan, Laporan, Pengaturan, Backup dan Restore, Profil dan Logout. Menu/aksi harus role-aware dan otorisasi harus ditegakkan pada fungsi/repository/domain, bukan hanya menyembunyikan UI.
 
 ## Spesifikasi layar
-1. **Splash** — logo/nama MyBill, pemeriksaan database lokal dan sesi, arah otomatis ke Login atau Dashboard.
+1. **Splash** — logo/nama LuckyPet POS, pemeriksaan database lokal dan sesi, arah otomatis ke Login atau Dashboard.
 2. **Login** — username, password, tampil/sembunyikan password, Masuk, versi aplikasi; autentikasi lokal.
 3. **Dashboard** — ringkas: omzet sesuai role, jumlah transaksi/grooming/kucing penitipan, piutang, Transaksi Baru, Check-in. Dashboard Karyawan hanya kehadiran.
 4. **Customer & Kucing** — search, tambah customer, daftar customer, telepon, jumlah kucing, detail; gabungkan alur customer/kucing.
