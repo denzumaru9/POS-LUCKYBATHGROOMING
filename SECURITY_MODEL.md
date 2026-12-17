@@ -100,4 +100,5 @@ Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesa
 - Setiap mutasi katalog (tambah, edit, aktif/nonaktif) memverifikasi ulang akun aktor ke tabel `staff_users`; status akun harus aktif dan role tersimpan harus cocok dengan sesi serta berupa Admin atau Creator.
 - Kasir, Karyawan, sesi yang role-nya tidak cocok, akun nonaktif, dan ID akun yang tidak ditemukan ditolak di repository, bukan hanya disembunyikan dari UI.
 - Penolakan akses menghasilkan event `SERVICE_CATALOG_ACCESS_DENIED`; mutasi berhasil menghasilkan event `SERVICE_CATALOG_CREATED`, `SERVICE_CATALOG_UPDATED`, `SERVICE_CATALOG_ACTIVATED`, atau `SERVICE_CATALOG_DEACTIVATED` dengan actor ID dan item ID/kode.
-- Uji repository mencakup penolakan Kasir dan akun Admin yang sudah dinonaktifkan. Kontrol ini belum menggantikan review keamanan keseluruhan atau uji perangkat.
+- Uji repository mencakup Admin yang diizinkan, Creator yang diizinkan untuk tambah/edit/aktif/nonaktif, Kasir dan Karyawan yang ditolak, akun Admin nonaktif, sesi dengan role tidak cocok, serta audit penolakan. Operasi mutasi katalog dan event sukses tetap satu transaksi Room.
+- Kontrol ini hanya membuktikan jalur repository katalog; bukan bukti keamanan seluruh aplikasi atau uji perangkat.
