@@ -41,6 +41,14 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 - Ekspor: PDF dan XLSX/CSV sesuai kebutuhan
 - Printing: lapisan printer terpisah dari logika transaksi; koneksi printer tidak boleh menjadi syarat penyimpanan transaksi.
 
+## Target perangkat dan kompatibilitas
+- Perangkat acuan utama pengembangan dan uji penerimaan: **vivo Y16**.
+- Profil perangkat acuan: Android 12 / Funtouch OS 12, layar 6,51 inci HD+; varian RAM dapat berbeda (3 GB/4 GB).
+- Konfigurasi Android saat ini: `minSdk 26` (Android 8.0), `targetSdk 36`, `compileSdk 36`. Dengan demikian Android 12 berada di atas batas minimum, tetapi kompatibilitas nyata tetap harus dibuktikan pada perangkat fisik.
+- Setiap checkpoint rilis wajib menghasilkan APK yang dapat dipasang, dibuka, dan diuji pada vivo Y16. Periksa layout layar, navigasi, transaksi, database lokal, operasi tanpa internet, pemulihan setelah aplikasi ditutup/dibuka, stabilitas, dan penggunaan memori.
+- Build CI atau keberhasilan membuat APK **bukan** bukti aplikasi sudah lolos uji perangkat. Catat model/varian perangkat, versi OS, versi APK/commit, skenario, hasil, dan bukti masalah pada acceptance report.
+- Target distribusi adalah APK Android yang kompatibel dengan perangkat target; jangan menyatakan siap pakai/dirilis sebelum uji instalasi dan penggunaan di vivo Y16 selesai.
+
 ## Status
 Nama produk resmi: **LuckyPet POS**. Identitas visual menggunakan palet biru dan kuning dengan maskot anjing-kucing.
 
