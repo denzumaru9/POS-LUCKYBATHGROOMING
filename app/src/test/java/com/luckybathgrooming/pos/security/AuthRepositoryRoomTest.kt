@@ -39,7 +39,7 @@ class AuthRepositoryRoomTest {
     private fun adminActor() = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
 
     @Test
-    fun firstAdminCanBeCreatedAndLoginSucceeds() = runBlocking {
+    fun firstAdminCanBeCreatedAndLoginSucceeds(): Unit = runBlocking {
         assertFalse(repository.hasAnyUser())
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         assertTrue(repository.hasAnyUser())
@@ -60,7 +60,7 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun inactiveAccountCannotLogin() = runBlocking {
+    fun inactiveAccountCannotLogin(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         repository.setUserActive(adminActor(), id, false, 2L)
 
@@ -69,16 +69,29 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun lastActiveAdminCannotBeDeactivated() = runBlocking {
+    fun lastActiveAdminCannotBeDeactivated(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.setUserActive(adminActor(), id, false, 2L) }
+        val creatorId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Creator",
+                username = "creator-test",
+                role = StaffRole.CREATOR.name,
+                passwordSalt = "test-salt",
+                passwordHash = "test-hash",
+                createdAtEpochMillis = 1L,
+                updatedAtEpochMillis = 1L
+            )
+        )
+        val creator = AuthenticatedUser(creatorId, "Creator", "creator-test", StaffRole.CREATOR)
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setUserActive(creator, id, false, 2L) }
         }
+        assertTrue(error.message!!.contains("Admin aktif terakhir"))
         assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
     }
 
     @Test
-    fun debugCreatorAccountCannotBeDeactivated() = runBlocking {
+    fun debugCreatorAccountCannotBeDeactivated(): Unit = runBlocking {
         val id = repository.ensureDebugCreatorAccount(1L)
         val creator = AuthenticatedUser(id, "Creator", BuildConfig.CREATOR_USERNAME, StaffRole.CREATOR)
         assertThrows(IllegalArgumentException::class.java) {
@@ -88,17 +101,20 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun cashierCannotManageStaffAccounts() = runBlocking {
+    fun cashierCannotManageStaffAccounts(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val cashier = AuthenticatedUser(2L, "Kasir", "kasir", StaffRole.KASIR)
+        val admin = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+        repository.createStaff(admin, "Kasir", "kasir", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
+        val login = repository.login("kasir", "kasir123456".toCharArray(), 3L) as LoginResult.Success
+        val cashier = login.user
         assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.listStaff(cashier) } }
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.createStaff(cashier, "Petugas", "petugas", "rahasia1234".toCharArray(), StaffRole.KARYAWAN, 2L) }
+            runBlocking { repository.createStaff(cashier, "Petugas", "petugas", "petugas123456".toCharArray(), StaffRole.KARYAWAN, 4L) }
         }
     }
 
     @Test
-    fun passwordChangeRequiresCurrentPasswordAndReauthenticates() = runBlocking {
+    fun passwordChangeRequiresCurrentPasswordAndReauthenticates(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
 
@@ -114,7 +130,7 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun inactiveActorCannotChangePassword() = runBlocking {
+    fun inactiveActorCannotChangePassword(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
         database.staffUserDao().setActive(id, false, 2L)
@@ -127,7 +143,7 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun thirdFailedLoginTemporarilyLocksAccount() = runBlocking {
+    fun thirdFailedLoginTemporarilyLocksAccount(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
 
         repeat(2) { index ->
@@ -139,7 +155,7 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
-    fun staffCreationCannotGrantAdminOrCreatorRole() = runBlocking {
+    fun staffCreationCannotGrantAdminOrCreatorRole(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         for (role in listOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
             assertThrows(IllegalArgumentException::class.java) {
