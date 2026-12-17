@@ -32,6 +32,10 @@ Hak Creator bukan hak yang otomatis diwariskan kepada Admin. Akses override Crea
 ## 3. Kontrol wajib
 
 ### Creator bootstrap
+- Kredensial debug dibaca dari `creator.local.properties` di root repository (file lokal yang di-ignore Git) atau environment `LUCKYPET_CREATOR_USERNAME` dan `LUCKYPET_CREATOR_PASSWORD`; environment mengambil prioritas.
+- Repository hanya menyimpan `creator.local.properties.example` dengan nilai kosong. Jangan menambahkan kredensial ke contoh, dokumentasi, workflow, atau commit.
+- Bila kredensial tidak tersedia, debug build tidak membuat akun Creator dan aplikasi menggunakan alur pembuatan Admin pertama. Bila hanya salah satu nilai tersedia, bootstrap ditolak sebagai konfigurasi tidak lengkap.
+- Nilai yang dipakai pada debug build tetap tertanam di BuildConfig/APK debug dan dapat diekstrak dari APK. Karena itu gunakan hanya untuk pengujian lokal, jangan bagikan APK debug berisi Creator, dan jangan gunakan sebagai kredensial produksi.
 - Dilarang menyediakan opsi pembuatan Creator dari menu Admin, menu staf, atau endpoint/use case umum.
 - Hanya jalur bootstrap khusus yang terlindungi dan dibatasi untuk provisioning Creator.
 - Kredensial tidak boleh ditanam sebagai teks biasa dalam source/repository atau log.
