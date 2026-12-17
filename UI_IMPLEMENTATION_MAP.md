@@ -90,3 +90,13 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Fitur tambah/edit kode, nama, kategori, satuan, harga Rupiah; daftar katalog; nonaktifkan/aktifkan kembali.
 - Repository tetap menjadi validator dan transaksi lama tidak diperbarui retroaktif.
 - CI belum diverifikasi untuk commit UI ini; APK dan device acceptance belum dijalankan.
+
+
+## UI paralel tahap menunggu — 2026-12-17
+
+- Instruksi utama: `UI_STAGE_IMPLEMENTATION_RULES.md`. Wajib dibaca sebelum menambah UI untuk tahap yang menunggu.
+- Single source of truth layar: file ini. Jangan membuat ulang hub `PendingStagesScreen.kt` atau layar transaksi Tahap 5.
+- Draft UI harus dilabeli belum terhubung; jangan aktifkan aksi operasional tanpa repository/use case, role, validasi, audit, error handling, dan test.
+- Tahap 6–12 sudah memiliki outline kebutuhan dalam hub. Implementasi berikutnya menambah draft form/detail pada modul yang sama, bukan hub kedua.
+- Setiap layar wajib mencatat role, source data, validasi, state, audit, test, status dan bukti CI/device.
+- Status katalog Tahap 4: UI CRUD tersedia pada branch ini; integrasi transaksi dan migrasi/test/CI final masih belum terverifikasi.
