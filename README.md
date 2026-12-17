@@ -49,6 +49,10 @@ Harga dalam workbook adalah referensi historis, bukan otomatis harga aktif.
 - Build CI atau keberhasilan membuat APK **bukan** bukti aplikasi sudah lolos uji perangkat. Catat model/varian perangkat, versi OS, versi APK/commit, skenario, hasil, dan bukti masalah pada acceptance report.
 - Target distribusi adalah APK Android yang kompatibel dengan perangkat target; jangan menyatakan siap pakai/dirilis sebelum uji instalasi dan penggunaan di vivo Y16 selesai.
 
+## Kecepatan pengembangan dan penggunaan tooling
+
+Pedoman pemanfaatan GitHub, CI, plugin, paralelisasi pekerjaan, dan checkpoint build ada di `DEVELOPMENT_ACCELERATION.md`. Aturan build/cache dan jadwal validasi rinci ada di `BUILD_EFFICIENCY.md`.
+
 ## Status
 Nama produk resmi: **LuckyPet POS**. Identitas visual menggunakan palet biru dan kuning dengan maskot anjing-kucing.
 
