@@ -169,12 +169,12 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12, PosDatabase.MIGRATION_12_13)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12, PosDatabase.MIGRATION_12_13, PosDatabase.MIGRATION_13_14)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
 
-        // Opening the real Room database validates the complete v13 schema after all migrations.
+        // Opening the real Room database validates the complete v14 schema after all migrations.
         db.query("SELECT name FROM customers WHERE customerId=1").use {
             assertTrue(it.moveToFirst())
             assertEquals("Customer Lama", it.getString(0))
@@ -219,7 +219,16 @@ class ServiceCatalogMigrationTest {
             while (cursor.moveToNext()) {
                 if (cursor.getString(nameIndex) == "boardingRatePercent") hasBoardingRate = true
             }
-            assertTrue("v13 HPP settings must include boardingRatePercent", hasBoardingRate)
+            assertTrue("v14 HPP settings must include boardingRatePercent", hasBoardingRate)
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'boarding_rooms'").use {
+            assertTrue("boarding_rooms table must exist after v14 migration", it.moveToFirst())
+        }
+        db.query("PRAGMA table_info(boarding_stays)").use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            var hasRoomId = false
+            while (cursor.moveToNext()) if (cursor.getString(nameIndex) == "roomId") hasRoomId = true
+            assertTrue("boarding_stays must include roomId after v14 migration", hasRoomId)
+        }
         }
         upgraded.close()
     }

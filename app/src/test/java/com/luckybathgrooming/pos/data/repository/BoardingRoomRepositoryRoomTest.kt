@@ -64,6 +64,7 @@ class BoardingRoomRepositoryRoomTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repo.saveRoom(admin, roomCode = "a1", name = "Room B", capacity = 2, nowEpochMillis = 11) }
         }
+        Unit
     }
 
     @Test fun onlyAdminOrCreatorCanManageRooms() = runBlocking {
