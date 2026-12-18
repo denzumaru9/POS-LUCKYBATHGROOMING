@@ -1,6 +1,6 @@
 # Rencana Integrasi Billing Penitipan
 
-Status: desain teknis untuk langkah implementasi berikutnya; belum menjadi fitur aktif.
+Status: domain + Room + atomic checkout-to-POS-bill integration implemented; UI flow and device acceptance remain pending.
 
 ## Tujuan
 
@@ -58,3 +58,11 @@ Master tarif Room v11 dan screen Admin/Creator sudah ada. CI #274 sukses pada co
 - Belum ada UI check-in/checkout dan checkout quote belum membuat atau menautkan POS bill. Itu tetap jalur kritis berikutnya; jangan tampilkan checkout stay sebagai transaksi pelanggan yang sudah ditagih.
 - Commit repo/wiring/tests: `1d9a6ea` DAO auth/audit, `a8d52f6` repository, `5a0cf61` container wiring, `1403975` repository tests, `01ed00d` test fixture fix.
 - CI untuk commit test terakhir sedang antre/pending; hasil belum dinyatakan sukses. APK build dan perangkat belum diuji.
+
+
+### Checkpoint — checkout menghasilkan tagihan POS (2026-12-18)
+- Implementasi repository `checkoutAndCreateBill` menggabungkan checkout, pembuatan bill POS unpaid dengan satu line Penitipan, dan penautan transactionId ke stay dalam Room transaction; jika billing/link gagal, operasi dibatalkan bersama.
+- CI GitHub Actions run `50228575933` sukses pada commit `2d1416208f1cf364ee925892ada9f1589437e96b` (JVM tests). APK build dan uji perangkat tidak termasuk checkpoint ini.
+- Test mencakup nilai quote dan bill, status UNPAID, line Penitipan terhubung ke kucing, referensi bill pada stay, serta retry checkout ditolak.
+- Perbaikan test lanjutan commit `b1c438853dff7cb08c5441b1a674aab55d3975c6` mengganti assertion dummy jumlah transaksi dengan pembacaan Flow Room nyata sebelum/sesudah retry untuk membuktikan tidak ada bill duplikat; CI untuk commit tersebut sedang berjalan.
+- Masih tersisa: UI check-in/active stays/checkout/history, integration UI wiring, validasi rollback/audit failure cases, dan APK/device acceptance. Belum merge ke main.
