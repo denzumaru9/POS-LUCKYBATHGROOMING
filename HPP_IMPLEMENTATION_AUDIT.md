@@ -17,11 +17,12 @@ Branch: `feature/android-ui-foundation`
 - Test repository memeriksa persistensi rate, audit, validasi range/session, dan snapshot line; CI masih harus dijalankan.
 
 ## Gap kritis sebelum HPP dianggap final untuk laporan keuangan
-1. Kebijakan pembulatan nominal Rupiah belum dipastikan. Saat ini disimpan numerator `basis × persen` (unit 1/100 Rupiah) agar tidak mengarang rounding. Nominal HPP integer Rupiah final perlu keputusan pembulatan dan tes.
-2. Perlu test migration database versi 9→10 dan full upgrade dari versi historis sebelum acceptance.
-3. HPP belum direkonsiliasi ke laporan/finance ledger. Jangan menghitung ulang histori dari rate terbaru.
-4. Basis hitung yang ditetapkan: harga jasa grooming inti sebelum diskon; add-on/Penitipan/Lainnya dikecualikan.
-5. Perubahan setting hanya berlaku untuk transaksi baru; transaksi lama tetap memakai snapshot.
+1. CI Run #262 pada commit `2a6dd1079fdfb67dff7e62428b0104c7ce362359` memperluas migration test full upgrade sampai Room v10; hasilnya 62/63 test lulus, satu test `TransactionRepositoryRoomTest.createBillFromCatalogUsesCurrentMasterPriceAndStoresSnapshot` gagal (assertion). Perlu diagnosis sebelum dinyatakan hijau.
+2. Kebijakan pembulatan nominal Rupiah belum dipastikan. Saat ini disimpan numerator `basis × persen` (unit 1/100 Rupiah) agar tidak mengarang rounding. Nominal HPP integer Rupiah final perlu keputusan pembulatan dan tes.
+3. Perlu verifikasi eksplisit migration database versi 9→10 dan full upgrade historis sebelum acceptance (full-upgrade chain sudah ditambahkan ke test pada commit terbaru, tetapi CI gagal karena satu test transaksi).
+4. HPP belum direkonsiliasi ke laporan/finance ledger. Jangan menghitung ulang histori dari rate terbaru.
+5. Basis hitung yang ditetapkan: harga jasa grooming inti sebelum diskon; add-on/Penitipan/Lainnya dikecualikan.
+6. Perubahan setting hanya berlaku untuk transaksi baru; transaksi lama tetap memakai snapshot.
 
 ## Rekomendasi urutan implementasi
 1. Tambahkan entity/DAO/repository setting HPP dengan validasi nilai dan kontrol Admin di domain/repository, serta audit perubahan.
