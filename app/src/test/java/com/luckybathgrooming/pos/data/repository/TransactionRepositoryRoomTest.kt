@@ -75,7 +75,8 @@ class TransactionRepositoryRoomTest {
             ),
             paymentAmount = 50_000L,
             paymentMethod = "Tunai",
-            nowEpochMillis = 10L
+            nowEpochMillis = 10L,
+            actorUserId = 77L
         )
 
         val bill = repository.getTransaction(transactionId)
@@ -91,8 +92,31 @@ class TransactionRepositoryRoomTest {
         assertEquals(false, lines.last().hppEligibleSnapshot)
         assertEquals(50_000L, payments.single().amount)
         assertEquals("Tunai", payments.single().method)
+        assertEquals(77L, payments.single().recordedByUserId)
     }
 
+
+    @Test
+    fun laterPaymentStoresActorAttribution() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Payment Customer", createdAtEpochMillis = 1L)
+        )
+        val transactionId = repository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine("Lainnya", "Produk", 1, 25_000L)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 1L
+        )
+        repository.addPayment(
+            transactionId = transactionId,
+            amount = 10_000L,
+            method = "Tunai",
+            receivedAtEpochMillis = 2L,
+            actorUserId = 88L
+        )
+        assertEquals(88L, repository.getPayments(transactionId).single().recordedByUserId)
+    }
 
     @Test
     fun createBillFromCatalogUsesCurrentMasterPriceAndStoresSnapshot() = runBlocking {
