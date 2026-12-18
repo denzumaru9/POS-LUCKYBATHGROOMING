@@ -44,3 +44,10 @@ Branch: `feature/android-ui-foundation`
 - `Stages8To11MigrationTest` currently contains a v15→v16 test only; its class name is broader than the tested migration range. Treat this as a test-maintenance issue, not a production blocker.
 
 - Debug Creator bootstrap security review: `MainActivity` currently calls `ensureDebugCreatorAccount` only inside a `BuildConfig.DEBUG` guard, and the release build explicitly compiles empty Creator credential values. However, configured debug Creator username/password values are compiled into the debug APK's `BuildConfig`; anyone who obtains that APK may be able to recover those values. The repository method itself also relies on its caller for the debug-only guard. No change was made because changing Creator provisioning is a security-sensitive behavior. Before distributing a debug APK beyond the trusted development device, remove the embedded credential path or use a one-time local provisioning flow; require explicit approval before altering Creator bootstrap behavior.
+
+
+## Room schema export checkpoint preparation
+
+- Added a CI check after Kotlin/KSP compilation to require a non-empty `app/schemas/17.json` with Room database version 17.
+- CI uploads the generated version-17 schema snapshot as a short-retention artifact so it can be reviewed and committed as a tracked baseline after the workflow confirms the generated file.
+- This deliberately validates KSP output instead of fabricating a schema JSON file. If the check fails, inspect the KSP/Room task output and correct the generation configuration before adding any snapshot.

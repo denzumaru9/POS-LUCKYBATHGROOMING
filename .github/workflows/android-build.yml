@@ -92,6 +92,17 @@ jobs:
       - name: Compile production and JVM test sources
         run: gradle --no-daemon compileDebugKotlin compileDebugUnitTestKotlin compileDebugUnitTestJavaWithJavac
 
+      - name: Verify Room schema export
+        run: bash scripts/verify-room-schema.sh
+
+      - name: Upload Room schema snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-v17
+          path: app/schemas/17.json
+          if-no-files-found: error
+          retention-days: 7
+
       # Execute the full suite only at an explicit checkpoint. Building an APK
       # always implies a full test run first.
       - name: Run full JVM unit tests (manual checkpoint)
