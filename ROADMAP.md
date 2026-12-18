@@ -381,3 +381,13 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Tahap 4 tetap berjalan: katalog + pengaturan HPP tersimpan/terhubung; master tarif penitipan, kamar/kapasitas, pekerja/upah, profil usaha dan metode pembayaran belum operasional.
 - HPP belum final untuk laporan keuangan: aturan pembulatan Rupiah belum disepakati dan finance/report ledger belum terintegrasi. Nilai historis tidak boleh dihitung ulang dari setting terkini.
 - Prioritas pengembangan selanjutnya: bangun master data yang dibutuhkan modul penitipan dan payroll melalui Room/repository/use case, kontrol Admin, audit, migration dan tes; jangan mengaktifkan form draft sebagai operasi sebelum backend tersedia.
+
+
+## Implementasi awal master tarif Penitipan Room — 2026-12-18
+
+- Ditambahkan entity singleton boarding_rate_settings untuk tarif VIP dan Normal per hari, beserta waktu dan aktor pembaruan. Nilai awal 0 berarti belum dikonfigurasi; tidak ada harga bisnis yang diasumsikan.
+- Room dinaikkan ke versi 11 dengan migrasi 10→11 yang membuat tabel konfigurasi tarif secara lokal.
+- DAO menyimpan tarif dan audit dalam satu transaksi; mutasi hanya diizinkan untuk akun Admin/Creator aktif di database. Penolakan akses juga diaudit.
+- Repository menyediakan baca/simpan tarif, menolak nominal negatif dan sesi yang bukan sesi login aktif. Dependency didaftarkan pada PosAppContainer.
+- Test Room/Robolectric ditambahkan untuk nilai awal belum dikonfigurasi, simpan/baca, audit, nominal negatif, sesi tidak valid, serta Admin nonaktif.
+- Ini backend master data awal saja: belum ada UI pengaturan, tarif belum diterapkan ke perhitungan durasi/check-out penitipan, belum ada snapshot tarif pada transaksi, dan CI setelah commit batch ini masih menunggu. Tahap 4/6 tetap berjalan.
