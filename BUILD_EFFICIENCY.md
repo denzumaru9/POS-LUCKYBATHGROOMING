@@ -63,3 +63,9 @@ Helper script adalah guardrail untuk alur kerja, bukan pengganti review diff, te
 ## Test otomatis hook batch push
 - Test harness lokal: `bash scripts/test-batch-push-guard.sh` membuat bare remote sementara dan memverifikasi push satu commit ditolak, override eksplisit diterima, serta batch multi-commit berhasil.
 - Harness tidak mengubah remote proyek; jalankan di Codespaces untuk verifikasi hook nyata. Hasilnya belum dijalankan oleh GitHub Actions.
+
+
+## CI checkpoint — batch push guard verified (2026-12-18)
+- Lightweight workflow `Batch Push Guard Test` run #50233836479 succeeded on commit `dea236f5ef185fceb96c625c09e5269b84aeeedf`.
+- Isolated integration test confirms one-commit normal push is blocked, explicit exception is accepted, and multi-commit batch push succeeds. It used a temporary local bare remote, not the POS repository remote.
+- Android JVM CI for the HPP/security batch is separate and still running; guard test success does not validate Android code.

@@ -93,3 +93,9 @@ Instruksi permanen untuk setiap perintah kerja P/p dan seluruh pengerjaan LuckyP
 ## Verifikasi guard batch
 - `scripts/test-batch-push-guard.sh` adalah test integrasi lokal untuk pre-push hook: blokir satu commit normal, izinkan exception eksplisit, dan terima batch ≥2 commit.
 - Jalankan `bash scripts/test-batch-push-guard.sh` di Codespaces; script menggunakan remote bare temporary dan membersihkan direktori uji saat selesai. Belum ada bukti eksekusi test harness sampai benar-benar dijalankan.
+
+
+## Status guard push automation
+- GitHub Actions `Batch Push Guard Test` run #50233836479 passed on SHA `dea236f5ef185fceb96c625c09e5269b84aeeedf`.
+- Validated isolated pre-push guard behavior: normal single commit rejected, explicit exception works, multi-commit push passes. Test uses temporary bare repo and leaves project remote untouched.
+- Android HPP/security CI remains a separate pending/in-progress validation gate.
