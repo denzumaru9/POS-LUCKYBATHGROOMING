@@ -1,0 +1,52 @@
+name: Autonomy Event Observability
+
+on:
+  workflow_run:
+    workflows:
+      - Android Build
+    types:
+      - completed
+    branches:
+      - feature/android-ui-foundation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autonomy-observability-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  summarize:
+    name: Record Android CI outcome
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish source run metadata
+        env:
+          SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SOURCE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SOURCE_STATUS: ${{ github.event.workflow_run.status }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_EVENT: ${{ github.event.workflow_run.event }}
+          SOURCE_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          SOURCE_ACTOR: ${{ github.event.workflow_run.actor.login }}
+          SOURCE_REPOSITORY: ${{ github.event.workflow_run.repository.full_name }}
+        run: |
+          {
+            echo "## LuckyPet POS — CI event"
+            echo
+            printf '%s\n' "- Workflow: $SOURCE_WORKFLOW"
+            printf '%s\n' "- Result: **$SOURCE_CONCLUSION** (status: $SOURCE_STATUS)"
+            printf '%s\n' "- Repository: $SOURCE_REPOSITORY"
+            printf '%s\n' "- Branch: $SOURCE_BRANCH"
+            printf '%s\n' "- Commit SHA: $SOURCE_SHA"
+            printf '%s\n' "- Trigger: $SOURCE_EVENT"
+            printf '%s\n' "- Run ID / attempt: $SOURCE_RUN_ID / $SOURCE_RUN_ATTEMPT"
+            printf '%s\n' "- Actor: $SOURCE_ACTOR"
+            printf '%s\n' "- Source run: $SOURCE_RUN_URL"
+            echo
+            echo "> Observability only: this workflow records CI metadata. It does not modify source code, retry jobs, create PRs, merge, deploy, or publish APKs."
+          } >> "$GITHUB_STEP_SUMMARY"
