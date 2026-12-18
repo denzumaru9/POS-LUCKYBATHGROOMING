@@ -29,7 +29,17 @@ fun AuthGateScreen(
         Spacer(Modifier.height(8.dp))
         Text(if (hasUsers) "Masuk ke akun petugas" else "Penyiapan awal • Buat akun Admin")
         Spacer(Modifier.height(20.dp))
-        if (loading || busy) CircularProgressIndicator()
+        if (loading || busy) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Memproses autentikasi…")
+            }
+        }
         else {
             if (!hasUsers) {
                 OutlinedTextField(displayName, { displayName = it }, label = { Text("Nama Admin") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
