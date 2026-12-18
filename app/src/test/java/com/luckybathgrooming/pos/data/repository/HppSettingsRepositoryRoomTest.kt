@@ -63,4 +63,12 @@ class HppSettingsRepositoryRoomTest {
         }
         assertEquals(0, runBlocking { database.hppSettingsDao().getCurrent()?.ratePercent ?: 0 })
     }
+
+    @Test fun savingGroomingRatePreservesBoardingRate() = runBlocking {
+        repository.saveBoardingRate(admin, 35, 10L)
+        repository.saveRate(admin, 40, 20L)
+        assertEquals(40, repository.currentRatePercent())
+        assertEquals(35, repository.currentBoardingRatePercent())
+    }
+
 }

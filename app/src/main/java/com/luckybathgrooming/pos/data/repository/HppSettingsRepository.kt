@@ -49,6 +49,7 @@ class HppSettingsRepository(
             setting = HppSettingsEntity(
                 settingId = 1,
                 ratePercent = ratePercent,
+                boardingRatePercent = dao.getCurrent()?.boardingRatePercent ?: 0,
                 updatedAtEpochMillis = nowEpochMillis,
                 updatedByUserId = actor.userId
             ),
