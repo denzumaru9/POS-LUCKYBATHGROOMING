@@ -37,7 +37,7 @@ class AuthRepositoryRoomTest {
         database.close()
     }
 
-    private fun adminActor() = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+    private suspend fun adminActor() = (repository.login("admin", "rahasia1234".toCharArray(), 99L) as LoginResult.Success).user
 
     @Test
     fun firstAdminCanBeCreatedAndLoginSucceeds(): Unit = runBlocking {
@@ -75,7 +75,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun inactiveAccountCannotLogin(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val admin = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+        val admin = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
         repository.createStaff(admin, "Kasir", "kasir-nonaktif", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
         val cashier = (repository.login("kasir-nonaktif", "kasir123456".toCharArray(), 3L) as LoginResult.Success).user
         repository.setUserActive(admin, cashier.userId, false, 4L)
@@ -102,7 +102,7 @@ class AuthRepositoryRoomTest {
         val error = assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.setUserActive(creator, id, false, 2L) }
         }
-        assertTrue(error.message!!.contains("Admin aktif terakhir"))
+        assertTrue(error.message!!.contains("Akses pengelolaan akun ditolak"))
         assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
     }
 
@@ -124,7 +124,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun cashierCannotManageStaffAccounts(): Unit = runBlocking {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val admin = AuthenticatedUser(1L, "Admin Utama", "admin", StaffRole.ADMIN)
+        val admin = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
         repository.createStaff(admin, "Kasir", "kasir", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
         val login = repository.login("kasir", "kasir123456".toCharArray(), 3L) as LoginResult.Success
         val cashier = login.user
@@ -137,7 +137,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun passwordChangeRequiresCurrentPasswordAndReauthenticates(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
+        val actor = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
 
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking {
@@ -153,7 +153,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun inactiveActorCannotChangePassword(): Unit = runBlocking {
         val id = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val actor = AuthenticatedUser(id, "Admin Utama", "admin", StaffRole.ADMIN)
+        val actor = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
         database.staffUserDao().setActive(id, false, 2L)
 
         assertThrows(IllegalArgumentException::class.java) {
@@ -190,9 +190,8 @@ class AuthRepositoryRoomTest {
     @Test
     fun authenticationAndStaffChangesAreRecordedInAppendOnlyAuditLog(): Unit = runBlocking {
         val adminId = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val admin = AuthenticatedUser(adminId, "Admin Utama", "admin", StaffRole.ADMIN)
         repository.login("admin", "salah12345".toCharArray(), 2L)
-        repository.login("admin", "rahasia1234".toCharArray(), 3L)
+        val admin = (repository.login("admin", "rahasia1234".toCharArray(), 3L) as LoginResult.Success).user
         val cashierId = repository.createStaff(admin, "Kasir", "kasir", "kasir123456".toCharArray(), StaffRole.KASIR, 4L)
         repository.setUserActive(admin, cashierId, false, 5L)
 
@@ -260,7 +259,7 @@ class AuthRepositoryRoomTest {
     @Test
     fun adminCanResetStaffPasswordOnlyAfterReauthenticationAndAudit() = runBlocking {
         val adminId = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
-        val admin = AuthenticatedUser(adminId, "Admin Utama", "admin", StaffRole.ADMIN)
+        val admin = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
         val cashierId = repository.createStaff(admin, "Kasir", "kasir.reset", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
 
         assertThrows(IllegalArgumentException::class.java) {
