@@ -41,3 +41,12 @@ Menghubungkan master tarif VIP/Normal lokal Room ke alur penitipan dari check-in
 ## Status saat ini
 
 Master tarif Room v11 dan screen Admin/Creator sudah ada. CI #274 sukses pada commit `b1d591c626b6259e7bf66ded65a5502deffd8c4d`; JVM unit tests lulus, sedangkan build APK dan upload artifact dilewati sesuai workflow manual checkpoint. Kalkulator durasi billable murni telah ditambahkan pada `app/src/main/java/com/luckybathgrooming/pos/domain/BoardingDurationCalculator.kt` dengan test ambang 24 jam/6 jam, timestamp invalid, dan checkout non-positif. Commit kalkulator `9bb599dc94ff2737764267f6acdad8c9015b3e96`; commit test `2d58b3d0e42200c267f4a8ba3fb53789b00b2e73`. Fitur ini belum terhubung ke check-in, checkout, stay snapshot, Room, atau bill POS; test baru belum dijalankan CI. Minimum billing day untuk stay di bawah 6 jam belum ditentukan, sehingga kalkulator tidak mengasumsikan tarif minimum.
+
+
+## Checkpoint implementasi berikutnya — Room stay persistence (2026-12-18)
+- Added `BoardingStayEntity` untuk record stay per kucing: customer/cat relation, VIP/Normal class, check-in timestamp, snapshot tarif harian, status, checkout timestamp, snapshot hari/total, actor IDs, dan optional transaction reference.
+- Added `BoardingStayDao` untuk observe/read, active stay lookup, insert, checkout hanya sekali (guard `status=ACTIVE`), dan bill-link satu kali (guard transactionId masih null). DAO ini fondasi persistence; operasi belum boleh dipakai UI secara langsung sebagai alur bisnis sebelum repository/domain authorization dan audit atomik diselesaikan.
+- Room schema dinaikkan v11→v12 melalui `MIGRATION_11_12`; data lama tidak diubah, index/FK untuk customer, cat, transaksi ditambahkan. `PosDatabase` mengekspos DAO dan migrasi legacy test chain diperpanjang.
+- Added `BoardingStayDaoRoomTest` untuk snapshot, checkout ganda ditolak, bill link retry ditolak, active status, dan FK customer/cat. Test belum terverifikasi CI sampai workflow selesai.
+- Belum selesai: authorized check-in/check-out repository, validasi kelas/rate dan kepemilikan cat, audit transaksi atomik, linking line Penitipan ke bill existing, UI check-in/checkout, test migration dan end-to-end retry/rollback. Tarif dan formula duration tidak diubah/dianggap sudah lengkap.
+- Commit batch: `98a2f081` entity, `39b2c1cc` DAO, `01168999` migration v12, `4997df1b` database DAO exposure, `5b7430e1` Room tests, `34a0f198` legacy migration test chain.
