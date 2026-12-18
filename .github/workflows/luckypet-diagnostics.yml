@@ -1,0 +1,62 @@
+name: LuckyPet POS Rule-Based Diagnostics
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+  issues:
+    types: [labeled]
+  workflow_run:
+    types: [completed]
+permissions:
+  contents: read
+  issues: write
+  actions: read
+concurrency:
+  group: luckypet-diagnostics-${{ github.event_name }}-${{ github.event.issue.number || github.event.workflow_run.id || 'scheduled' }}
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: >-
+      (github.event_name == 'schedule') ||
+      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'issues' && github.event.label.name == 'ai-task') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.name != 'LuckyPet POS Rule-Based Diagnostics')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Collect failed workflow log excerpt
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh run view "$RUN_ID" --repo "$GH_REPO" --log-failed > CI_FAILURE_LOG.txt 2>&1 || true
+      - name: Generate read-only diagnostic report
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python gemini_worker.py
+      - name: Comment on labeled Issue
+        if: github.event_name == 'issues' && github.event.label.name == 'ai-task'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE_NUMBER" --repo "$GH_REPO" --body-file AUTOMATION_REPORT.md
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luckypet-diagnostics-${{ github.run_id }}
+          path: AUTOMATION_REPORT.md
+          if-no-files-found: warn
+          retention-days: 14
