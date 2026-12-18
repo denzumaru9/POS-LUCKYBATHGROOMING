@@ -211,7 +211,7 @@ private fun PosApp() {
                                 CompactAction(
                                     "Pengaturan HPP Grooming",
                                     "Atur persentase HPP untuk transaksi baru; rate tersimpan lokal dan di-audit",
-                                    Icons.Default.Percent
+                                    Icons.Default.Settings
                                 ) { showHppSettings = true }
                                 CompactAction(
                                     "Pengelolaan staf & audit",
