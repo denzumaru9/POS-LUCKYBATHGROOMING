@@ -3,6 +3,7 @@ package com.luckybathgrooming.pos
 import android.content.Context
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.data.repository.BoardingRateSettingsRepository
+import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
 import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
@@ -23,6 +24,8 @@ class PosAppContainer(context: Context) {
         AuthRepository(database.staffUserDao(), database.auditEventDao(), database)
     val boardingRateSettingsRepository: BoardingRateSettingsRepository =
         BoardingRateSettingsRepository(database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
+    val boardingRoomRepository: BoardingRoomRepository =
+        BoardingRoomRepository(database.boardingRoomDao()) { authRepository.isCurrentSession(it) }
     val boardingStayRepository: BoardingStayRepository =
         BoardingStayRepository(database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(), transactionRepository, database) { authRepository.isCurrentSession(it) }
 }

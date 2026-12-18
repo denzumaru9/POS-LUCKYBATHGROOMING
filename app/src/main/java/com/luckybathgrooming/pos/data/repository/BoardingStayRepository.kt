@@ -45,7 +45,8 @@ class BoardingStayRepository(
         customerId: Long,
         catId: Long,
         boardingClass: BoardingClass,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        roomId: Long? = null
     ): Long = database.withTransaction {
         requireCurrentSession(actor)
         require(customerId > 0L && catId > 0L) { "Customer dan kucing wajib dipilih." }
@@ -69,6 +70,7 @@ class BoardingStayRepository(
             stay = BoardingStayEntity(
                 customerId = customerId,
                 catId = catId,
+                roomId = roomId,
                 boardingClass = boardingClass.storedValue,
                 checkInEpochMillis = nowEpochMillis,
                 dailyRateSnapshotRupiah = rate,

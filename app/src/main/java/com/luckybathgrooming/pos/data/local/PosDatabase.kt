@@ -19,9 +19,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ServiceCatalogEntity::class,
         HppSettingsEntity::class,
         BoardingRateSettingsEntity::class,
-        BoardingStayEntity::class
+        BoardingStayEntity::class,
+        BoardingRoomEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -33,6 +34,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun hppSettingsDao(): HppSettingsDao
     abstract fun boardingRateSettingsDao(): BoardingRateSettingsDao
     abstract fun boardingStayDao(): BoardingStayDao
+    abstract fun boardingRoomDao(): BoardingRoomDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -242,6 +244,26 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""CREATE TABLE IF NOT EXISTS boarding_rooms (
+                    roomId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    roomCode TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    capacity INTEGER NOT NULL,
+                    active INTEGER NOT NULL,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    updatedAtEpochMillis INTEGER NOT NULL,
+                    updatedByUserId INTEGER
+                )""")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_boarding_rooms_roomCode ON boarding_rooms(roomCode)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_rooms_active ON boarding_rooms(active)")
+                database.execSQL("ALTER TABLE boarding_stays ADD COLUMN roomId INTEGER REFERENCES boarding_rooms(roomId) ON UPDATE NO ACTION ON DELETE RESTRICT")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_stays_roomId ON boarding_stays(roomId)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -271,7 +293,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }

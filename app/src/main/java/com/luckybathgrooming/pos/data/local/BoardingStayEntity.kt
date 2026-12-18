@@ -26,18 +26,26 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.RESTRICT
         ),
         ForeignKey(
+            entity = BoardingRoomEntity::class,
+            parentColumns = ["roomId"],
+            childColumns = ["roomId"],
+            onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
             entity = PosTransactionEntity::class,
             parentColumns = ["transactionId"],
             childColumns = ["transactionId"],
             onDelete = ForeignKey.RESTRICT
         )
     ],
-    indices = [Index("customerId"), Index("catId"), Index("transactionId"), Index("status")]
+    indices = [Index("customerId"), Index("catId"), Index("transactionId"), Index("status"), Index("roomId")]
 )
 data class BoardingStayEntity(
     @PrimaryKey(autoGenerate = true) val stayId: Long = 0,
     val customerId: Long,
     val catId: Long,
+    /** Nullable only for legacy/unassigned stays; new check-ins may assign a room. */
+    val roomId: Long? = null,
     /** Only VIP or NORMAL are accepted by the domain/repository layer. */
     val boardingClass: String,
     val checkInEpochMillis: Long,

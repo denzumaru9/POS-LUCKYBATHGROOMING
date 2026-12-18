@@ -50,6 +50,12 @@ interface BoardingStayDao {
     @Query("SELECT COUNT(*) FROM boarding_stays WHERE status = 'ACTIVE' AND catId = :catId")
     suspend fun countActiveForCat(catId: Long): Int
 
+    @Query("SELECT COUNT(*) FROM boarding_stays WHERE status = 'ACTIVE' AND roomId = :roomId")
+    suspend fun countActiveInRoom(roomId: Long): Int
+
+    @Query("SELECT * FROM boarding_rooms WHERE roomId = :roomId AND active = 1 LIMIT 1")
+    suspend fun getActiveRoom(roomId: Long): BoardingRoomEntity?
+
     @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorId AND active = 1 AND role = :expectedRole")
     suspend fun countActiveActor(actorId: Long, expectedRole: String): Int
 
@@ -66,8 +72,12 @@ interface BoardingStayDao {
         stay: BoardingStayEntity,
         audit: AuditEventEntity
     ): Long {
+        val room = stay.roomId?.let { getActiveRoom(it) }
+        val roomUnavailable = stay.roomId != null && (
+            room == null || countActiveInRoom(stay.roomId) >= (room?.capacity ?: 0)
+        )
         if (countActiveActor(actorId, expectedRole) != 1 || getCatOwnerId(stay.catId) != stay.customerId ||
-            countActiveForCat(stay.catId) > 0
+            countActiveForCat(stay.catId) > 0 || roomUnavailable
         ) {
             insertAudit(audit.copy(
                 actorUserId = actorId.takeIf { it > 0L },
