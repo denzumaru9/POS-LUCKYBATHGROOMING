@@ -164,6 +164,63 @@ class BoardingStayRepository(
         quote to transactionId
     }
 
+    /** Check out a stay and append its charge to an existing bill for the same customer. */
+    suspend fun checkoutAndAppendToBill(
+        actor: AuthenticatedUser,
+        stayId: Long,
+        transactionId: Long,
+        checkOutEpochMillis: Long
+    ): BoardingCheckoutQuote = database.withTransaction {
+        requireCurrentSession(actor)
+        require(stayId > 0L && transactionId > 0L) { "ID penitipan atau transaksi tidak valid." }
+        val stay = stayDao.getById(stayId)
+            ?: throw IllegalArgumentException("Data penitipan tidak ditemukan.")
+        require(stay.status == "ACTIVE" && stay.transactionId == null) {
+            "Stay sudah checkout atau sudah ditagihkan."
+        }
+        val targetBill = transactionRepository.getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Bill tujuan tidak ditemukan.")
+        require(targetBill.customerId == stay.customerId) {
+            "Bill tujuan harus milik customer penitipan yang sama."
+        }
+        require(targetBill.status != "PAID") {
+            "Bill tujuan sudah lunas; pilih bill yang belum lunas atau buat bill baru."
+        }
+        val quote = checkout(actor, stayId, checkOutEpochMillis)
+        val cat = customerCatDao.getCat(stay.catId)
+            ?: throw IllegalArgumentException("Data kucing penitipan tidak ditemukan.")
+        val boardingHppRate = database.hppSettingsDao().getCurrent()?.boardingRatePercent ?: 0
+        transactionRepository.appendLinesToBill(
+            transactionId = transactionId,
+            lines = listOf(NewTransactionLine(
+                category = "Penitipan",
+                itemName = "Penitipan ${cat.name} (${quote.billableDays} hari)",
+                quantity = 1,
+                unitPrice = quote.totalAmountRupiah,
+                catId = stay.catId,
+                hppEligibleSnapshot = true,
+                hppRateSnapshot = boardingHppRate,
+                hppBasisSnapshot = quote.totalAmountRupiah,
+                hppAmountNumeratorSnapshot = Math.multiplyExact(quote.totalAmountRupiah, boardingHppRate.toLong())
+            )),
+            actor = actor,
+            nowEpochMillis = checkOutEpochMillis
+        )
+        require(stayDao.linkBillOnce(stayId, transactionId) == 1) {
+            "Stay gagal ditautkan ke bill; transaksi dibatalkan."
+        }
+        stayDao.insertAudit(
+            AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = transactionId,
+                eventType = "BOARDING_BILL_LINKED",
+                details = "stayId=$stayId; transactionId=$transactionId",
+                occurredAtEpochMillis = checkOutEpochMillis
+            )
+        )
+        quote
+    }
+
     private fun requireCurrentSession(actor: AuthenticatedUser) {
         require(isCurrentSession(actor)) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
