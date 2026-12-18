@@ -96,7 +96,8 @@ private fun PosApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStaffManagement by remember { mutableStateOf(false) }
     var showServiceCatalog by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false }
+    var showHppSettings by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -185,7 +186,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        if (showServiceCatalog) {
+                        if (showHppSettings) {
+                            HppSettingsScreen(modifier = Modifier.padding(padding), dao = database.hppSettingsDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showHppSettings = false })
+                        } else if (showServiceCatalog) {
                             ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showServiceCatalog = false })
                         } else if (showStaffManagement && currentUser != null) {
                             com.luckybathgrooming.pos.StaffManagementScreen(
@@ -205,6 +208,11 @@ private fun PosApp() {
                                     "Tambah, ubah harga, aktifkan atau nonaktifkan katalog",
                                     Icons.Default.Inventory2
                                 ) { showServiceCatalog = true }
+                                CompactAction(
+                                    "Pengaturan HPP Grooming",
+                                    "Atur persentase HPP untuk transaksi baru; rate tersimpan lokal dan di-audit",
+                                    Icons.Default.Percent
+                                ) { showHppSettings = true }
                                 CompactAction(
                                     "Pengelolaan staf & audit",
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
