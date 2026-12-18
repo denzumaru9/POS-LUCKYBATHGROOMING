@@ -8,6 +8,7 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Aplikasi Android beroperasi offline-only; tidak bergantung pada server/cloud atau sinkronisasi internet.
 - Satu transaksi induk dapat memuat item grooming, penitipan, dan item lainnya dalam satu nomor transaksi, satu tagihan, dan satu riwayat pembayaran.
 - Satu customer dapat memiliki banyak kucing; setiap kucing terhubung ke satu customer.
+- Customer wajib dipilih atau didaftarkan sebelum input/penyimpanan kucing. Sistem harus menolak penyimpanan kucing tanpa customer_id valid; jika customer belum ada, arahkan pengguna membuat customer terlebih dahulu.
 - Kasir boleh menambahkan customer dan kucing.
 - Harga master dikelola Admin; Kasir hanya memilih item aktif dan memasukkan kuantitas.
 - Snapshot harga dan rincian transaksi harus mempertahankan nilai historis.
