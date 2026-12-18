@@ -56,3 +56,31 @@ Basis kode: commit `95248fbe98c895f3a554714ad753b0071a92a541`
 - Modul laporan belum boleh mengasumsikan total bill sebagai pendapatan diterima; harus memakai payment records dan tanggal penerimaan.
 - Alur refund/cancel, otorisasi Admin/Kasir, serta pengaturan harga/HPP bersifat security/financial-critical dan perlu persetujuan spesifik sebelum implementasi perubahan.
 - Hindari hardcode tarif historis workbook sebagai tarif operasional terkini.
+
+
+## Audit tambahan — identitas aktor transaksi POS (2026-12-18)
+
+Basis pemeriksaan tambahan: branch `feature/android-ui-foundation`, commit `532723ae2a7d7619274c86e962c374d3b8ca7125`. Pemeriksaan ini statis; belum menjadi hasil runtime/CI.
+
+### Temuan
+
+- `TransactionRepository.createBill(...)` tidak menerima `AuthenticatedUser` atau callback pemeriksaan sesi aktif. Jalur ini tidak dapat menetapkan aktor pembuat bill dari sesi login pada batas repository.
+- `TransactionRepository.addPayment(...)` juga tidak menerima aktor. Pembayaran lanjutan berpotensi tersimpan tanpa `recordedByUserId` yang terisi.
+- `checkoutAndCreateBill(...)` pada `BoardingStayRepository` menerima aktor dan mengaudit checkout stay, tetapi pembuatan bill Penitipan diteruskan ke repository transaksi tanpa konteks aktor. Audit checkout stay tidak menggantikan audit pembentukan bill POS.
+- Entity pembayaran menyediakan `recordedByUserId` nullable, sehingga skema dapat merekam aktor, tetapi jalur repository saat ini belum memastikan nilainya terisi.
+
+### Risiko / acceptance yang dibutuhkan
+
+- Bill baru harus merekam aktor sesi yang valid dan menolak sesi yang sudah berakhir atau staff nonaktif.
+- Pembayaran awal dan lanjutan harus menyimpan ID aktor; audit event harus atomik bersama mutasi pembayaran.
+- Checkout penitipan dan bill POS harus tetap satu transaksi Room: jika validasi aktor, checkout, audit, atau pembuatan bill gagal, seluruh perubahan terkait harus rollback.
+- Uji peran Kasir/Admin/Creator sesuai aturan, sesi logout/kedaluwarsa, staff nonaktif, pembayaran parsial multi-kasir, serta kegagalan atomik/rollback.
+- Jangan menganggap dokumentasi atau JVM test yang belum dijalankan sebagai bukti acceptance. Perubahan ini memerlukan implementasi dan CI baru, lalu uji alur pada perangkat.
+
+### Status
+
+- [x] Gap teridentifikasi melalui source review.
+- [x] Temuan dan acceptance criteria didokumentasikan.
+- [ ] Implementasi actor/session enforcement dan audit transaksi.
+- [ ] JVM tests dijalankan pada commit perubahan.
+- [ ] APK/device acceptance.
