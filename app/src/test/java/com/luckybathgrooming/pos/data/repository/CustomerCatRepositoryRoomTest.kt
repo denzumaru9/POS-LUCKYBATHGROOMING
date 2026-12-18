@@ -4,6 +4,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.room.Room
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.runBlocking
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -109,5 +111,18 @@ class CustomerCatRepositoryRoomTest {
         }
         assertEquals(0, database.query("SELECT * FROM customers", null).use { it.count })
         assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
+    }
+
+    @Test
+    fun customerAndCatWritesRejectInvalidSessionWhenStrictModeEnabled() = runBlocking {
+        val strictRepository = CustomerCatRepository(
+            database.customerCatDao(), database.auditEventDao(),
+            isCurrentSession = { false }, enforceCurrentSession = true
+        )
+        val actor = AuthenticatedUser(91L, "Cashier", "cashier", StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { strictRepository.addCustomer("Blocked", "", 1L, actor = actor) }
+        }
+        assertEquals(0, database.query("SELECT * FROM customers", null).use { it.count })
     }
 }
