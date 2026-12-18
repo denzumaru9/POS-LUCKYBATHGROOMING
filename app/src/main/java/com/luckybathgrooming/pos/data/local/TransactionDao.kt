@@ -18,11 +18,15 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertPayment(payment: TransactionPaymentEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAuditEvent(event: AuditEventEntity): Long
+
     @Transaction
     suspend fun insertCompleteBill(
         transaction: PosTransactionEntity,
         lines: List<TransactionLineEntity>,
-        payment: TransactionPaymentEntity?
+        payment: TransactionPaymentEntity?,
+        audit: AuditEventEntity? = null
     ): Long {
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         val normalizedLines = lines.map { line ->
@@ -72,6 +76,7 @@ interface TransactionDao {
         val transactionId = insertTransaction(transaction)
         insertLines(normalizedLines.map { it.copy(transactionId = transactionId) })
         if (payment != null) insertPayment(payment.copy(transactionId = transactionId))
+        if (audit != null) insertAuditEvent(audit)
         return transactionId
     }
 
@@ -91,7 +96,8 @@ interface TransactionDao {
         method: String,
         receivedAtEpochMillis: Long,
         reference: String,
-        actorUserId: Long? = null
+        actorUserId: Long? = null,
+        audit: AuditEventEntity? = null
     ): Long {
         require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
@@ -113,6 +119,7 @@ interface TransactionDao {
             )
         )
         updateStatus(transactionId, paymentStatus(transaction.totalAmount, newPaid))
+        if (audit != null) insertAuditEvent(audit)
         return paymentId
     }
 
