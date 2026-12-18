@@ -47,45 +47,52 @@ class BoardingStayRepository(
         boardingClass: BoardingClass,
         nowEpochMillis: Long,
         roomId: Long? = null
-    ): Long = database.withTransaction {
-        requireCurrentSession(actor)
-        require(customerId > 0L && catId > 0L) { "Customer dan kucing wajib dipilih." }
-        require(nowEpochMillis >= 0L) { "Waktu check-in tidak valid." }
-        val customer = customerCatDao.getCustomer(customerId)
-            ?: throw IllegalArgumentException("Customer tidak ditemukan.")
-        val cat = customerCatDao.getCat(catId)
-            ?: throw IllegalArgumentException("Kucing tidak ditemukan.")
-        require(cat.customerId == customer.customerId) {
-            "Kucing yang dipilih bukan milik customer ini."
-        }
-        val rates = rateDao.getCurrent()
-        val rate = when (boardingClass) {
-            BoardingClass.VIP -> rates?.vipRateRupiahPerDay ?: 0L
-            BoardingClass.NORMAL -> rates?.normalRateRupiahPerDay ?: 0L
-        }
-        require(rate > 0L) { "Tarif kelas penitipan belum dikonfigurasi Admin/Creator." }
-        val id = stayDao.checkInAuthorized(
-            actorId = actor.userId,
-            expectedRole = actor.role.name,
-            stay = BoardingStayEntity(
-                customerId = customerId,
-                catId = catId,
-                roomId = roomId,
-                boardingClass = boardingClass.storedValue,
-                checkInEpochMillis = nowEpochMillis,
-                dailyRateSnapshotRupiah = rate,
-                createdByUserId = actor.userId
-            ),
-            audit = AuditEventEntity(
-                actorUserId = actor.userId,
-                subjectUserId = null,
-                eventType = "BOARDING_CHECKIN",
-                details = "check-in request",
-                occurredAtEpochMillis = nowEpochMillis
+    ): Long {
+        // Let the DAO transaction commit its denial audit before surfacing the
+        // validation error. Throwing inside this outer transaction would roll
+        // back the audit event written by checkInAuthorized.
+        val id = database.withTransaction {
+            requireCurrentSession(actor)
+            require(customerId > 0L && catId > 0L) { "Customer dan kucing wajib dipilih." }
+            require(nowEpochMillis >= 0L) { "Waktu check-in tidak valid." }
+            val customer = customerCatDao.getCustomer(customerId)
+                ?: throw IllegalArgumentException("Customer tidak ditemukan.")
+            val cat = customerCatDao.getCat(catId)
+                ?: throw IllegalArgumentException("Kucing tidak ditemukan.")
+            require(cat.customerId == customer.customerId) {
+                "Kucing yang dipilih bukan milik customer ini."
+            }
+            val rates = rateDao.getCurrent()
+            val rate = when (boardingClass) {
+                BoardingClass.VIP -> rates?.vipRateRupiahPerDay ?: 0L
+                BoardingClass.NORMAL -> rates?.normalRateRupiahPerDay ?: 0L
+            }
+            require(rate > 0L) { "Tarif kelas penitipan belum dikonfigurasi Admin/Creator." }
+            stayDao.checkInAuthorized(
+                actorId = actor.userId,
+                expectedRole = actor.role.name,
+                stay = BoardingStayEntity(
+                    customerId = customerId,
+                    catId = catId,
+                    roomId = roomId,
+                    boardingClass = boardingClass.storedValue,
+                    checkInEpochMillis = nowEpochMillis,
+                    dailyRateSnapshotRupiah = rate,
+                    createdByUserId = actor.userId
+                ),
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = null,
+                    eventType = "BOARDING_CHECKIN",
+                    details = "check-in request",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
             )
-        )
-        require(id > 0L) { "Check-in ditolak: sesi tidak aktif atau kucing sudah memiliki stay aktif." }
-        id
+        }
+        require(id > 0L) {
+            "Check-in ditolak: sesi tidak aktif, kucing sudah memiliki stay aktif, atau kamar penuh/tidak aktif."
+        }
+        return id
     }
 
     suspend fun checkout(
