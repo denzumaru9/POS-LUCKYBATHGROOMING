@@ -14,6 +14,7 @@ import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
+import com.luckybathgrooming.pos.security.AuthenticatedUser
 
 data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)
 
@@ -36,7 +37,9 @@ class TransactionRepository(
     private val transactionDao: TransactionDao,
     private val customerCatDao: CustomerCatDao,
     private val serviceCatalogDao: ServiceCatalogDao,
-    private val database: PosDatabase
+    private val database: PosDatabase,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
+    private val enforceCurrentSession: Boolean = false
 ) {
     /** Resolves bill lines from active catalog records so transaction prices are sourced
      * from local master data and copied into immutable transaction snapshots. */
@@ -47,8 +50,10 @@ class TransactionRepository(
         paymentMethod: String,
         nowEpochMillis: Long,
         paymentReference: String = "",
+        actor: AuthenticatedUser? = null,
         actorUserId: Long? = null
     ): Long {
+        requireCurrentSession(actor)
         val catalog = serviceCatalogDao
         require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
@@ -77,7 +82,7 @@ class TransactionRepository(
                     hppAmountNumeratorSnapshot = if (hppEligible) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
-            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actorUserId)
+            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actor, actorUserId)
         }
     }
 
@@ -102,8 +107,10 @@ class TransactionRepository(
         method: String,
         receivedAtEpochMillis: Long,
         reference: String = "",
+        actor: AuthenticatedUser? = null,
         actorUserId: Long? = null
     ): Long {
+        requireCurrentSession(actor)
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         return transactionDao.appendPayment(
             transactionId,
@@ -111,7 +118,7 @@ class TransactionRepository(
             method,
             receivedAtEpochMillis,
             reference.trim(),
-            actorUserId
+            actor?.userId ?: actorUserId
         )
     }
 
@@ -128,8 +135,10 @@ class TransactionRepository(
         paymentMethod: String,
         nowEpochMillis: Long,
         paymentReference: String = "",
+        actor: AuthenticatedUser? = null,
         actorUserId: Long? = null
     ): Long {
+        requireCurrentSession(actor)
         val customer = customerCatDao.getCustomer(customerId)
             ?: throw IllegalArgumentException("Customer tidak ditemukan.")
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
@@ -193,7 +202,7 @@ class TransactionRepository(
                 method = paymentMethod,
                 receivedAtEpochMillis = nowEpochMillis,
                 reference = paymentReference.trim(),
-                recordedByUserId = actorUserId
+                recordedByUserId = actor?.userId ?: actorUserId
             )
         } else null
         return transactionDao.insertCompleteBill(header, lineEntities, payment)
