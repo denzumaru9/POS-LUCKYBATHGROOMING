@@ -40,7 +40,7 @@ class PayrollRepository(
             EmployeeEntity(employeeCode = code.trim().uppercase(), displayName = name.trim(),
                 active = true, createdAtEpochMillis = now, updatedAtEpochMillis = now,
                 dailyWageRupiah = dailyWageRupiah),
-            AuditEventEntity(actorUserId = actor.userId, eventType = "PAYROLL_EMPLOYEE_CREATED",
+            AuditEventEntity(actorUserId = actor.userId, subjectUserId = null, eventType = "PAYROLL_EMPLOYEE_CREATED",
                 details = "employeeCode=${code.trim().uppercase()}; dailyWageRupiah=$dailyWageRupiah",
                 occurredAtEpochMillis = now))
         require(id > 0L) { "Pembuatan data karyawan ditolak." }
