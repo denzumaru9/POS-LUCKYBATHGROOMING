@@ -27,7 +27,7 @@
 - Keep the offline-first promise explicit: core operational data is stored locally on the device; do not imply cloud sync.
 
 ## Current implementation note
-The Android project currently has a vector paw fallback for the launcher and Android 12+ splash. The supplied raster artwork is packaged separately in `LuckyPet_POS_Brand_Assets.zip` for adding to Android drawable resources; the repository's binary upload route is not available through the connected GitHub text-file actions in this session.
+The Android project currently uses a temporary vector dual-pet mark for the launcher and Android 12+ native splash. The supplied raster artwork is packaged separately in `LuckyPet_POS_Brand_Assets.zip` and has not yet been installed as the final app artwork. The vector mark is a temporary fallback, not the final brand asset.
 
 
 ## Implementasi Android — 17 Desember 2026

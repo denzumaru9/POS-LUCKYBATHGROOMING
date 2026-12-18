@@ -430,3 +430,11 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Snapshot menyimpan rate, basis total stay, dan numerator; rate baru tidak mengubah bill lama. Tests mencakup checkout snapshot, histori rate, dan migrasi yang mempertahankan rate Grooming lama.
 - Commit terakhir kode/test: `390abc48ad9c11653d440ad97ec526399ba5171f`. Actions #50233283640 pending. Status ini belum tervalidasi CI; APK dan perangkat belum diuji.
 - Berikutnya setelah CI: perbaiki semua kegagalan, audit formula/pembulatan HPP yang belum diputuskan, lanjut integrasi laporan keuangan dan acceptance transaksi gabungan.
+
+## Fokus aktif Tahap 2 — Fondasi Android (2026-12-18)
+
+- Fokus pengerjaan aktif dialihkan ke Tahap 2 atas arahan pemilik. Pekerjaan Tahap 7 dan Tahap 9 tetap dipertahankan dan ditunda sementara.
+- Audit CI menemukan blocker kompilasi pada PayrollRepository.kt: konstruksi AuditEventEntity untuk pembuatan karyawan tidak mengisi subjectUserId. Perbaikan kompatibilitas kompilasi dicatat pada commit 335582c54f455171b5c3138d63e81222b3063ab8; CI #400 masih berjalan saat catatan ini dibuat, sehingga hasilnya belum tervalidasi.
+- Konfigurasi Android 12+ diperbaiki agar atribut native splash berada pada SplashTheme yang benar, bukan AppTheme; adaptive launcher icon diarahkan ke vector mark LuckyPet. Perubahan ada pada commit ca8190ea4a4b6222909beeb8129240c4a8dc751f.
+- Artwork raster resmi belum terpasang; vector mark adalah fallback sementara dan tidak menggantikan artwork final dari pemilik.
+- Acceptance Tahap 2 tetap menunggu CI lulus, build APK pada checkpoint, instalasi dan uji first-launch/splash/navigasi, persistensi Room setelah restart, operasi offline, serta uji perangkat fisik vivo Y16.
