@@ -37,6 +37,7 @@ class CustomerCatRepository(
         requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama customer wajib diisi." }
         suspend fun persist(): Long {
+            requireActorActive(actor)
             val customerId = dao.insertCustomer(
                 CustomerEntity(
                     name = name.trim(),
@@ -71,8 +72,9 @@ class CustomerCatRepository(
     ): Long {
         requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama kucing wajib diisi." }
-        require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
         suspend fun persist(): Long {
+            requireActorActive(actor)
+            require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
             val catId = dao.insertCat(
                 CatEntity(
                     customerId = customerId,
@@ -99,6 +101,18 @@ class CustomerCatRepository(
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
         require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
+        }
+    }
+
+    private suspend fun requireActorActive(actor: AuthenticatedUser?) {
+        if (!enforceCurrentSession) return
+        require(actor != null && isCurrentSession(actor)) {
+            "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
+        }
+        val db = database ?: throw IllegalArgumentException("Validasi akun aktif membutuhkan database lokal.")
+        val stored = db.staffUserDao().findById(actor.userId)
+        require(stored != null && stored.active && stored.role == actor.role.name) {
+            "Akun tidak aktif atau role telah berubah. Silakan login kembali."
         }
     }
 }
