@@ -231,7 +231,7 @@ class AuthRepository(
     private suspend fun requireManager(actor: AuthenticatedUser) {
         val stored = dao.findById(actor.userId) ?: throw IllegalArgumentException("Akun pengelola tidak ditemukan.")
         val storedRole = runCatching { StaffRole.valueOf(stored.role) }.getOrNull()
-        require(stored.active && storedRole == actor.role && (storedRole == StaffRole.ADMIN || storedRole == StaffRole.CREATOR)) {
+        require(isCurrentSession(actor) && stored.active && storedRole == actor.role && (storedRole == StaffRole.ADMIN || storedRole == StaffRole.CREATOR)) {
             "Akses pengelolaan akun ditolak."
         }
     }
@@ -246,7 +246,7 @@ class AuthRepository(
         try {
             val actorRecord = dao.findById(actor.userId)
                 ?: throw IllegalArgumentException("Akun yang melakukan perubahan tidak ditemukan.")
-            require(actorRecord.active && runCatching { StaffRole.valueOf(actorRecord.role) }.getOrNull() == actor.role) {
+            require(isCurrentSession(actor) && actorRecord.active && runCatching { StaffRole.valueOf(actorRecord.role) }.getOrNull() == actor.role) {
                 "Sesi akun tidak valid atau sudah dinonaktifkan."
             }
             val target = dao.findById(targetUserId)
