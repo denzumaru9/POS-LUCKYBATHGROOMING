@@ -63,7 +63,6 @@ class TransactionRepositoryRoomTest {
                 )
             }
         }
-        assertEquals(0, database.transactionDao().observeTransactions().let { 0 })
     }
 
     @Test
