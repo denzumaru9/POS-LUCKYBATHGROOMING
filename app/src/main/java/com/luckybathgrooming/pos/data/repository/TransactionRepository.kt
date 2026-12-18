@@ -60,17 +60,20 @@ class TransactionRepository(
                 val item = catalog.findById(requested.itemId)
                     ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
                 require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
+                val normalizedCategory = ServiceCatalogCategory.normalize(item.category)
+                    ?: throw IllegalArgumentException("Kategori item katalog tidak valid.")
+                val hppEligible = item.hppEligible && normalizedCategory == ServiceCatalogCategory.GROOMING
                 NewTransactionLine(
-                    category = item.category,
+                    category = normalizedCategory,
                     itemName = item.name,
                     quantity = requested.quantity,
                     unitPrice = item.priceRupiah,
                     catId = requested.catId,
                     catalogItemId = item.itemId,
-                    hppEligibleSnapshot = item.hppEligible && item.category == ServiceCatalogCategory.GROOMING,
-                    hppRateSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) hppRate else 0,
-                    hppBasisSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah) else 0L,
-                    hppAmountNumeratorSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
+                    hppEligibleSnapshot = hppEligible,
+                    hppRateSnapshot = if (hppEligible) hppRate else 0,
+                    hppBasisSnapshot = if (hppEligible) Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah) else 0L,
+                    hppAmountNumeratorSnapshot = if (hppEligible) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
             createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
