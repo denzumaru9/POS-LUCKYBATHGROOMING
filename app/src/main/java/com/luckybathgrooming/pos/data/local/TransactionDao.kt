@@ -26,6 +26,9 @@ interface TransactionDao {
 
     private suspend fun requireActiveActor(actorUserId: Long?, actorRole: String?) {
         if (actorRole != null) {
+            require(actorRole in setOf("CREATOR", "ADMIN", "KASIR")) {
+                "Role ini tidak diizinkan menjalankan transaksi POS."
+            }
             require(actorUserId != null && countActiveActor(actorUserId, actorRole) == 1) {
                 "Aktor tidak aktif atau role tidak lagi valid."
             }
