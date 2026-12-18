@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -7,7 +8,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "hpp_settings")
 data class HppSettingsEntity(
     @PrimaryKey val settingId: Int = 1,
-    val ratePercent: Int = 0,
-    val updatedAtEpochMillis: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val ratePercent: Int = 0,
+    @ColumnInfo(defaultValue = "0") val updatedAtEpochMillis: Long = 0L,
     val updatedByUserId: Long? = null
 )
