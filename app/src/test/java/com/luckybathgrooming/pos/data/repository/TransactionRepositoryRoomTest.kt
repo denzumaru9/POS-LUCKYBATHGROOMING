@@ -119,6 +119,7 @@ class TransactionRepositoryRoomTest {
             )
         )
 
+        database.hppSettingsDao().save(com.luckybathgrooming.pos.data.local.HppSettingsEntity(ratePercent = 30, updatedAtEpochMillis = 2L))
         val transactionId = repository.createBillFromCatalog(
             customerId = customerId,
             catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 1, catId = catId)),
@@ -135,6 +136,9 @@ class TransactionRepositoryRoomTest {
         assertEquals("Luna", savedLine.catNameSnapshot)
         assertEquals(catalogItemId, savedLine.catalogItemId)
         assertEquals(true, savedLine.hppEligibleSnapshot)
+        assertEquals(30, savedLine.hppRateSnapshot)
+        assertEquals(125_000L, savedLine.hppBasisSnapshot)
+        assertEquals(3_750_000L, savedLine.hppAmountNumeratorSnapshot)
     }
 
     @Test
