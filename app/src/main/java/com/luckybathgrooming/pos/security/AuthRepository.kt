@@ -85,7 +85,7 @@ class AuthRepository(
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val password = creatorPassword.toCharArray()
         return try {
-            dao.insert(
+            val creatorId = dao.insert(
                 StaffUserEntity(
                     displayName = "Creator",
                     username = creatorUsername,
@@ -96,6 +96,8 @@ class AuthRepository(
                     updatedAtEpochMillis = now
                 )
             )
+            recordAudit("DEBUG_CREATOR_BOOTSTRAPPED", now, subjectId = creatorId, details = "Debug Creator account provisioned")
+            creatorId
         } finally {
             password.fill('\u0000')
         }
