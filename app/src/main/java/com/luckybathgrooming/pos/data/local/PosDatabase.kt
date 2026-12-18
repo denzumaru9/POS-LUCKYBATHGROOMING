@@ -20,9 +20,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HppSettingsEntity::class,
         BoardingRateSettingsEntity::class,
         BoardingStayEntity::class,
-        BoardingRoomEntity::class
+        BoardingRoomEntity::class,
+        FinanceEntryEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -35,6 +36,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun boardingRateSettingsDao(): BoardingRateSettingsDao
     abstract fun boardingStayDao(): BoardingStayDao
     abstract fun boardingRoomDao(): BoardingRoomDao
+    abstract fun financeEntryDao(): FinanceEntryDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -264,6 +266,28 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""CREATE TABLE IF NOT EXISTS finance_entries (
+                    entryId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    entryType TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    amountRupiah INTEGER NOT NULL,
+                    paymentMethod TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    sourceReference TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    createdByUserId INTEGER NOT NULL,
+                    approvedByUserId INTEGER,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    approvedAtEpochMillis INTEGER
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_finance_entries_status ON finance_entries(status)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_finance_entries_createdAtEpochMillis ON finance_entries(createdAtEpochMillis)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_finance_entries_createdByUserId ON finance_entries(createdByUserId)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -293,7 +317,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
