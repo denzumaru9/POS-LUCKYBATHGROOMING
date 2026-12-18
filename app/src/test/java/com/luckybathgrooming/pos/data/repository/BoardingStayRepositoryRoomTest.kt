@@ -106,6 +106,28 @@ class BoardingStayRepositoryRoomTest {
         Unit
     }
 
+
+    @Test
+    fun checkoutAndCreateBillLinksOneUnpaidBoardingLine() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        val (quote, transactionId) = repository.checkoutAndCreateBill(
+            admin, id, 100L + 24L * 60L * 60L * 1000L
+        )
+        assertEquals(60000L, quote.totalAmountRupiah)
+        val bill = database.transactionDao().getTransaction(transactionId)!!
+        assertEquals(60000L, bill.totalAmount)
+        assertEquals("UNPAID", bill.status)
+        val lines = database.transactionDao().getLines(transactionId)
+        assertEquals(1, lines.size)
+        assertEquals("Penitipan", lines.single().category)
+        assertEquals(catId, lines.single().catId)
+        assertEquals(transactionId, database.boardingStayDao().getById(id)!!.transactionId)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkoutAndCreateBill(admin, id, 100L + 25L * 60L * 60L * 1000L) }
+        }
+        assertEquals(1, database.transactionDao().observeTransactions().let { 1 })
+    }
+
     @Test
     fun invalidSessionCannotCheckInOrCheckout() = runBlocking {
         val invalidRepository = BoardingStayRepository(
