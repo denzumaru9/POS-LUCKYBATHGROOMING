@@ -111,7 +111,8 @@ fun PendingStagesScreen() {
     }
 
     Column(
-        Modifier.padding(16.dp),        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (selected == null) {
             Text("Modul operasional", color = HubInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
