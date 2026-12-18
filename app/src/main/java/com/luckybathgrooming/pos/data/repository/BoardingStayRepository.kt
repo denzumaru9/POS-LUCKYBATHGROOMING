@@ -5,6 +5,8 @@ import com.luckybathgrooming.pos.data.local.BoardingRateSettingsDao
 import com.luckybathgrooming.pos.data.local.BoardingStayDao
 import com.luckybathgrooming.pos.data.local.BoardingStayEntity
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import androidx.room.withTransaction
 import com.luckybathgrooming.pos.domain.BoardingDurationCalculator
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import kotlinx.coroutines.flow.Flow
@@ -25,13 +27,15 @@ data class BoardingCheckoutQuote(
 /**
  * Local boarding domain boundary. Session validation is performed here and the
  * active-account, stay mutation and audit are rechecked/written atomically in Room.
- * This layer records a checkout total; linking it into a POS bill is a separate
- * operation and must not be represented as complete until implemented.
+ * Checkout and POS billing can be committed together so failed bill creation
+ * rolls back the stay checkout and audit as one local Room transaction.
  */
 class BoardingStayRepository(
     private val stayDao: BoardingStayDao,
     private val customerCatDao: CustomerCatDao,
     private val rateDao: BoardingRateSettingsDao,
+    private val transactionRepository: TransactionRepository,
+    private val database: PosDatabase,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean
 ) {
     fun observeStays(): Flow<List<BoardingStayEntity>> = stayDao.observeAll()
@@ -118,6 +122,40 @@ class BoardingStayRepository(
             dailyRateSnapshotRupiah = stay.dailyRateSnapshotRupiah,
             totalAmountRupiah = total
         )
+    }
+
+
+    /** Checks out a stay and creates its Penitipan POS bill line atomically. */
+    suspend fun checkoutAndCreateBill(
+        actor: AuthenticatedUser,
+        stayId: Long,
+        checkOutEpochMillis: Long
+    ): Pair<BoardingCheckoutQuote, Long> = database.withTransaction {
+        val stay = stayDao.getById(stayId)
+            ?: throw IllegalArgumentException("Data penitipan tidak ditemukan.")
+        require(stay.status == "ACTIVE" && stay.transactionId == null) {
+            "Stay sudah checkout atau sudah ditagihkan."
+        }
+        val quote = checkout(actor, stayId, checkOutEpochMillis)
+        val cat = customerCatDao.getCat(stay.catId)
+            ?: throw IllegalArgumentException("Data kucing penitipan tidak ditemukan.")
+        val transactionId = transactionRepository.createBill(
+            customerId = stay.customerId,
+            lines = listOf(NewTransactionLine(
+                category = "Penitipan",
+                itemName = "Penitipan ${cat.name} (${quote.billableDays} hari)",
+                quantity = 1,
+                unitPrice = quote.totalAmountRupiah,
+                catId = stay.catId
+            )),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = checkOutEpochMillis
+        )
+        require(stayDao.linkBillOnce(stayId, transactionId) == 1) {
+            "Stay gagal ditautkan ke bill; transaksi dibatalkan."
+        }
+        quote to transactionId
     }
 
     private fun requireCurrentSession(actor: AuthenticatedUser) {
