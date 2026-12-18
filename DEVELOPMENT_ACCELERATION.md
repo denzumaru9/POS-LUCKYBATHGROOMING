@@ -55,6 +55,10 @@ Shorten LuckyPet POS development time by using the available ChatGPT tools, GitH
 - Keep tool selection, parallel-work rules, and approval boundaries in this document.
 - Report concrete commit SHAs, workflow run URLs/results, and exact unverified gates. Do not equate queued/in-progress CI with success.
 
+## Full Autonomous Development
+
+Desain bertahap otomasi pengembangan repository ada di `AUTONOMY_ARCHITECTURE.md`. Dokumen tersebut menjadi acuan untuk event intake, task queue, coordinator, isolated worker, validasi, draft PR, dan approval gate. Jangan mengaktifkan AI execution adapter, layanan berbayar, merge otomatis, deployment, atau perubahan keamanan kritis tanpa persetujuan eksplisit. Aplikasi POS tetap offline-only.
+
 ## Success measure
 Optimize elapsed time to a verified, usable offline POS—not number of commits, lines changed, tools called, or APK builds avoided.
 
