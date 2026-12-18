@@ -1,18 +1,21 @@
 package com.luckybathgrooming.pos.data.repository
 
-import com.luckybathgrooming.pos.data.local.CatEntity
-import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import androidx.room.withTransaction
 import com.luckybathgrooming.pos.data.local.AuditEventDao
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
+import com.luckybathgrooming.pos.data.local.CatEntity
+import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.CustomerEntity
-import kotlinx.coroutines.flow.Flow
+import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.security.AuthenticatedUser
+import kotlinx.coroutines.flow.Flow
 
 class CustomerCatRepository(
     private val dao: CustomerCatDao,
     private val auditDao: AuditEventDao? = null,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
-    private val enforceCurrentSession: Boolean = false
+    private val enforceCurrentSession: Boolean = false,
+    private val database: PosDatabase? = null
 ) {
     fun observeCustomers(): Flow<List<CustomerEntity>> = dao.observeCustomers()
 
@@ -33,17 +36,26 @@ class CustomerCatRepository(
     ): Long {
         requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama customer wajib diisi." }
-        val customerId = dao.insertCustomer(
-            CustomerEntity(
-                name = name.trim(),
-                phone = phone.trim(),
-                address = address.trim(),
-                notes = notes.trim(),
-                createdAtEpochMillis = nowEpochMillis
+        suspend fun persist(): Long {
+            val customerId = dao.insertCustomer(
+                CustomerEntity(
+                    name = name.trim(),
+                    phone = phone.trim(),
+                    address = address.trim(),
+                    notes = notes.trim(),
+                    createdAtEpochMillis = nowEpochMillis
+                )
             )
-        )
-        auditDao?.insert(AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = customerId, eventType = "CUSTOMER_CREATED", details = "Customer record created", occurredAtEpochMillis = nowEpochMillis))
-        return customerId
+            auditDao?.insert(AuditEventEntity(
+                actorUserId = actor?.userId ?: actorUserId,
+                subjectUserId = customerId,
+                eventType = "CUSTOMER_CREATED",
+                details = "Customer record created",
+                occurredAtEpochMillis = nowEpochMillis
+            ))
+            return customerId
+        }
+        return if (database != null) database.withTransaction { persist() } else persist()
     }
 
     suspend fun addCat(
@@ -60,20 +72,30 @@ class CustomerCatRepository(
         requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama kucing wajib diisi." }
         require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
-        val catId = dao.insertCat(
-            CatEntity(
-                customerId = customerId,
-                name = name.trim(),
-                breed = breed.trim(),
-                sex = sex.trim(),
-                birthDate = birthDate.trim(),
-                notes = notes.trim(),
-                createdAtEpochMillis = nowEpochMillis
+        suspend fun persist(): Long {
+            val catId = dao.insertCat(
+                CatEntity(
+                    customerId = customerId,
+                    name = name.trim(),
+                    breed = breed.trim(),
+                    sex = sex.trim(),
+                    birthDate = birthDate.trim(),
+                    notes = notes.trim(),
+                    createdAtEpochMillis = nowEpochMillis
+                )
             )
-        )
-        auditDao?.insert(AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = catId, eventType = "CAT_CREATED", details = "customerId=$customerId; cat record created", occurredAtEpochMillis = nowEpochMillis))
-        return catId
+            auditDao?.insert(AuditEventEntity(
+                actorUserId = actor?.userId ?: actorUserId,
+                subjectUserId = catId,
+                eventType = "CAT_CREATED",
+                details = "customerId=$customerId; cat record created",
+                occurredAtEpochMillis = nowEpochMillis
+            ))
+            return catId
+        }
+        return if (database != null) database.withTransaction { persist() } else persist()
     }
+
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
         require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
