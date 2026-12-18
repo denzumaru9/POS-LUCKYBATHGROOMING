@@ -1,6 +1,6 @@
 # Rencana Integrasi Billing Penitipan
 
-Status: domain + Room + atomic checkout-to-POS-bill integration implemented; UI flow and device acceptance remain pending.
+Status: domain + Room + atomic checkout-to-POS-bill integration and first Compose boarding workflow implemented; CI and device acceptance are pending.
 
 ## Tujuan
 
@@ -66,3 +66,11 @@ Master tarif Room v11 dan screen Admin/Creator sudah ada. CI #274 sukses pada co
 - Test mencakup nilai quote dan bill, status UNPAID, line Penitipan terhubung ke kucing, referensi bill pada stay, serta retry checkout ditolak.
 - Perbaikan test lanjutan commit `b1c438853dff7cb08c5441b1a674aab55d3975c6` mengganti assertion dummy jumlah transaksi dengan pembacaan Flow Room nyata sebelum/sesudah retry untuk membuktikan tidak ada bill duplikat; CI untuk commit tersebut sedang berjalan.
 - Masih tersisa: UI check-in/active stays/checkout/history, integration UI wiring, validasi rollback/audit failure cases, dan APK/device acceptance. Belum merge ke main.
+
+
+### Checkpoint — Compose boarding workflow (2026-12-18)
+- Added `BoardingStayScreen.kt`: customer and cat selection, VIP/Normal check-in, active-stay listing, checkout action that calls atomic checkout→POS bill repository, and stay history with saved rate/duration/total/bill ID.
+- Wired screen into the existing Lainnya navigation for Admin/Creator and Kasir. Kasir sees the boarding operation entry only; Admin/Creator also retain tariff settings and other admin modules.
+- Strengthened retry test to read the Room transaction Flow before/after duplicate checkout and assert bill count remains one. Commit `b1c4388`.
+- UI commits: `cdbde1e` screen and `7faa9c8` MainActivity navigation wiring. GitHub Actions for these commits is pending; compile/runtime correctness is not yet confirmed. APK and physical device acceptance remain deferred.
+- UI note: current stay card displays customer/cat IDs instead of joined names; polish can follow after CI and functional path review. Checkout creates unpaid bill; payment still occurs in the existing POS transaction screen.
