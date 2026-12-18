@@ -1,0 +1,38 @@
+LUCKYPET POS — ROADMAP RINGKAS
+Repo: denzumaru9/POS-LUCKYBATHGROOMING
+Branch kerja saat audit 2026-12-18: feature/android-ui-foundation
+HEAD saat audit: 8f12533573901f5ed253b24a8e590f3106b9e2c6
+
+ACUAN
+- ROADMAP.md = roadmap terperinci, aturan bisnis, dependency dan acceptance gate.
+- roadmap.txt = ringkasan tahap/status. Bila ada konflik, ikuti ROADMAP.md dan RULES.md; jangan hilangkan keputusan pemilik.
+
+TAHAP 0 — Inisialisasi dan spesifikasi: dikerjakan; dokumen terus dipelihara.
+TAHAP 1 — Analisis proses bisnis dan validasi aturan: spesifikasi/keputusan bisnis banyak tercatat; pertanyaan yang belum diputuskan tetap terbuka.
+TAHAP 2 — Fondasi Android: AKTIF, BELUM LULUS ACCEPTANCE.
+TAHAP 3 — Database lokal dan keamanan: implementasi bertahap; audit integrasi, migrasi, otorisasi dan acceptance tetap diperlukan.
+TAHAP 4 — Master data: parsial; fokus lanjutan setelah Tahap 2.
+TAHAP 5 — Modul item Grooming: implementasi parsial; integrasi end-to-end dan acceptance tersisa.
+TAHAP 6 — Modul item Penitipan: implementasi parsial; billing, durasi, snapshot, integrasi dan acceptance tersisa.
+TAHAP 7 — Keuangan dan kas: DITUNDA SEMENTARA; tidak dibatalkan.
+TAHAP 8 — Kalender dan okupansi: implementasi parsial; sinkronisasi operasional dan acceptance tersisa.
+TAHAP 9 — Pengupahan dan Kasbon Karyawan: DITUNDA SEMENTARA; tidak dibatalkan.
+TAHAP 10 — Dashboard dan laporan: belum selesai; bergantung pada ledger/finance dan modul sumber.
+TAHAP 11 — Backup, restore, dan ketahanan offline: acceptance belum terpenuhi.
+TAHAP 12 — Pengujian penerimaan dan rilis APK: tahap akhir; belum terpenuhi.
+
+FOKUS AKTIF: TAHAP 2 — FONDASI ANDROID
+Acceptance Tahap 2:
+1. CI compile pada SHA yang tepat dan full JVM suite di checkpoint logic/DB.
+2. Debug APK dibangun pada checkpoint.
+3. APK diinstal dan dibuka pada vivo Y16.
+4. Splash, navigasi, layout, alur dasar dan error handling diuji.
+5. Room data bertahan setelah restart; aplikasi berjalan tanpa internet.
+6. Temuan kritis diperbaiki dan bukti/commit/CI/device test dicatat.
+
+CI #403 sukses pada commit lama e697f10; bukan bukti HEAD terbaru. HEAD 8f125335 memicu Batch Push Guard Test #4 sukses, bukan Android test. Android CI, full JVM, APK dan device acceptance untuk HEAD tersebut belum terverifikasi. Branch belum protected; tidak merge ke main tanpa review/approval.
+
+LANGKAH KERJA
+Audit branch/CI terbaru → audit fondasi Android dan migrasi → perbaikan blocker dalam batch → compile + full JVM checkpoint → debug APK → device acceptance vivo Y16 → selesaikan Tahap 2 → lanjut Tahap 4. Tahap 7/9 tetap tertunda.
+
+Detail bisnis, persyaratan, status historis dan acceptance lengkap: ROADMAP.md.

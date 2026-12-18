@@ -447,3 +447,39 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Jika checkpoint juga memilih Build debug APK, workflow otomatis menjalankan seluruh tes JVM terlebih dahulu, baru membangun dan mengunggah APK.
 - Hasil kompilasi cepat bukan bukti tes JVM lulus. Batch fitur logika/database baru boleh dinyatakan tervalidasi setelah full JVM checkpoint sukses.
 - Tidak ada tes yang dihapus atau dilemahkan; perubahan ini hanya mengatur kapan suite lengkap dijalankan.
+
+
+## Audit dan sinkronisasi status resmi — 2026-12-18
+
+### Acuan dan prioritas
+- ROADMAP.md adalah dokumen roadmap terperinci dan sumber status tahap pada branch kerja.
+- roadmap.txt adalah ringkasan roadmap/status untuk dibaca cepat; jika rincian atau acceptance berbeda, ikuti ROADMAP.md dan RULES.md. Jangan menghapus keputusan bisnis atau acceptance gate dari dokumen utama.
+- Tahap aktif: **Tahap 2 — Fondasi Android**. Tahap 7 (Keuangan dan kas) dan Tahap 9 (Pengupahan dan Kasbon) ditunda sementara, tidak dibatalkan. Tahap 4 tetap menjadi fokus lanjutan setelah acceptance Tahap 2.
+- Status tahap tidak ditentukan oleh adanya screen, commit, atau compile CI semata; harus memenuhi hasil/acceptance yang tercantum.
+
+### Audit branch dan bukti validasi
+- Branch kerja: `feature/android-ui-foundation`.
+- HEAD saat audit: `8f12533573901f5ed253b24a8e590f3106b9e2c6` — “Fix splash asset verification to use splash_screen.png”.
+- File `scripts/verify-splash-asset.sh` sekarang memeriksa `app/src/main/res/drawable-nodpi/splash_screen.png` dan referensi `@drawable/splash_screen` pada styles.xml.
+- Push pada HEAD ini memicu Batch Push Guard Test #4 dan hasilnya sukses. Itu hanya validasi helper push, bukan Android compile, JVM tests, APK, atau device acceptance.
+- Run Android #403 sukses pada commit lama `e697f10ae974c271a70199a3dfe0529871ad3cd6`; jangan gunakan hasil itu sebagai bukti HEAD terbaru tervalidasi.
+- Branch belum protected dan required status checks belum diaktifkan. Tidak ada merge ke main yang dilakukan.
+
+### Status Tahap 2 — belum lulus acceptance
+- Fondasi Kotlin/Compose, Room, navigation, tema/format Rupiah, local session/auth, dan composition root sudah ada dalam implementasi.
+- Perbaikan navigasi dashboard, compile blocker PayrollRepository, konfigurasi splash Android 12+, adaptive icon, serta script verifikasi splash tercatat di commit sebelumnya.
+- Artwork raster final belum dikonfirmasi; icon vector merupakan fallback.
+- Belum terverifikasi untuk HEAD terbaru: Android compile CI, full JVM suite, debug APK checkpoint, instalasi/runtime, splash dan navigasi di vivo Y16, persistensi Room setelah restart, dan offline acceptance.
+- Acceptance Tahap 2 tetap: build/install/open, alur dasar, layout/stabilitas pada vivo Y16, restart/persistensi lokal, offline, serta kesiapan fondasi arsitektur dan printer abstraction sesuai cakupan Tahap 2.
+
+### Jalur kritis setelah sinkronisasi
+1. Periksa HEAD dan CI terbaru; validasi file konfigurasi serta kode aktual terhadap roadmap.
+2. Audit struktur Android, dependency composition, state/error handling, navigasi, manifest/resources, Room migration dan akses lokal; identifikasi blocker nyata, jangan membuat refactor kosmetik.
+3. Perbaiki temuan aman dalam batch terkoordinasi; review diff dan tes fokus.
+4. Jalankan compile CI dan full JVM checkpoint saat batch logic/DB siap; build APK hanya di milestone.
+5. Penuhi device acceptance vivo Y16. Tahap 2 baru dapat dinyatakan selesai dengan bukti ini.
+6. Lanjutkan Tahap 4 master data dan integrasi operasional, sambil mempertahankan Tahap 7/9 sebagai backlog tertunda.
+
+### Konsistensi status
+- Catatan historis yang menyebut Tahap 4 sebagai “fokus aktif” adalah status lama; status terbaru Tahap 2 pada bagian ini yang berlaku.
+- Jangan menandai Tahap 2 selesai hanya karena CI compile sukses. Jangan menyatakan APK/device lulus tanpa bukti aktual.
