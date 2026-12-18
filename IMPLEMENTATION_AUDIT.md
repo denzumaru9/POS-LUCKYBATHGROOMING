@@ -202,3 +202,10 @@ Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit
 - HPP Penitipan + migration v12→v13, test snapshot checkout/historic rate, migration preservation/default-zero, HPP setting authorization/audit tests, serta audit login unknown-user berada dalam batch branch.
 - SHA terakhir saat pencatatan: `6ab3ba74140de2dcf061075b0b96695c800e9323`; GitHub Actions #50233655749 pending. Run sebelumnya pada SHA 8967c1e gagal compile karena migration v12→v13 belum dideklarasikan; perbaikannya sudah ditambahkan pada commit 17338af.
 - Jangan menandai batch sebagai lulus sebelum CI pada SHA terbaru berhasil.
+
+
+## Admin staff password reset UI (2026-12-18; CI pending)
+- Added target account reset dialog in `StaffManagementScreen.kt`: managing actor re-enters their current password, sets a new target password, and the repository enforces role, active account, current-password validation, and append-only audit.
+- Admin UI does not expose reset for Creator accounts; Creator remains able to manage/reset accounts under repository rules.
+- Added test for Admin reset of Cashier, denial with incorrect current password, successful new login, and correct audit actor/subject IDs.
+- Commit `a83dc62a76066d5728c279d7cbb9634ef24fd30b`, Actions #50234014110 pending. Build and device acceptance remain unverified.

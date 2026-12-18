@@ -110,3 +110,10 @@ Dokumen ini menetapkan kebijakan, bukan bukti bahwa seluruh kontrol sudah selesa
 - `createBillFromCatalog()` menjalankan pembacaan item aktif, resolusi harga/nama, validasi customer/kucing, pembuatan snapshot, serta penyimpanan header, rincian, dan pembayaran dalam satu `PosDatabase.withTransaction`.
 - Penulisan katalog dari koneksi Room lain tidak dapat menyela di antara pembacaan master dan commit bill. Harga dan nama yang tersimpan menjadi snapshot transaksi.
 - Tes repository mencakup transaksi dari katalog, item nonaktif, snapshot harga, serta integrasi validasi customer/kucing. Kelulusan penuh tetap bergantung pada JVM suite di CI.
+
+
+## Admin password reset UI — implementation note (2026-12-18; CI pending)
+- Staff-management UI now exposes password change/reset for permitted target accounts and requires the managing actor's current password for re-authentication.
+- Password validation and role constraints remain in AuthRepository; Admin cannot reset Creator, and all successful changes create append-only PASSWORD_CHANGED audit entries with actor/subject IDs.
+- Added Room test verifies wrong actor password is rejected, successful Admin→Cashier reset works, new cashier credential logs in, and audit identifies actor and target.
+- CI #50234014110 on SHA `a83dc62a76066d5728c279d7cbb9634ef24fd30b` pending; no APK/device acceptance claim.

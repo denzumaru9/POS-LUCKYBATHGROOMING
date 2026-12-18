@@ -191,3 +191,11 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - `BoardingStayRepository.kt` menyimpan snapshot rate, basis, numerator HPP pada bill checkout; transaction line tetap terhubung stay, cat, dan customer.
 - Test checkout menguji rate 25% pada bill lama dan 40% pada bill baru tanpa mengubah snapshot sebelumnya; test migration memastikan rate Grooming lama tetap dan rate Penitipan baru 0.
 - CI terbaru #50233283640 pending untuk SHA `390abc48ad9c11653d440ad97ec526399ba5171f`; belum ada bukti lulus CI/APK/device.
+
+
+## Pengelolaan staf — reset kata sandi dengan reauth (2026-12-18; CI pending)
+- `StaffManagementScreen.kt` menambah aksi ganti/reset kata sandi pada akun yang boleh dikelola actor.
+- Dialog meminta kata sandi actor saat ini untuk re-auth dan kata sandi baru target; password input masked, tidak disimpan dalam audit.
+- Repository `AuthRepository.changePassword` tetap melakukan pemeriksaan actor aktif/role, verifikasi password saat ini, batas password baru, larangan Admin mengubah Creator, serta audit `PASSWORD_CHANGED` actor dan target.
+- Test Room ditambahkan untuk Admin reset Kasir: password actor salah ditolak, reauth benar mengubah password, login target dengan password baru berhasil, dan audit actor/subject benar.
+- CI #50234014110 untuk SHA `a83dc62a76066d5728c279d7cbb9634ef24fd30b` pending. UI runtime/APK belum diverifikasi.
