@@ -31,3 +31,11 @@ Branch: `feature/android-ui-foundation`
 - Setelah JVM lulus, lakukan checkpoint debug APK.
 - Acceptance fisik pada vivo Y16: instalasi, first launch, splash, login, navigasi, alur dasar, persistensi setelah force-close/restart, offline, layout/stabilitas.
 - Tutup Tahap 2 hanya setelah bukti runtime/device tersedia.
+
+
+## Follow-up audit — HEAD `898fdf788fedd23a8c31d26d4b29a6ce8ba246b5`
+
+- Android Build #409 (run ID `50308919033`) completed successfully on this HEAD. Splash verification and production/test-source compilation passed; full JVM execution and APK assembly were intentionally skipped by the fast-CI policy.
+- Room declares `exportSchema = true` and KSP writes to `app/schemas`, but the repository tree currently contains no tracked `app/schemas/*.json` snapshots. This is not a compile failure, but it weakens reproducible schema review and migration validation. Follow-up: generate and commit the versioned Room schema snapshots, then use them for migration tests where practical.
+- Payroll data-integrity follow-up for Tahap 9: `employee_advances` and `employee_advance_repayments` store employee/advance IDs without Room foreign-key declarations. DAO authorization checks protect normal repository operations, but database-level referential integrity is not enforced for these relations. Do not patch this in Tahap 2; assess a versioned migration and preservation of existing payroll history during Tahap 9.
+- Branch comparison against `main`: `feature/android-ui-foundation` is 480 commits ahead and 15 behind, with a diverged history. Keep changes on the feature branch; no merge or force-push is appropriate until the divergence is reviewed and reconciled.
