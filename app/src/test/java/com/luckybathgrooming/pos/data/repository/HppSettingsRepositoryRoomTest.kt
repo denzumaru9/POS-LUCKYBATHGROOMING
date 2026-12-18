@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,7 +78,7 @@ class HppSettingsRepositoryRoomTest {
         repository.saveBoardingRate(admin, 35, 50L)
         assertEquals(35, repository.currentBoardingRatePercent())
         assertTrue(database.auditEventDao().latest(10).any {
-            it.eventType == "HPP_BOARDING_SETTINGS_UPDATED" && it.details.contains("boardingRatePercent=35")
+            it.eventType == "HPP_BOARDING_SETTINGS_UPDATED" && it.details == "boardingRatePercent=35; settingId=1"
         })
     }
 
