@@ -109,3 +109,28 @@ Basis pemeriksaan tambahan: branch `feature/android-ui-foundation`, commit `5327
 - [ ] Implementasi enforcement aktor dan audit master data.
 - [ ] JVM CI pada commit implementasi.
 - [ ] Acceptance test perangkat.
+
+
+## Audit tambahan — konsistensi validasi sesi AuthRepository (2026-12-18)
+
+### Temuan source review
+
+- `AuthRepository.isCurrentSession(actor)` memeriksa identitas objek sesi (`activeSession === actor`), sehingga sesi hasil login yang tepat dapat dibedakan dari objek `AuthenticatedUser` yang dibuat ulang.
+- Namun `requireManager(actor)` saat ini hanya memeriksa keberadaan akun, status aktif, role tersimpan yang sama dengan role pada objek, dan role Admin/Creator. Fungsi tersebut tidak memanggil `isCurrentSession(actor)`.
+- Jalur `listStaff`, `createStaff`, dan `setUserActive` menggunakan `requireManager`; karena itu pemeriksaan sesi aktif yang ketat belum konsisten pada jalur pengelolaan akun.
+- `changePassword` memvalidasi akun aktif dan role serta meminta kata sandi saat ini, tetapi tidak memeriksa identitas objek sesi aktif secara langsung. Password re-auth membantu, tetapi tidak menggantikan aturan sesi konsisten yang diharapkan.
+
+### Kriteria acceptance
+
+- Semua operasi yang memerlukan sesi harus menggunakan validator sesi yang sama dan menolak objek sesi rekonstruksi, logout, serta akun nonaktif.
+- Operasi manager harus mengecek role dari data tersimpan dan sesi aktif, bukan mempercayai role dari data caller saja.
+- Tambahkan regression tests untuk objek `AuthenticatedUser` yang dibuat ulang dengan ID/role sama, sesi setelah logout, akun yang dinonaktifkan, dan role berubah.
+- Jangan ubah auth/session enforcement secara massal tanpa review migrasi API pemanggil dan approval perubahan keamanan spesifik.
+
+### Status
+
+- [x] Ketidakkonsistenan ditemukan melalui source review.
+- [x] Kriteria acceptance dicatat.
+- [ ] Implementasi dan regression tests setelah review/approval keamanan.
+- [ ] JVM CI pada commit implementasi.
+- [ ] Acceptance test perangkat.
