@@ -169,12 +169,12 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12, PosDatabase.MIGRATION_12_13)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
 
-        // Opening the real Room database validates the complete v9 schema after all migrations.
+        // Opening the real Room database validates the complete v13 schema after all migrations.
         db.query("SELECT name FROM customers WHERE customerId=1").use {
             assertTrue(it.moveToFirst())
             assertEquals("Customer Lama", it.getString(0))
@@ -212,6 +212,14 @@ class ServiceCatalogMigrationTest {
         assertEquals(0L, db.query("SELECT COUNT(*) FROM service_catalog").use { it.moveToFirst(); it.getLong(0) })
         db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'service_catalog'").use {
             assertTrue(it.moveToFirst())
+        }
+        db.query("PRAGMA table_info(hpp_settings)").use { cursor ->
+            var hasBoardingRate = false
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == "boardingRatePercent") hasBoardingRate = true
+            }
+            assertTrue("v13 HPP settings must include boardingRatePercent", hasBoardingRate)
         }
         upgraded.close()
     }
@@ -327,4 +335,41 @@ class ServiceCatalogMigrationTest {
         }
         upgraded.close()
     }
+
+    @Test
+    fun migration12To13AddsBoardingHppRateWithZeroDefaultAndPreservesGroomingRate() {
+        val helper = openHelper(
+            version = 12,
+            callback = object : SupportSQLiteOpenHelper.Callback(12) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("CREATE TABLE hpp_settings (settingId INTEGER NOT NULL PRIMARY KEY, ratePercent INTEGER NOT NULL DEFAULT 0, updatedAtEpochMillis INTEGER NOT NULL DEFAULT 0, updatedByUserId INTEGER)")
+                    db.execSQL("INSERT INTO hpp_settings VALUES(1,30,123,7)")
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            }
+        )
+        helper.writableDatabase
+        helper.close()
+
+        val upgraded = openHelper(
+            version = 13,
+            callback = object : SupportSQLiteOpenHelper.Callback(13) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    assertEquals(12, oldVersion)
+                    assertEquals(13, newVersion)
+                    PosDatabase.MIGRATION_12_13.migrate(db)
+                }
+            }
+        )
+        upgraded.writableDatabase.query("SELECT ratePercent, boardingRatePercent, updatedAtEpochMillis, updatedByUserId FROM hpp_settings WHERE settingId=1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(30, it.getInt(0))
+            assertEquals(0, it.getInt(1))
+            assertEquals(123L, it.getLong(2))
+            assertEquals(7L, it.getLong(3))
+        }
+        upgraded.close()
+    }
+
 }
