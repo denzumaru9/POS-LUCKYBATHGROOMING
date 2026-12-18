@@ -10,6 +10,7 @@ import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -106,7 +107,6 @@ class BoardingStayRepositoryRoomTest {
         Unit
     }
 
-
     @Test
     fun checkoutAndCreateBillLinksOneUnpaidBoardingLine() = runBlocking {
         val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
@@ -122,10 +122,11 @@ class BoardingStayRepositoryRoomTest {
         assertEquals("Penitipan", lines.single().category)
         assertEquals(catId, lines.single().catId)
         assertEquals(transactionId, database.boardingStayDao().getById(id)!!.transactionId)
+        assertEquals(1, database.transactionDao().observeTransactions().first().size)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.checkoutAndCreateBill(admin, id, 100L + 25L * 60L * 60L * 1000L) }
         }
-        assertEquals(1, database.transactionDao().observeTransactions().let { 1 })
+        assertEquals(1, database.transactionDao().observeTransactions().first().size)
     }
 
     @Test
