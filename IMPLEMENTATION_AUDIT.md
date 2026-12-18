@@ -236,3 +236,26 @@ Branch yang diperiksa: `feature/android-ui-foundation` (commit `7e8bca9`). Pemer
 ### Status dan batas
 
 Ini temuan audit dan rencana, bukan klaim implementasi. Belum ada perubahan enforcement keamanan pada commit ini. Karena enforcement sesi/aktor menyentuh kontrol akses dan operasi uang, perubahan kode lengkap perlu keputusan/otorisasi eksplisit sebelum dilakukan. Validasi CI diperbarui 2026-12-18: Android Build #310 pada commit `7e8bca9f5cc0f49b5f6ee4f5ca913331e00ae3c5` berstatus **success**, dan langkah JVM unit tests selesai **success**. Langkah `assembleDebug` serta upload APK sengaja **skipped** karena run dipicu push, bukan `workflow_dispatch` dengan `build_apk=true`. Head branch saat audit ulang adalah `78b2be390f0ed4b195f2021ae2ece45a28e6dbf4`; tidak ditemukan workflow run pada head ini. Maka bukti CI lulus hanya berlaku untuk commit `7e8bca9`, bukan otomatis untuk head branch terbaru. Build APK dan acceptance visual perangkat tetap belum terverifikasi.
+
+## Boundary review: AuthRepository session token vs business repositories — 2026-12-18
+
+Read-only code review at head `5591e62aa78694a51be648dc6f69aa76e431d73c` confirms the current session guard is object-identity based: `AuthRepository.isCurrentSession(actor)` accepts only the exact `AuthenticatedUser` instance issued by login, and `logout()` clears that in-memory reference. This is a useful session boundary, but business repositories currently do not receive that repository/session token, so it is not enforced on those write paths.
+
+### Confirmed write-path boundaries
+
+- `TransactionRepository` has no `AuthRepository` dependency or actor parameter on bill creation/payment methods; `TransactionDao` validates bill/payment data but cannot verify a live staff session.
+- `TransactionPaymentEntity.recordedByUserId` is nullable; the normal POS payment repository path does not assign it.
+- `CustomerCatRepository` inserts customer/cat records directly through `CustomerCatDao` without actor/session validation or audit insertion.
+- `AuditEventDao` provides insertion/query access, but these write paths do not currently call it.
+- UI-level `currentUser` visibility is not equivalent to enforcement at the repository/database write boundary.
+
+### Safe implementation order for the authorized security batch
+
+1. Add explicit actor/session dependency to the repository construction boundary and pass the login-issued object from UI/use-case calls. Avoid accepting a newly reconstructed actor DTO as proof of login.
+2. Add Room-side authorized write operations that re-check persisted account active state and permitted role inside the same transaction as business writes; define behavior for Creator/Admin/Kasir/Karyawan by operation rather than assuming one universal role.
+3. Record the acting staff ID for initial and subsequent payment entries; create bill/customer/cat audit events atomically with data writes. Keep audit details free of credentials and sensitive customer information.
+4. Preserve boarding checkout's single-transaction stay + bill + audit behavior and make actor attribution consistent without weakening its existing authorization.
+5. Add failure/rollback and stale-session tests before wiring all UI callers. Cover valid actor, forged/copied actor, logout/stale session, deactivated account, role denial, correct actor attribution, audit rollback, partial/full payment, and boarding checkout atomicity.
+6. Update constructors/callers/test fixtures as one coherent change; run focused tests then one full JVM suite checkpoint. Review Room schema/migration only if fields or constraints actually change. APK build remains deferred until device checkpoint.
+
+**Status:** this is a reviewed implementation blueprint, not a code change or proof of enforcement. No business write-path security code was altered in this documentation-only step.
