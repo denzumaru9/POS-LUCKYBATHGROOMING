@@ -115,6 +115,12 @@ class TransactionRepository(
         )
     }
 
+    private fun requireCurrentSession(actor: AuthenticatedUser?) {
+        require(actor != null && isCurrentSession(actor)) {
+            "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
+        }
+    }
+
     suspend fun createBill(
         customerId: Long,
         lines: List<NewTransactionLine>,
