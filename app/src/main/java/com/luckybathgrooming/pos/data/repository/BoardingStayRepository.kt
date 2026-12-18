@@ -155,7 +155,8 @@ class BoardingStayRepository(
             )),
             paymentAmount = 0L,
             paymentMethod = "",
-            nowEpochMillis = checkOutEpochMillis
+            nowEpochMillis = checkOutEpochMillis,
+            actorUserId = actor.userId
         )
         require(stayDao.linkBillOnce(stayId, transactionId) == 1) {
             "Stay gagal ditautkan ke bill; transaksi dibatalkan."
