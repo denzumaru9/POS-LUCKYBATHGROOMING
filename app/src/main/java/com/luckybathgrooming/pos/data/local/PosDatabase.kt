@@ -32,6 +32,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun serviceCatalogDao(): ServiceCatalogDao
     abstract fun hppSettingsDao(): HppSettingsDao
     abstract fun boardingRateSettingsDao(): BoardingRateSettingsDao
+    abstract fun boardingStayDao(): BoardingStayDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
