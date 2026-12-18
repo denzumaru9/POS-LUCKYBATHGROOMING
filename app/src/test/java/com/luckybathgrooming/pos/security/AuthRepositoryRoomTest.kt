@@ -77,8 +77,8 @@ class AuthRepositoryRoomTest {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         val admin = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
         repository.createStaff(admin, "Kasir", "kasir-nonaktif", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
-        val cashier = (repository.login("kasir-nonaktif", "kasir123456".toCharArray(), 3L) as LoginResult.Success).user
-        repository.setUserActive(admin, cashier.userId, false, 4L)
+        val cashierId = database.staffUserDao().findByUsername("kasir-nonaktif")!!.userId
+        repository.setUserActive(admin, cashierId, false, 4L)
 
         val result = repository.login("kasir-nonaktif", "kasir123456".toCharArray(), 5L)
         assertTrue(result is LoginResult.Rejected)
