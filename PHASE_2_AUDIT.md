@@ -61,3 +61,31 @@ Branch: `feature/android-ui-foundation`
 - Added a real Room-open migration test through version 17 in `ServiceCatalogMigrationTest`. It now applies migrations 5→17 and checks that Room opens/validates the resulting schema, legacy customer/cat/transaction/payment/staff/audit data remains, and v17 employee/wage-advance tables and daily-wage column exist.
 - Commit containing the new test: `543ceb1a0246df35788c0d9974f6c1f99bf5914b`. Android Build #413 was queued at the time of this update; wait for source compilation result before relying on the new test.
 - Remaining: run the full JVM suite on the feature branch, assemble debug APK, then install and verify on vivo Y16. These remain acceptance blockers for closing Tahap 2.
+
+
+## Checkpoint Tahap 2 — hasil workflow manual #414
+
+Tanggal: 2026-12-18
+Branch: `feature/android-ui-foundation`
+Commit yang diuji: `7dc5e8216b696e7aaf0cad400981561c66eee4be`
+Workflow: [Android Build #414](https://github.com/denzumaru9/POS-LUCKYBATHGROOMING/actions/runs/50313462351)
+Run ID: `50313462351`
+
+- Workflow dipicu melalui `workflow_dispatch` dan selesai dengan conclusion `success`.
+- `Verify splash asset configuration`: success.
+- `Compile production and JVM test sources`: success.
+- `Verify Room schema export`: success.
+- `Upload Room schema snapshot`: success.
+- `Run full JVM unit tests (manual checkpoint)`: success.
+- `Build debug APK (manual checkpoint only)`: success.
+- `Upload debug APK`: success.
+- Artifact `room-schema-v17`: tersedia, 3,936 bytes.
+- Artifact `luckybathgrooming-debug-apk`: tersedia, 20,268,933 bytes; kedaluwarsa 2026-12-25 14:25 UTC.
+- Kedua artifact terdaftar pada workflow run #414 dan commit yang sama.
+
+### Status acceptance setelah checkpoint
+
+- **Lulus di CI:** compile, seluruh JVM unit tests, pemeriksaan splash, Room schema v17, dan assemble debug APK.
+- **Belum diverifikasi:** instalasi dan runtime pada vivo Y16 Android 12; first launch/splash pada perangkat; login; navigasi; alur transaksi; persistensi setelah restart; dan perilaku offline.
+- **Peringatan distribusi:** debug Creator credentials pernah teridentifikasi berpotensi tertanam dalam debug APK melalui BuildConfig. Jangan membagikan APK debug ini kepada pihak lain atau menganggapnya sebagai build rilis. Perubahan provisioning Creator memerlukan keputusan/otorisasi khusus.
+- **Keputusan:** checkpoint Tahap 2 disimpan pada hasil CI #414. Tahap 2 tetap aktif dan belum ditutup sampai validasi perangkat selesai.
