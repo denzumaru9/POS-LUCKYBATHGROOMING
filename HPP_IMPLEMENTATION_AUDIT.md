@@ -10,13 +10,18 @@ Branch: `feature/android-ui-foundation`
 - Migration Room menambahkan flag eligibility ke katalog dan snapshot eligibility ke transaction line. Test migrasi mencakup upgrade versi lama dan default `false` untuk data historis.
 - CI Run #248 pada commit `9175becf274e9d8dd5d1d8901a7257726bbde055` dilaporkan sukses; perbaikan compile yang dicakup adalah state Compose `hppEligible` yang sebelumnya hilang.
 
-## Gap kritis sebelum perhitungan HPP dianggap operasional
-1. Belum ada master setting persentase HPP grooming tersimpan di Room dan dikelola Admin.
-2. Belum ada snapshot persentase HPP per transaksi/baris yang menjaga histori saat setting berubah.
-3. Belum ada nominal HPP hasil perhitungan yang disimpan dan direkonsiliasi ke laporan.
-4. Basis hitung yang telah ditetapkan: harga jasa grooming inti sebelum diskon. Add-on/treatment tambahan dikecualikan kecuali aturan terpisah ditetapkan Admin.
-5. Snapshot harus merekam persentase, basis, dan nominal. Perubahan setting hanya berlaku untuk transaksi baru.
-6. Kebijakan pembulatan Rupiah belum dipastikan; jangan mengarang aturan pembulatan atau mengklaim hasil final sebelum keputusan tersebut dicatat dan diuji.
+## Implementasi yang ditambahkan pada commit terbaru
+- Room v10 menambahkan tabel singleton `hpp_settings`; default 0% (tidak diasumsikan tarif bisnis) dan pengaturan tersimpan lokal.
+- Admin/Creator dapat menyimpan persentase 0–100% melalui menu Lainnya → Pengaturan HPP Grooming. Sesi harus valid; DB mengecek akun aktif dan role Admin/Creator dalam transaksi yang sama dengan simpanan serta audit.
+- Setiap baris transaksi katalog eligible Grooming inti menyimpan snapshot eligibility, rate, basis harga sebelum diskon (qty × harga), dan numerator kalkulasi persis (basis × rate). Nilai tersimpan atomik bersama bill. Non-Grooming/add-on dan transaksi manual tidak ikut.
+- Test repository memeriksa persistensi rate, audit, validasi range/session, dan snapshot line; CI masih harus dijalankan.
+
+## Gap kritis sebelum HPP dianggap final untuk laporan keuangan
+1. Kebijakan pembulatan nominal Rupiah belum dipastikan. Saat ini disimpan numerator `basis × persen` (unit 1/100 Rupiah) agar tidak mengarang rounding. Nominal HPP integer Rupiah final perlu keputusan pembulatan dan tes.
+2. Perlu test migration database versi 9→10 dan full upgrade dari versi historis sebelum acceptance.
+3. HPP belum direkonsiliasi ke laporan/finance ledger. Jangan menghitung ulang histori dari rate terbaru.
+4. Basis hitung yang ditetapkan: harga jasa grooming inti sebelum diskon; add-on/Penitipan/Lainnya dikecualikan.
+5. Perubahan setting hanya berlaku untuk transaksi baru; transaksi lama tetap memakai snapshot.
 
 ## Rekomendasi urutan implementasi
 1. Tambahkan entity/DAO/repository setting HPP dengan validasi nilai dan kontrol Admin di domain/repository, serta audit perubahan.
