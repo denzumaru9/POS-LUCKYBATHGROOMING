@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -29,7 +30,7 @@ class AuthRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
         ).addCallback(PosDatabase.AUDIT_CALLBACK).allowMainThreadQueries().build()
-        repository = AuthRepository(database.staffUserDao(), database.auditEventDao())
+        repository = AuthRepository(database.staffUserDao(), database.auditEventDao(), database)
     }
 
     @After
@@ -203,6 +204,33 @@ class AuthRepositoryRoomTest {
         assertTrue(types.contains("STAFF_ACCOUNT_CREATED"))
         assertTrue(types.contains("STAFF_ACCOUNT_DEACTIVATED"))
         assertFalse(events.any { it.details.contains("rahasia1234") || it.details.contains("kasir123456") })
+    }
+
+    @Test
+    fun staffCreationAndAuditAreAtomicWhenAuditInsertFails(): Unit = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val admin = (repository.login("admin", "rahasia1234".toCharArray(), 2L) as LoginResult.Success).user
+        database.openHelper.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_staff_account_audit
+            BEFORE INSERT ON audit_events
+            WHEN NEW.eventType = 'STAFF_ACCOUNT_CREATED'
+            BEGIN
+                SELECT RAISE(ABORT, 'forced audit insert failure');
+            END
+            """.trimIndent()
+        )
+
+        assertThrows(RuntimeException::class.java) {
+            runBlocking {
+                repository.createStaff(
+                    admin, "Kasir", "atomic.cashier", "kasir123456".toCharArray(),
+                    StaffRole.KASIR, 3L
+                )
+            }
+        }
+        assertNull(database.staffUserDao().findByUsername("atomic.cashier"))
+        assertEquals(1, database.staffUserDao().countUsers())
     }
 
     @Test
