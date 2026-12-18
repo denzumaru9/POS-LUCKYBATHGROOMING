@@ -3,6 +3,7 @@ package com.luckybathgrooming.pos.data.repository
 import androidx.test.core.app.ApplicationProvider
 import androidx.room.Room
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import kotlinx.coroutines.runBlocking
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
@@ -44,6 +45,33 @@ class CustomerCatRepositoryRoomTest {
         assertEquals(customerId, events["CUSTOMER_CREATED"]?.subjectUserId)
         assertEquals(22L, events["CAT_CREATED"]?.actorUserId)
         assertEquals(catId, events["CAT_CREATED"]?.subjectUserId)
+    }
+
+    @Test
+    fun inactiveDatabaseActorCannotCreateCustomerOrCat() = runBlocking {
+        val actorId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Kasir", username = "inactive.cashier", role = StaffRole.KASIR.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val actor = AuthenticatedUser(actorId, "Kasir", "inactive.cashier", StaffRole.KASIR)
+        val strictRepository = CustomerCatRepository(
+            database.customerCatDao(), database.auditEventDao(),
+            isCurrentSession = { true }, enforceCurrentSession = true, database = database
+        )
+        val customerId = strictRepository.addCustomer("Pemilik", "", 2L, actor = actor)
+        database.staffUserDao().setActive(actorId, false, 3L)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { strictRepository.addCat(customerId, "Milo", "", 4L, actor = actor) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { strictRepository.addCustomer("Blocked", "", 5L, actor = actor) }
+        }
+        assertEquals(1, database.query("SELECT * FROM customers", null).use { it.count })
+        assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
     }
 
     @Test
