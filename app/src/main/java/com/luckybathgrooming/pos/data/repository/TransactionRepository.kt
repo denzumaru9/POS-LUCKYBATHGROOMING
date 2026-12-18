@@ -24,7 +24,10 @@ data class NewTransactionLine(
     val unitPrice: Long,
     val catId: Long? = null,
     val catalogItemId: Long? = null,
-    val hppEligibleSnapshot: Boolean = false
+    val hppEligibleSnapshot: Boolean = false,
+    val hppRateSnapshot: Int = 0,
+    val hppBasisSnapshot: Long = 0L,
+    val hppAmountNumeratorSnapshot: Long = 0L
 ) {
     val lineTotal: Long get() = Math.multiplyExact(quantity.toLong(), unitPrice)
 }
@@ -51,6 +54,7 @@ class TransactionRepository(
         // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
         // between resolving the master item and committing the bill.
         return database.withTransaction {
+            val hppRate = database.hppSettingsDao().getCurrent()?.ratePercent ?: 0
             val resolvedLines = catalogItems.map { requested ->
                 require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
                 val item = catalog.findById(requested.itemId)
@@ -63,7 +67,10 @@ class TransactionRepository(
                     unitPrice = item.priceRupiah,
                     catId = requested.catId,
                     catalogItemId = item.itemId,
-                    hppEligibleSnapshot = item.hppEligible
+                    hppEligibleSnapshot = item.hppEligible && item.category == ServiceCatalogCategory.GROOMING,
+                    hppRateSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) hppRate else 0,
+                    hppBasisSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah) else 0L,
+                    hppAmountNumeratorSnapshot = if (item.hppEligible && item.category == ServiceCatalogCategory.GROOMING) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
             createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
@@ -160,7 +167,10 @@ class TransactionRepository(
                 catId = line.catId,
                 catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
                 catalogItemId = line.catalogItemId,
-                hppEligibleSnapshot = line.hppEligibleSnapshot
+                hppEligibleSnapshot = line.hppEligibleSnapshot,
+                hppRateSnapshot = line.hppRateSnapshot,
+                hppBasisSnapshot = line.hppBasisSnapshot,
+                hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot
             )
         }
         val payment = if (paymentAmount > 0L) {
