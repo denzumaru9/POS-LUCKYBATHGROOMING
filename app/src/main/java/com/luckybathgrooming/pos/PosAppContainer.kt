@@ -16,7 +16,7 @@ import com.luckybathgrooming.pos.security.AuthRepository
 class PosAppContainer(context: Context) {
     val database: PosDatabase = PosDatabase.getInstance(context.applicationContext)
     val customerCatRepository: CustomerCatRepository =
-        CustomerCatRepository(database.customerCatDao(), database.auditEventDao())
+        CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true)
     val transactionRepository: TransactionRepository =
         TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database, { authRepository.isCurrentSession(it) }, enforceCurrentSession = true)
     val authRepository: AuthRepository =
