@@ -407,3 +407,12 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Run #270 pada commit `2274ff3d0cf2feacbf1c4839b7985eda9666b10b` gagal di JVM unit test; build APK dan upload dilewati sesuai checkpoint manual-only.
 - Test repository tarif awalnya membaca audit terbaru saja, padahal setup test juga mencatat audit bootstrap. Assertion diperbaiki untuk memilih event `BOARDING_RATES_UPDATED` dari daftar audit dan memeriksa detail VIP/Normal.
 - Fix test commit `a4c4aeff22a77677dedaebccef9b2b9f56e59096`. CI untuk fix dan layar/wiring terbaru belum tersedia/terverifikasi.
+
+
+## CI tarif Penitipan — checkpoint terverifikasi #274 — 2026-12-18
+
+- Run #274 pada commit `b1d591c626b6259e7bf66ded65a5502deffd8c4d` selesai sukses.
+- Job `Unit tests and assemble debug APK`: JVM unit tests lulus; langkah build debug APK dan upload artifact berstatus skipped sesuai checkpoint manual-only workflow.
+- Perbaikan yang diuji memperluas migrasi legacy Room hingga `MIGRATION_10_11` agar upgrade v5 ke skema v11 menyertakan tabel master tarif Penitipan.
+- Ini bukti CI/JVM tests saja, bukan APK build, instalasi atau uji perangkat.
+- Berikutnya: integrasi tarif Penitipan ke pencatatan check-in/checkout dan bill dengan snapshot harga/durasi; pastikan aturan 24 jam penuh + sisa minimal 6 jam, nilai VIP/Normal, relasi customer-kucing, dan audit diuji tanpa mengubah transaksi historis. Belum ada integrasi billing yang diklaim selesai.
