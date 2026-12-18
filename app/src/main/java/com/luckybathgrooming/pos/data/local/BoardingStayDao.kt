@@ -29,10 +29,12 @@ interface BoardingStayDao {
         SET status = 'CHECKED_OUT',
             checkOutEpochMillis = :checkOutEpochMillis,
             billableDaysSnapshot = :billableDays,
-            totalAmountSnapshotRupiah = :totalAmount
+            totalAmountSnapshotRupiah = :totalAmount,
+            checkedOutByUserId = :actorId
         WHERE stayId = :stayId AND status = 'ACTIVE'
     """)
     suspend fun markCheckedOut(
+        actorId: Long,
         stayId: Long,
         checkOutEpochMillis: Long,
         billableDays: Long,
@@ -92,7 +94,7 @@ interface BoardingStayDao {
         audit: AuditEventEntity
     ): Boolean {
         if (countActiveActor(actorId, expectedRole) != 1 ||
-            markCheckedOut(stayId, checkoutAt, billableDays, totalAmount) != 1
+            markCheckedOut(actorId, stayId, checkoutAt, billableDays, totalAmount) != 1
         ) {
             insertAudit(audit.copy(
                 actorUserId = actorId.takeIf { it > 0L },
