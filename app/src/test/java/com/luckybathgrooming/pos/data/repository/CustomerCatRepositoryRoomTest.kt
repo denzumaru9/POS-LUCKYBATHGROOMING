@@ -49,6 +49,39 @@ class CustomerCatRepositoryRoomTest {
     }
 
     @Test
+    fun blankCatNameIsRejectedWithoutWritingCatRow() = runBlocking {
+        val customerId = repository.addCustomer("Pemilik Milo", "", 1L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.addCat(
+                    customerId = customerId,
+                    name = "   ",
+                    notes = "",
+                    nowEpochMillis = 2L
+                )
+            }
+        }
+        assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
+    }
+
+    @Test
+    fun directDaoInsertRejectsCatWithMissingCustomerForeignKey() = runBlocking {
+        assertThrows(Exception::class.java) {
+            runBlocking {
+                database.customerCatDao().insertCat(
+                    com.luckybathgrooming.pos.data.local.CatEntity(
+                        customerId = -999L,
+                        name = "Milo",
+                        notes = "",
+                        createdAtEpochMillis = 1L
+                    )
+                )
+            }
+        }
+        assertEquals(0, database.query("SELECT * FROM cats", null).use { it.count })
+    }
+
+    @Test
     fun catIsSavedWithRequiredCustomerRelationship() = runBlocking {
         val customerId = repository.addCustomer("Pemilik Milo", "08123456789", 1L)
         val catId = repository.addCat(customerId, "Milo", "", 2L)
