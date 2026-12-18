@@ -3,46 +3,36 @@
 ## Goal
 Reduce LuckyPet POS development turnaround time without sacrificing correctness, test coverage, data integrity, security, offline operation, or release reliability.
 
-## Working rules
-- Do not run a full Android APK build for every small code change.
-- Group related changes into coherent, reviewable feature batches.
-- Keep Gradle dependency/build caching enabled in GitHub Actions.
-- Keep documentation-only changes out of Android build triggers.
-- Separate fast code checks and JVM unit tests from APK assembly where the workflow allows it.
-- Run focused tests during iteration and the JVM unit-test suite after each coherent logic/security batch.
-- Produce debug APKs at feature/milestone checkpoints and before device acceptance; reserve release APK builds for the release checkpoint.
-- Do not skip failed tests, migrations, security checks, or final acceptance testing.
-- Inspect active workflow runs before pushing another commit when the concurrency policy could cancel a useful run.
-- Measure CI duration and cache effectiveness before changing workflow setup.
+## Active low-wait workflow (2026-12-18)
+The default workflow is **code in batches, validate at checkpoints, and avoid CI-triggering pushes during every small iteration**:
 
-## Suggested validation cadence
-1. **Small edit:** review diff and run the narrowest relevant test/check available.
-2. **Coherent feature batch:** run related tests and the JVM unit-test suite.
-3. **Milestone checkpoint:** manually dispatch GitHub Actions to assemble the debug APK and upload the artifact.
-4. **Device checkpoint:** install and exercise the APK on vivo Y16; record device variant, OS/Funtouch version, APK version, commit, scenarios, outcomes, and defects.
-5. **Release checkpoint:** run complete required tests, build the release APK, and complete acceptance checks.
+1. **Plan one coherent feature batch.** Define its scope, dependencies, acceptance criteria, and tests before implementation. Keep unrelated work separate.
+2. **Implement sequential commits locally where local Git is available.** Several logical commits may be created while developing; do not push each one automatically.
+3. **Push once per completed batch/checkpoint.** Push the accumulated feature commits together so push-triggered CI validates the combined branch tip. If using GitHub API/connector edits that create remote commits directly, recognize that each remote commit may trigger Actions; do not claim batching reduced CI unless the actual workflow confirms it. Prefer a local staged/commit/push path for multi-commit batching when available.
+4. **One JVM suite per batch checkpoint.** Run focused tests while coding; run the full JVM unit-test suite once after the coherent logic/security/database batch is ready. If the branch push already triggers the same suite, inspect that run and avoid a duplicate manual run unless a separate test or workflow is required.
+5. **Do not wait idle for CI.** While a run is active, continue independent coding, audit, test review, documentation, or UI work that does not alter the validated dependencies/files. Before the next push, inspect the active run and workflow concurrency behavior.
+6. **APK builds are checkpoint-only.** Do not assemble a full APK for every small edit. Build debug APK at major feature/milestone checkpoints and when preparing device acceptance; build release APK only at release checkpoint. If JVM CI fails, stop and fix it before APK assembly.
+7. **Preserve quality gates.** No skipped/softened relevant tests, migrations, authorization/security checks, or acceptance requirements. A successful JVM run is not proof of APK build, runtime, or device acceptance.
 
-## CI optimization
-- Use Gradle caching through `gradle/actions/setup-gradle`.
-- Keep routine push/PR validation focused on unit tests.
-- Keep debug APK assembly and artifact upload behind manual `workflow_dispatch`.
-- Keep in-progress CI jobs alive when new commits arrive; newer runs queue instead of cancelling useful validation. Minimize redundant pushes so the queue does not grow.
-- Ensure pull requests targeting either `main` or `feature/android-ui-foundation` can run the same code-validation workflow when relevant app/build files change.
-- Consider reducing SDK installation only after verifying the exact SDK requirements of the Gradle test task; never remove required packages based on guesswork.
+## Validation cadence
+- **Docs-only:** review content/diff; no JVM test.
+- **UI/resource-only:** focused review and narrow static/compile checks available; run JVM tests if shared behavior or logic changed.
+- **Small logic edit:** run targeted JVM test(s).
+- **Coherent logic/security/database batch:** focused tests during implementation, then full JVM suite once at checkpoint.
+- **Major feature/integration checkpoint:** full JVM suite plus relevant integration/migration checks; debug APK build and device validation as needed.
+- **Pre-release:** all required tests, release APK, and physical-device acceptance on vivo Y16.
+
+## CI and build optimizations
+- Keep Gradle dependency/build caching enabled through `gradle/actions/setup-gradle`.
+- Keep docs-only changes out of Android build triggers.
+- Separate fast JVM validation from APK assembly where the workflow allows it.
+- Avoid redundant pushes and manual reruns; inspect the workflow run and commit SHA before triggering another.
+- Prefer a single push after a feature batch over one push per small commit, but verify actual workflow triggers/concurrency: batching reduces CI only when the commits are pushed together and the workflow runs on the resulting branch tip.
+- Continue safe, independent work while CI is running; do not touch files or dependencies under active validation without checking impact.
+- Measure actual CI duration/cache hits before modifying workflow setup. Do not remove required Android SDK packages based on assumption.
 
 ## Completion standard
-A successful unit-test workflow is not proof that an APK was assembled. An APK build is not proof of runtime behavior or vivo Y16 compatibility. Device acceptance and final release checks remain mandatory.
+A successful unit-test workflow is not proof that an APK was assembled. An APK build is not proof of runtime behavior or vivo Y16 compatibility. Record tested commit SHA, exact checks, actual workflow result, and remaining acceptance gates.
 
-## JVM unit-test policy (mandatory for future work)
-
-JVM unit tests remain a required quality gate for business logic, domain/use cases, repositories, authentication/authorization, calculations, and other testable non-UI behavior. They are not an APK build and do not replace Android instrumentation, UI, physical-device, or acceptance testing.
-
-Use this cadence:
-- **Documentation-only changes:** no JVM test required.
-- **Small UI-only or resource-only changes:** review the diff and run the narrowest relevant static/compile check available; do not run the full JVM suite automatically unless shared logic or behavior changed.
-- **Small logic change:** run the focused JVM test(s) covering the changed behavior.
-- **Coherent logic/security/database feature batch:** run focused tests during implementation, then the complete JVM unit-test suite before considering the batch validated.
-- **Milestone/integration checkpoint:** run the complete JVM suite and other relevant integration/migration checks; build a debug APK at the checkpoint when needed for installation/device validation.
-- **Pre-release:** run the complete required test suite, build the release APK, and complete physical-device acceptance on vivo Y16.
-
-Never skip or weaken a failing relevant test merely to save time. Fix the cause or document a genuine blocker. A green JVM suite proves only the behaviors covered by those tests; it does not prove APK assembly, Android UI runtime behavior, offline acceptance, or device compatibility. Preserve the distinction between test evidence and unverified gates.
+## Required references
+Keep this policy aligned with `DEVELOPMENT_ACCELERATION.md`, `ROADMAP.md`, and the repository's actual GitHub Actions triggers.
