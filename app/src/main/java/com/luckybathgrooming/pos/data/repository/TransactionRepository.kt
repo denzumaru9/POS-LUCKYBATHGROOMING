@@ -130,6 +130,25 @@ class TransactionRepository(
         }
     }
 
+    /** Creates a boarding bill with an explicitly validated active actor. */
+    suspend fun createBoardingBill(
+        actor: AuthenticatedUser,
+        customerId: Long,
+        lines: List<NewTransactionLine>,
+        paymentAmount: Long,
+        paymentMethod: String,
+        nowEpochMillis: Long
+    ): Long = createBill(
+        customerId,
+        lines,
+        paymentAmount,
+        paymentMethod,
+        nowEpochMillis,
+        "",
+        actor,
+        actor.userId
+    )
+
     suspend fun createBill(
         customerId: Long,
         lines: List<NewTransactionLine>,
