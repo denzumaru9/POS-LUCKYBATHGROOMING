@@ -41,7 +41,7 @@ flowchart TD
 
 ## 3. Flowchart relasi customer dan kucing
 
-Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing terhubung ke satu customer.
+Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing wajib terhubung ke satu customer. Customer harus dipilih atau didaftarkan sebelum input/penyimpanan kucing. Jika belum ada, alur input kucing harus mengarahkan pengguna membuat customer terlebih dahulu dan menolak simpan tanpa customer_id valid.
 
 ~~~mermaid
 flowchart TD
