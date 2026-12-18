@@ -37,6 +37,7 @@ on:
     paths:
       - 'app/**'
       - 'gradle/**'
+      - 'scripts/**'
       - '**/*.gradle'
       - '**/*.gradle.kts'
       - 'gradle.properties'
