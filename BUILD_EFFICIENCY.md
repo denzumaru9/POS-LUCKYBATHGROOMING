@@ -53,3 +53,8 @@ Aturan ini wajib untuk pengerjaan rutin, bukan sekadar rekomendasi:
 7. Batch tidak boleh mencampur perubahan tidak terkait hanya demi mengurangi CI. Jangan menunda hotfix kritis, memperlemah test, atau melewati acceptance demi aturan jumlah commit.
 
 Helper script adalah guardrail untuk alur kerja, bukan pengganti review diff, test, approval, atau pemeriksaan CI.
+
+
+## Push guard otomatis (2026-12-18)
+
+`scripts/install-batch-hooks.sh` memasang Git pre-push hook lokal yang menolak push normal jika batch kurang dari dua commit. `bash scripts/push-batch.sh` otomatis memastikan hook terpasang sebelum menjalankan push. Pasang hook sekali pada setiap workspace baru; hook berada di `.git/hooks` dan tidak ikut clone/push. Override single commit hanya untuk hotfix/checkpoint dengan alasan yang dicatat.

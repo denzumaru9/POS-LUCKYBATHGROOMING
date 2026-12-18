@@ -80,3 +80,11 @@ Instruksi permanen untuk setiap perintah kerja P/p dan seluruh pengerjaan LuckyP
 - Setelah setiap batch, laporkan ringkas perubahan konkret, file utama, commit SHA, tes/CI yang benar-benar dijalankan dan hasilnya, batas yang belum diverifikasi, blocker, serta langkah jalur kritis berikutnya. Perbarui roadmap/dokumen progres yang relevan.
 - Terus kerjakan ruang lingkup aman yang tersisa; berhenti hanya saat ada blocker nyata, konflik aturan/data, kebutuhan keputusan pemilik, atau tindakan yang memerlukan approval khusus.
 - Batas approval tetap berlaku: jangan merge, release, deploy, melakukan tindakan destruktif/keamanan kritis, menambah layanan berbayar, atau mengubah arsitektur offline-only tanpa izin eksplisit. Jangan gunakan TinyFish WebView/browser controller.
+
+
+## Enforcement batch push — local Git hook
+
+- Setiap workspace Codespaces/local Git harus menjalankan `bash scripts/install-batch-hooks.sh` satu kali untuk memasang hook `.git/hooks/pre-push`.
+- `bash scripts/push-batch.sh` otomatis memasang/memeriksa hook sebelum push; hook juga memblokir push langsung satu commit normal agar aturan tidak hanya berupa dokumentasi.
+- Hook menolak detached HEAD/main/master, branch tanpa upstream, dan batch <2 commit. Hotfix/checkpoint satu commit memerlukan `ALLOW_SINGLE_COMMIT_PUSH=1` dan alasan dicatat di laporan batch.
+- Hook lokal tidak disimpan GitHub; Codespaces baru perlu pemasangan awal. Jangan klaim hook aktif di workspace sebelum installer dijalankan atau push-batch helper dipakai.

@@ -42,3 +42,7 @@ Saat P/p dijalankan, lakukan implementasi nyata secepat dan seefisien mungkin sa
 
 ## Aturan permanen — batch commit/push (2026-12-18)
 Saat pengerjaan P/p, gunakan alur **commit lokal bertahap, push satu kali per batch**. Jangan push tiap commit kecil. Buat beberapa commit logis untuk perubahan yang terkait, review batch, pastikan working tree bersih, lalu jalankan `bash scripts/push-batch.sh`. Script menolak batch satu commit kecuali `ALLOW_SINGLE_COMMIT_PUSH=1 bash scripts/push-batch.sh` dipakai secara sengaja untuk hotfix/checkpoint mandiri dan alasan dicatat. GitHub connector/API yang langsung menulis remote commit tidak dianggap sebagai local batching. Periksa CI pada SHA hasil push; jangan mengurangi test, acceptance, atau kualitas demi menghemat waktu.
+
+
+## Setup guard batch push
+Pada setiap Codespaces/workspace Git baru, jalankan sekali: `bash scripts/install-batch-hooks.sh`. Helper `bash scripts/push-batch.sh` akan memasang/memeriksa hook otomatis sebelum push. Hook memblokir push manual satu commit normal. Pengecualian khusus: `ALLOW_SINGLE_COMMIT_PUSH=1 bash scripts/push-batch.sh` dan wajib catat alasan.

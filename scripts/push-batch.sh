@@ -29,5 +29,7 @@ fi
 echo "Branch: $branch | Upstream: $upstream | Local commits in batch: $ahead"
 echo 'Commits to push:'
 git log --oneline "${upstream}..HEAD"
+echo 'Installing/verifying the repository batch guard...'
+bash scripts/install-batch-hooks.sh
 echo 'Pushing the accumulated batch once...'
 git push
