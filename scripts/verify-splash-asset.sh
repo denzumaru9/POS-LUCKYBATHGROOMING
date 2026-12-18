@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ASSET="app/src/main/res/drawable-nodpi/splashimg.png"
+ASSET="app/src/main/res/drawable-nodpi/splash_screen.png"
 STYLE="app/src/main/res/values/styles.xml"
 
 if [[ ! -f "$ASSET" ]]; then
@@ -9,9 +9,9 @@ if [[ ! -f "$ASSET" ]]; then
   exit 1
 fi
 
-if ! grep -q 'windowSplashScreenAnimatedIcon.*@drawable/splashimg' "$STYLE"; then
-  echo "ERROR: SplashTheme must reference @drawable/splashimg in $STYLE" >&2
+if ! grep -q 'windowSplashScreenAnimatedIcon.*@drawable/splash_screen' "$STYLE"; then
+  echo "ERROR: SplashTheme must reference @drawable/splash_screen in $STYLE" >&2
   exit 1
 fi
 
-echo "OK: splashimg.png exists and is configured as the Android splash asset."
+echo "OK: splash_screen.png exists and is configured as the Android splash asset."
