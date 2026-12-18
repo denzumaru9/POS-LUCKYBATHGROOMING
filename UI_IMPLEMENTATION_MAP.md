@@ -199,3 +199,16 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Repository `AuthRepository.changePassword` tetap melakukan pemeriksaan actor aktif/role, verifikasi password saat ini, batas password baru, larangan Admin mengubah Creator, serta audit `PASSWORD_CHANGED` actor dan target.
 - Test Room ditambahkan untuk Admin reset Kasir: password actor salah ditolak, reauth benar mengubah password, login target dengan password baru berhasil, dan audit actor/subject benar.
 - CI #50234014110 untuk SHA `a83dc62a76066d5728c279d7cbb9634ef24fd30b` pending. UI runtime/APK belum diverifikasi.
+
+
+## Verifikasi branding & launcher resource — 2026-12-18
+
+Inspeksi statis branch (bukan uji visual pada perangkat):
+
+- `MainActivity.kt` TopAppBar memanggil `Image(painterResource(R.drawable.luckypet_logo))` dan menampilkan teks LuckyPet POS serta subtitle POINT OF SALE • PET CARE. Jadi logo/header dashboard sudah ada pada source saat ini; screenshot dashboard yang tidak menampilkan branding perlu dicocokkan dengan APK/commit yang dipasang dan kondisi layout runtime, bukan langsung dianggap source belum memiliki logo.
+- Aset `app/src/main/res/drawable-nodpi/luckypet_logo.webp` terdaftar pada tree branch; resource Android bernama `luckypet_logo` dipakai oleh dashboard, splash theme umum, dan adaptive launcher icon.
+- Manifest mengatur label LuckyPet POS serta `@mipmap/ic_launcher` untuk icon launcher. Adaptive icon foreground merujuk `@drawable/luckypet_logo` dengan background biru.
+- Splash diinisialisasi melalui `installSplashScreen()`. Theme umum memakai `@drawable/luckypet_logo`; resource values-v31 menggunakan `@drawable/ic_luckypet_mark` sebagai animated icon Android 12+.
+- `ic_luckypet_mark.xml` ada, namun path vector statisnya memiliki koordinat sebagian di luar viewport 108×108. Perlu render/visual QA karena clipping atau komposisi ikon tidak dapat dipastikan hanya dari source.
+- Status visual: branding/dashboard, splash, dan launcher **belum lulus device acceptance**. Perlu APK dari commit terbaru, screenshot first launch/dashboard, serta launcher icon di vivo Y16/Android 12. Screenshot lama dengan generic paw belum membuktikan asset terbaru terpasang.
+- Jangan menyatakan visual defect selesai hanya berdasarkan referensi resource; uji perangkat dan APK SHA/commit tetap diperlukan.
