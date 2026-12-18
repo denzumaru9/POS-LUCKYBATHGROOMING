@@ -185,7 +185,8 @@ private fun PosApp() {
                             Modifier.padding(padding),
                             repository,
                             selectedCustomerId,
-                            { selectedCustomerId = it; selectedCatId = 0L }
+                            { selectedCustomerId = it; selectedCatId = 0L },
+                            currentUser!!
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
@@ -885,7 +886,8 @@ private fun CustomerScreen(
     modifier: Modifier = Modifier,
     repository: CustomerCatRepository,
     selectedCustomerId: Long,
-    onCustomerSelected: (Long) -> Unit
+    onCustomerSelected: (Long) -> Unit,
+    actor: com.luckybathgrooming.pos.security.AuthenticatedUser
 ) {
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
@@ -961,7 +963,7 @@ private fun CustomerScreen(
                 onClick = {
                     scope.launch {
                         try {
-                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis(), customerAddress, customerNotes)
+                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis(), customerAddress, customerNotes, actor.userId)
                             onCustomerSelected(id)
                             customerName = ""
                             customerPhone = ""
@@ -1013,7 +1015,7 @@ private fun CustomerScreen(
                     onClick = {
                         scope.launch {
                             try {
-                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis(), catBreed, catSex, catBirthDate)
+                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis(), catBreed, catSex, catBirthDate, actor.userId)
                                 catName = ""
                                 catBreed = ""
                                 catSex = "Betina"
