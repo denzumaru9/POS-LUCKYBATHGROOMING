@@ -1,0 +1,43 @@
+# Rencana Integrasi Billing Penitipan
+
+Status: desain teknis untuk langkah implementasi berikutnya; belum menjadi fitur aktif.
+
+## Tujuan
+
+Menghubungkan master tarif VIP/Normal lokal Room ke alur penitipan dari check-in sampai checkout, lalu menghasilkan rincian tagihan yang bisa dimasukkan ke bill POS. Tarif harus disnapshot agar perubahan master tidak mengubah transaksi/stay yang sudah berjalan atau selesai.
+
+## Aturan bisnis yang menjadi acuan
+
+- Tarif VIP dan Normal per hari dikonfigurasi Admin/Creator; nilai 0 berarti belum diatur dan transaksi tidak boleh diam-diam memakai tarif default.
+- Durasi dihitung dari timestamp check-in sampai checkout.
+- Satu hari dihitung per 24 jam penuh; sisa durasi minimal 6 jam menambah satu hari tagihan. Sisa di bawah 6 jam tidak menambah hari.
+- Penitipan harus terkait customer dan kucing yang terdaftar milik customer tersebut.
+- Jangan mengasumsikan tarif, metode rounding, diskon, atau kebijakan perubahan kelas VIP/Normal selama stay; keputusan bisnis yang belum tersedia harus ditandai sebagai blocker, bukan ditebak.
+- Perubahan master tarif hanya berlaku untuk stay/transaksi baru, bukan mengubah snapshot stay lama.
+- Operasi sensitif wajib memeriksa sesi aktif dan role di lapisan repository/DAO; mutasi serta audit harus atomik.
+
+## Rancangan domain dan alur
+
+1. Check-in membuat record stay dengan customerId/catId, kategori VIP/Normal, timestamp check-in, status aktif, dan snapshot tarif harian yang berlaku saat check-in.
+2. Validasi bahwa tarif kelas yang dipilih sudah dikonfigurasi (> 0), customer dan kucing aktif/valid, dan kucing terkait customer.
+3. Checkout menetapkan timestamp checkout; hitung elapsed duration secara konsisten, jumlah hari tagihan berdasarkan aturan 24 jam + ambang sisa 6 jam, dan total = hari tagihan × snapshot tarif harian.
+4. Simpan timestamp checkout, durasi, jumlah hari, tarif harian snapshot, total snapshot, dan referensi bill/line jika bill dibuat. Stay yang sudah checkout tidak boleh dihitung ulang memakai tarif master terkini.
+5. Integrasikan sebagai line Penitipan dalam bill gabungan POS, pertahankan snapshot nama customer/kucing dan referensi stay untuk audit serta penelusuran.
+6. Semua operasi check-in/checkout/billing dan audit ditulis atomik. Cegah checkout ganda, stay aktif ganda untuk cat yang sama jika aturan bisnis mengharuskan satu stay aktif, dan tagihan duplikat akibat retry.
+
+## Tes minimum sebelum fitur dinyatakan terhubung
+
+- Tarif 0/unconfigured memblokir check-in dengan pesan yang jelas.
+- VIP dan Normal mengambil tarif yang benar dan menyimpan snapshot.
+- Durasi 24 jam, 24 jam + 5 jam 59 menit, dan 24 jam + 6 jam menghasilkan jumlah hari sesuai aturan.
+- Perubahan master setelah check-in tidak mengubah snapshot stay.
+- Kucing milik customer lain ditolak.
+- Sesi invalid, kasir tanpa hak konfigurasi, atau Admin nonaktif tidak dapat mengubah master tarif.
+- Checkout ganda dan retry tidak membuat bill/line duplikat.
+- Check-in/checkout, bill dan audit rollback bersama saat terjadi kegagalan.
+- Upgrade Room dari versi lama mempertahankan transaksi legacy dan data customer/kucing.
+- CI JVM tests lulus; APK/runtime/device acceptance dicatat terpisah sebagai checkpoint manual.
+
+## Status saat ini
+
+Master tarif Room v11 dan screen Admin/Creator sudah ada. CI #274 sukses pada commit `b1d591c626b6259e7bf66ded65a5502deffd8c4d`; JVM unit tests lulus, sedangkan build APK dan upload artifact dilewati sesuai workflow manual checkpoint. Check-in, checkout, kalkulasi durasi, snapshot stay, dan integrasi billing belum diimplementasikan.
