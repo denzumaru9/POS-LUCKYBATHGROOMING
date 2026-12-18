@@ -21,13 +21,30 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAuditEvent(event: AuditEventEntity): Long
 
+    @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorUserId AND active = 1 AND role = :actorRole")
+    suspend fun countActiveActor(actorUserId: Long, actorRole: String): Int
+
+    private suspend fun requireActiveActor(actorUserId: Long?, actorRole: String?) {
+        if (actorRole != null) {
+            require(actorUserId != null && countActiveActor(actorUserId, actorRole) == 1) {
+                "Aktor tidak aktif atau role tidak lagi valid."
+            }
+        }
+    }
+
     @Transaction
     suspend fun insertCompleteBill(
         transaction: PosTransactionEntity,
         lines: List<TransactionLineEntity>,
         payment: TransactionPaymentEntity?,
-        audit: AuditEventEntity? = null
+        audit: AuditEventEntity? = null,
+        actorUserId: Long? = audit?.actorUserId,
+        actorRole: String? = null
     ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit == null || audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor transaksi."
+        }
         require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         val normalizedLines = lines.map { line ->
             val category = ServiceCatalogCategory.normalize(line.category)
@@ -97,8 +114,13 @@ interface TransactionDao {
         receivedAtEpochMillis: Long,
         reference: String,
         actorUserId: Long? = null,
-        audit: AuditEventEntity? = null
+        audit: AuditEventEntity? = null,
+        actorRole: String? = null
     ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit == null || audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor pembayaran."
+        }
         require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         val transaction = getTransaction(transactionId)
