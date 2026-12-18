@@ -75,7 +75,7 @@ class BoardingStayRepository(
                 createdByUserId = actor.userId
             ),
             audit = AuditEventEntity(
-                actor = actor,
+                actorUserId = actor.userId,
                 subjectUserId = null,
                 eventType = "BOARDING_CHECKIN",
                 details = "check-in request",
