@@ -99,7 +99,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: room-schema-v17
-          path: app/schemas/17.json
+          path: app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/17.json
           if-no-files-found: error
           retention-days: 7
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCHEMA_FILE="app/schemas/17.json"
+# Room exports each database version under its fully-qualified database class.
+SCHEMA_FILE="app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/17.json"
 
 if [[ ! -s "$SCHEMA_FILE" ]]; then
   echo "::error::Room schema snapshot missing or empty: $SCHEMA_FILE"
-  echo "Ensure KSP runs with room.schemaLocation configured and exportSchema=true."
+  echo "Check KSP room.schemaLocation and PosDatabase exportSchema=true."
+  echo "Generated Room schemas are stored below app/schemas/<database-class>/."
   exit 1
 fi
 
