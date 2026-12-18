@@ -61,6 +61,8 @@ fun BoardingStayScreen(
     val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val rooms by roomRepository.observeRooms().collectAsState(initial = emptyList())
     val activeRooms = rooms.filter { it.active }
+    val selectedRoom = activeRooms.firstOrNull { it.roomId == selectedRoomId }
+    val selectedRoomAvailable = selectedRoom != null && stays.count { it.status == "ACTIVE" && it.roomId == selectedRoom.roomId } < selectedRoom.capacity
     val selectedBills = remember { mutableStateMapOf<Long, Long>() }
     var selectedCustomerId by remember { mutableStateOf<Long?>(null) }
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
@@ -175,7 +177,7 @@ fun BoardingStayScreen(
             Row { RadioButton(selected = selectedClass == BoardingClass.VIP, onClick = { selectedClass = BoardingClass.VIP }); Text("VIP") }
         }
         Button(
-            enabled = selectedCustomerId != null && selectedCatId != null && selectedRoomId != null,
+            enabled = selectedCustomerId != null && selectedCatId != null && selectedRoomAvailable,
             onClick = {
                 scope.launch {
                     message = try {

@@ -75,6 +75,27 @@ class BoardingStayRepositoryRoomTest {
     }
 
     @Test
+    fun checkInAssignsRoomAndRejectsRoomAtCapacity() = runBlocking {
+        val roomId = database.boardingRoomDao().insert(
+            com.luckybathgrooming.pos.data.local.BoardingRoomEntity(
+                roomCode = "R1", name = "Room 1", capacity = 1,
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val firstStayId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L, roomId)
+        assertEquals(roomId, database.boardingStayDao().getById(firstStayId)!!.roomId)
+
+        val secondCatId = database.customerCatDao().insertCat(
+            CatEntity(customerId = customerId, name = "Milo", createdAtEpochMillis = 4L)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkIn(admin, customerId, secondCatId, BoardingClass.NORMAL, 101L, roomId) }
+        }
+        assertEquals(1, database.boardingStayDao().getActiveStays().size)
+        assertTrue(database.auditEventDao().latest(10).any { it.eventType == "BOARDING_CHECKIN_DENIED" })
+    }
+
+    @Test
     fun checkoutUsesSavedRateAndDurationAndAudits() = runBlocking {
         val id = repository.checkIn(admin, customerId, catId, BoardingClass.VIP, 100L)
         val quote = repository.checkout(
