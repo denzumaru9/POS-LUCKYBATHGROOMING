@@ -84,3 +84,28 @@ Basis pemeriksaan tambahan: branch `feature/android-ui-foundation`, commit `5327
 - [ ] Implementasi actor/session enforcement dan audit transaksi.
 - [ ] JVM tests dijalankan pada commit perubahan.
 - [ ] APK/device acceptance.
+
+
+## Audit tambahan — pencatatan aktor customer dan kucing (2026-12-18)
+
+### Temuan source review
+
+- `CustomerCatRepository.addCustomer(...)` dan `addCat(...)` tidak menerima aktor login atau validator sesi; keduanya menulis langsung melalui `CustomerCatDao`.
+- Validasi nama customer/kucing dan relasi customer-kucing sudah ada, tetapi belum mengikat operasi tambah master data pada sesi pengguna yang sah.
+- `CustomerCatDao.insertCustomer(...)` dan `insertCat(...)` adalah operasi insert langsung tanpa audit event atau actor ID.
+- UI dapat membatasi tampilan berdasarkan role, tetapi repository/DAO tanpa actor check tidak menjadi enforcement boundary yang kuat jika dipanggil dari jalur lain.
+
+### Kriteria acceptance
+
+- Tambah customer dan kucing harus menerima aktor sesi aktif; sesi tidak valid/nonaktif ditolak di repository.
+- Role policy (Kasir boleh tambah customer/kucing; role lain mengikuti matriks akses resmi) harus diperiksa pada jalur domain/repository, bukan hanya UI.
+- Mutasi data dan audit actor/action/target/timestamp harus atomik; kegagalan audit tidak boleh meninggalkan insert tanpa jejak.
+- Regression test meliputi actor valid, sesi logout/invalid, user nonaktif, role tidak diizinkan, dan rollback ketika audit gagal.
+
+### Status
+
+- [x] Gap ditemukan melalui source review.
+- [x] Kriteria acceptance dicatat.
+- [ ] Implementasi enforcement aktor dan audit master data.
+- [ ] JVM CI pada commit implementasi.
+- [ ] Acceptance test perangkat.
