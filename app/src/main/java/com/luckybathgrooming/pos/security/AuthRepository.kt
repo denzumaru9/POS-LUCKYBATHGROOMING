@@ -104,7 +104,7 @@ class AuthRepository(
                 creatorId
             }
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
@@ -178,17 +178,17 @@ class AuthRepository(
         val outcome = database.withTransaction {
             val user = dao.findByUsername(username.trim().lowercase())
                 ?: run {
-                    password.fill('\\u0000')
+                    password.fill('\u0000')
                     recordAudit("LOGIN_FAILED_UNKNOWN_USER", now, details = "unknown username")
                     return@withTransaction LoginResult.Rejected("Username atau kata sandi salah.")
                 }
             if (!user.active) {
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
                 return@withTransaction LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
             }
             if (user.lockedUntilEpochMillis > now) {
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 recordAudit("LOGIN_BLOCKED_LOCKOUT", now, subjectId = user.userId)
                 return@withTransaction LoginResult.Locked(user.lockedUntilEpochMillis)
             }
@@ -197,7 +197,7 @@ class AuthRepository(
                 val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
                 MessageDigest.isEqual(expected, derive(password, salt))
             } finally {
-                password.fill('\\u0000')
+                password.fill('\u0000')
             }
             if (!matches) {
                 val attempts = user.failedAttempts + 1
@@ -295,8 +295,8 @@ class AuthRepository(
             }
             if (actor.userId == targetUserId) activeSession = null
         } finally {
-            currentPassword.fill('\\u0000')
-            newPassword.fill('\\u0000')
+            currentPassword.fill('\u0000')
+            newPassword.fill('\u0000')
         }
     }
 
