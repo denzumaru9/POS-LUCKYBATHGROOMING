@@ -371,3 +371,13 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - PosApp di MainActivity.kt mengambil dependency dari container; wiring tidak lagi membuat database/repository secara terpisah di layar utama.
 - Container hanya mendaftarkan dependency lokal; tidak ada HTTP, server, cloud, atau service jaringan.
 - Ini menyelesaikan langkah dasar dependency composition Tahap 2, tetapi belum memenuhi acceptance gate runtime, build APK checkpoint, atau uji vivo Y16. Tahap 2 tetap berjalan.
+
+
+## Checkpoint implementasi HPP & CI — 2026-12-18
+
+- HPP eligibility hanya untuk Grooming inti, setting persentase lokal Admin/Creator, dan snapshot rate/basis harga sebelum diskon/numerator pada transaksi baru telah diimplementasikan.
+- CI #263 pada commit `56982cc9191d94e70d768c3b46d780a05e1104ba` dan CI #264 pada commit `caed050c4798c9ae3a6882b4b34410739fb4d50c` sukses pada JVM unit tests. Run #264 mencakup tes bahwa perubahan rate tidak mengubah snapshot bill lama.
+- Build debug APK/upload artifact pada CI #264 dilewati karena hanya dijalankan pada checkpoint manual; APK dan uji perangkat belum diverifikasi.
+- Tahap 4 tetap berjalan: katalog + pengaturan HPP tersimpan/terhubung; master tarif penitipan, kamar/kapasitas, pekerja/upah, profil usaha dan metode pembayaran belum operasional.
+- HPP belum final untuk laporan keuangan: aturan pembulatan Rupiah belum disepakati dan finance/report ledger belum terintegrasi. Nilai historis tidak boleh dihitung ulang dari setting terkini.
+- Prioritas pengembangan selanjutnya: bangun master data yang dibutuhkan modul penitipan dan payroll melalui Room/repository/use case, kontrol Admin, audit, migration dan tes; jangan mengaktifkan form draft sebagai operasi sebelum backend tersedia.
