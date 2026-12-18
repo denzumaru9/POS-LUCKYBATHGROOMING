@@ -67,12 +67,17 @@ class PayrollRepository(
     /** Partial repayments are supported; payroll deductions are recorded as POTONGAN_UPAH. */
     suspend fun recordAdvanceRepayment(
         actor: AuthenticatedUser, advanceId: Long, employeeId: Long, amountRupiah: Long,
-        paymentMethod: String, reference: String = "", now: Long
+        paymentMethod: String, reference: String = "", availableWageRupiah: Long? = null, now: Long
     ) {
         requireAdmin(actor)
         require(advanceId > 0L && employeeId > 0L && amountRupiah > 0L && now >= 0L) { "Data cicilan kasbon tidak valid." }
         require(paymentMethod in setOf("TUNAI", "TRANSFER", "POTONGAN_UPAH")) { "Metode cicilan tidak valid." }
         require(reference.length <= 120) { "Referensi maksimal 120 karakter." }
+        if (paymentMethod == "POTONGAN_UPAH") {
+            require(availableWageRupiah != null && availableWageRupiah >= 0L && amountRupiah <= availableWageRupiah) {
+                "Potongan kasbon tidak boleh melebihi upah kotor yang tersedia."
+            }
+        }
         val saved = dao.recordAdvanceRepaymentAuthorized(actor.userId,
             EmployeeAdvanceRepaymentEntity(advanceId = advanceId, employeeId = employeeId,
                 amountRupiah = amountRupiah, paymentMethod = paymentMethod, reference = reference.trim(),

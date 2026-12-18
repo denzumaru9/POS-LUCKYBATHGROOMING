@@ -35,7 +35,7 @@ class PayrollRepositoryRoomTest {
  @Test fun recordsUncappedAdvanceAndPartialRepaymentsWithAudit() = runBlocking {
   val employee = repo.createEmployee(admin,"EMP-01","Karyawan",50000,10)
   val advance = repo.recordAdvance(admin,employee,900000000,"Kasbon",20)
-  repo.recordAdvanceRepayment(admin,advance,employee,40000,"POTONGAN_UPAH",now=30)
+  repo.recordAdvanceRepayment(admin,advance,employee,40000,"POTONGAN_UPAH",availableWageRupiah=165000,now=30)
   repo.recordAdvanceRepayment(admin,advance,employee,60000,"TUNAI",now=40)
   assertEquals(2,repo.observeAdvanceRepayments(employee).first().size)
   assertEquals(2,db.auditEventDao().latest(20).count { it.eventType == "EMPLOYEE_ADVANCE_REPAID" })
