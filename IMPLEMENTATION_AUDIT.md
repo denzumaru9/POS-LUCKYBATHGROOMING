@@ -280,3 +280,9 @@ Added focused regression tests in `CustomerCatRepositoryRoomTest.kt`:
 Existing tests also cover repository rejection of nonexistent customer IDs, successful cat/customer linkage, and blank customer-name rejection. These tests strengthen the runtime data-integrity evidence beyond documentation. They do not add actor/session authorization or audit attribution to customer/cat creation; that remains a separate security implementation batch.
 
 Commit: `42d3d8ebc21f26e38dd9d0b3f3a9147f0b287ba7`. No CI result is claimed until a workflow run for this commit is observed.
+
+## Customer-first runtime flow source inspection — 2026-12-18
+
+Further read-only inspection of `MainActivity.kt` confirms the Customer & Cat UI only renders the cat-registration form when `selectedCustomer` resolves from the local customer list. Otherwise it shows: “Pilih atau tambahkan customer terlebih dahulu.” The add-cat action passes that selected customer's persisted ID to `CustomerCatRepository.addCat`. The repository rejects blank cat names and checks `dao.getCustomer(customerId)` before inserting; the `cats.customerId` Room foreign key additionally protects direct DAO writes against nonexistent parent IDs.
+
+**Current customer-first rule status:** UI gate + repository parent lookup + database foreign key + regression tests are present in source. A device/UI acceptance run and current-head CI result remain unverified. This does not solve the separate actor/session enforcement and audit attribution gap for customer/cat writes.
