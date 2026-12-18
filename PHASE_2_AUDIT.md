@@ -51,3 +51,13 @@ Branch: `feature/android-ui-foundation`
 - Added a CI check after Kotlin/KSP compilation to require a non-empty `app/schemas/17.json` with Room database version 17.
 - CI uploads the generated version-17 schema snapshot as a short-retention artifact so it can be reviewed and committed as a tracked baseline after the workflow confirms the generated file.
 - This deliberately validates KSP output instead of fabricating a schema JSON file. If the check fails, inspect the KSP/Room task output and correct the generation configuration before adding any snapshot.
+
+## Follow-up — Room schema v17 and end-to-end migration coverage
+
+- CI Android Build #412 / run ID `50311876222` succeeded on commit `49787dad550f395e0c8a844058e855d59d79d86a`.
+- Verified: splash asset script, production Kotlin compilation, JVM test-source compilation, Room schema export check, and upload of artifact `room-schema-v17` (3,936 bytes; SHA-256 `a18da816e2502d54fe0e430ee0ccf778847400979920d94c63cbbc983c39291f`).
+- Full JVM tests and APK assembly were skipped by the fast workflow mode. Do not describe them as passed.
+- Corrected schema export path to `app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/17.json`; Room/KSP exports under the database class name directory.
+- Added a real Room-open migration test through version 17 in `ServiceCatalogMigrationTest`. It now applies migrations 5→17 and checks that Room opens/validates the resulting schema, legacy customer/cat/transaction/payment/staff/audit data remains, and v17 employee/wage-advance tables and daily-wage column exist.
+- Commit containing the new test: `543ceb1a0246df35788c0d9974f6c1f99bf5914b`. Android Build #413 was queued at the time of this update; wait for source compilation result before relying on the new test.
+- Remaining: run the full JVM suite on the feature branch, assemble debug APK, then install and verify on vivo Y16. These remain acceptance blockers for closing Tahap 2.
