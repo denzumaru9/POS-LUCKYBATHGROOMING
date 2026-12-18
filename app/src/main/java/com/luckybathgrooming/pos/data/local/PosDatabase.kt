@@ -16,9 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransactionPaymentEntity::class,
         StaffUserEntity::class,
         AuditEventEntity::class,
-        ServiceCatalogEntity::class
+        ServiceCatalogEntity::class,
+        HppSettingsEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun staffUserDao(): StaffUserDao
     abstract fun auditEventDao(): AuditEventDao
     abstract fun serviceCatalogDao(): ServiceCatalogDao
+    abstract fun hppSettingsDao(): HppSettingsDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -184,6 +186,16 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS hpp_settings (settingId INTEGER NOT NULL PRIMARY KEY, ratePercent INTEGER NOT NULL DEFAULT 0, updatedAtEpochMillis INTEGER NOT NULL DEFAULT 0, updatedByUserId INTEGER)")
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN hppRateSnapshot INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN hppBasisSnapshot INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN hppAmountNumeratorSnapshot INTEGER NOT NULL DEFAULT 0")
+                // No assumed business rate is seeded; Admin explicitly configures the local setting.
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -213,7 +225,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
