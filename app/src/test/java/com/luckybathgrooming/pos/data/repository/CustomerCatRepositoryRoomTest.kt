@@ -25,12 +25,23 @@ class CustomerCatRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
         ).allowMainThreadQueries().build()
-        repository = CustomerCatRepository(database.customerCatDao())
+        repository = CustomerCatRepository(database.customerCatDao(), database.auditEventDao())
     }
 
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun customerAndCatCreationAreAttributedInAuditLog() = runBlocking {
+        val customerId = repository.addCustomer("Audit Owner", "", 1L, actorUserId = 21L)
+        val catId = repository.addCat(customerId, "Milo", "", 2L, actorUserId = 22L)
+        val events = database.auditEventDao().latest(10).associateBy { it.eventType }
+        assertEquals(21L, events["CUSTOMER_CREATED"]?.actorUserId)
+        assertEquals(customerId, events["CUSTOMER_CREATED"]?.subjectUserId)
+        assertEquals(22L, events["CAT_CREATED"]?.actorUserId)
+        assertEquals(catId, events["CAT_CREATED"]?.subjectUserId)
     }
 
     @Test
