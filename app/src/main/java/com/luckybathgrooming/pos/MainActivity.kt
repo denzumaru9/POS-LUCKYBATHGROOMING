@@ -963,7 +963,7 @@ private fun CustomerScreen(
                 onClick = {
                     scope.launch {
                         try {
-                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis(), customerAddress, customerNotes, actor.userId)
+                            val id = repository.addCustomer(customerName, customerPhone, System.currentTimeMillis(), customerAddress, customerNotes, actor = actor)
                             onCustomerSelected(id)
                             customerName = ""
                             customerPhone = ""
@@ -1015,7 +1015,7 @@ private fun CustomerScreen(
                     onClick = {
                         scope.launch {
                             try {
-                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis(), catBreed, catSex, catBirthDate, actor.userId)
+                                repository.addCat(selectedCustomer.customerId, catName, catNotes, System.currentTimeMillis(), catBreed, catSex, catBirthDate, actor = actor)
                                 catName = ""
                                 catBreed = ""
                                 catSex = "Betina"
