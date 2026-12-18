@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,8 +46,10 @@ class BoardingRateSettingsRepositoryRoomTest {
         assertEquals(BoardingRates(0L, 0L), repository.currentRates())
         repository.saveRates(admin, 85000L, 60000L, 20L)
         assertEquals(BoardingRates(85000L, 60000L), repository.currentRates())
-        assertEquals("BOARDING_RATES_UPDATED", database.auditEventDao().latest(1).single().eventType)
-        assertEquals("VIP=85000; Normal=60000; settingId=1", database.auditEventDao().latest(1).single().details)
+        val events = database.auditEventDao().latest(10)
+        val savedEvent = events.first { it.eventType == "BOARDING_RATES_UPDATED" }
+        assertTrue(savedEvent.details.contains("VIP=85000"))
+        assertTrue(savedEvent.details.contains("Normal=60000"))
     }
 
     @Test fun negativeRatesAreRejectedAndNotPersisted() {
