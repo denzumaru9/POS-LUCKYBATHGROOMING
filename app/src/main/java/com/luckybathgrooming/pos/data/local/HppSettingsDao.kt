@@ -21,8 +21,39 @@ interface HppSettingsDao {
     """)
     suspend fun countActiveManagers(actorUserId: Long, expectedRole: String): Int
 
+    @Query("""
+        INSERT INTO hpp_settings (settingId, ratePercent, boardingRatePercent, updatedAtEpochMillis, updatedByUserId)
+        VALUES (1, 0, :ratePercent, :now, :actorUserId)
+        ON CONFLICT(settingId) DO UPDATE SET
+            boardingRatePercent = excluded.boardingRatePercent,
+            updatedAtEpochMillis = excluded.updatedAtEpochMillis,
+            updatedByUserId = excluded.updatedByUserId
+    """)
+    suspend fun updateBoardingRateOnly(ratePercent: Int, now: Long, actorUserId: Long)
+
     @Insert
     suspend fun insertAudit(event: AuditEventEntity): Long
+
+    @Transaction
+    suspend fun saveBoardingRateAuthorized(
+        actorUserId: Long,
+        expectedRole: String,
+        ratePercent: Int,
+        now: Long,
+        event: AuditEventEntity
+    ): Boolean {
+        if (countActiveManagers(actorUserId, expectedRole) != 1) {
+            insertAudit(event.copy(
+                actorUserId = actorUserId.takeIf { it > 0L },
+                eventType = "HPP_BOARDING_SETTINGS_ACCESS_DENIED",
+                details = "action=SAVE"
+            ))
+            return false
+        }
+        updateBoardingRateOnly(ratePercent, now, actorUserId)
+        insertAudit(event.copy(details = "boardingRatePercent=$ratePercent; settingId=1".take(240)))
+        return true
+    }
 
     @Transaction
     suspend fun saveAuthorized(
@@ -41,7 +72,7 @@ interface HppSettingsDao {
         }
         save(setting)
         insertAudit(event.copy(
-            details = "ratePercent=${setting.ratePercent}; settingId=1".take(240)
+            details = "groomingRatePercent=${setting.ratePercent}; boardingRatePercent=${setting.boardingRatePercent}; settingId=1".take(240)
         ))
         return true
     }

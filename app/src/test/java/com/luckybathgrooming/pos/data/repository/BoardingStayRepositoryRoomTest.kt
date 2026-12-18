@@ -2,6 +2,7 @@ package com.luckybathgrooming.pos.data.repository
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.luckybathgrooming.pos.data.local.HppSettingsEntity
 import com.luckybathgrooming.pos.data.local.BoardingRateSettingsEntity
 import com.luckybathgrooming.pos.data.local.CustomerEntity
 import com.luckybathgrooming.pos.data.local.CatEntity
@@ -53,6 +54,7 @@ class BoardingStayRepositoryRoomTest {
         database.boardingRateSettingsDao().save(
             BoardingRateSettingsEntity(vipRateRupiahPerDay = 85000L, normalRateRupiahPerDay = 60000L)
         )
+        database.hppSettingsDao().save(HppSettingsEntity(ratePercent = 30, boardingRatePercent = 25))
         repository = BoardingStayRepository(
             database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
             TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database), database
@@ -121,6 +123,10 @@ class BoardingStayRepositoryRoomTest {
         assertEquals(1, lines.size)
         assertEquals("Penitipan", lines.single().category)
         assertEquals(catId, lines.single().catId)
+        assertEquals(true, lines.single().hppEligibleSnapshot)
+        assertEquals(25, lines.single().hppRateSnapshot)
+        assertEquals(60000L, lines.single().hppBasisSnapshot)
+        assertEquals(1500000L, lines.single().hppAmountNumeratorSnapshot)
         assertEquals(transactionId, database.boardingStayDao().getById(id)!!.transactionId)
         assertEquals(1, database.transactionDao().observeTransactions().first().size)
         assertThrows(IllegalArgumentException::class.java) {
@@ -154,4 +160,26 @@ class BoardingStayRepositoryRoomTest {
         }
         Unit
     }
+
+    @Test
+    fun checkoutHppSnapshotsConfiguredBoardingRateAndDoesNotRewriteOldBill() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        val (_, transactionId) = repository.checkoutAndCreateBill(
+            admin, id, 100L + 24L * 60L * 60L * 1000L
+        )
+        val oldLine = database.transactionDao().getLines(transactionId).single()
+        database.hppSettingsDao().save(HppSettingsEntity(ratePercent = 30, boardingRatePercent = 40))
+        val nextId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 200L + 30L * 60L * 60L * 1000L)
+        val (_, nextTransactionId) = repository.checkoutAndCreateBill(
+            admin, nextId, 200L + 54L * 60L * 60L * 1000L
+        )
+        val nextLine = database.transactionDao().getLines(nextTransactionId).single()
+        assertEquals(25, oldLine.hppRateSnapshot)
+        assertEquals(60000L, oldLine.hppBasisSnapshot)
+        assertEquals(1500000L, oldLine.hppAmountNumeratorSnapshot)
+        assertEquals(40, nextLine.hppRateSnapshot)
+        assertEquals(120000L, nextLine.hppBasisSnapshot)
+        assertEquals(4800000L, nextLine.hppAmountNumeratorSnapshot)
+    }
+
 }

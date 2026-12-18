@@ -139,6 +139,7 @@ class BoardingStayRepository(
         val quote = checkout(actor, stayId, checkOutEpochMillis)
         val cat = customerCatDao.getCat(stay.catId)
             ?: throw IllegalArgumentException("Data kucing penitipan tidak ditemukan.")
+        val boardingHppRate = database.hppSettingsDao().getCurrent()?.boardingRatePercent ?: 0
         val transactionId = transactionRepository.createBill(
             customerId = stay.customerId,
             lines = listOf(NewTransactionLine(
@@ -146,7 +147,11 @@ class BoardingStayRepository(
                 itemName = "Penitipan ${cat.name} (${quote.billableDays} hari)",
                 quantity = 1,
                 unitPrice = quote.totalAmountRupiah,
-                catId = stay.catId
+                catId = stay.catId,
+                hppEligibleSnapshot = true,
+                hppRateSnapshot = boardingHppRate,
+                hppBasisSnapshot = quote.totalAmountRupiah,
+                hppAmountNumeratorSnapshot = Math.multiplyExact(quote.totalAmountRupiah, boardingHppRate.toLong())
             )),
             paymentAmount = 0L,
             paymentMethod = "",

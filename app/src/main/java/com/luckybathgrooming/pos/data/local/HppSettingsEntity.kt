@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 data class HppSettingsEntity(
     @PrimaryKey val settingId: Int = 1,
     @ColumnInfo(defaultValue = "0") val ratePercent: Int = 0,
+    @ColumnInfo(defaultValue = "0") val boardingRatePercent: Int = 0,
     @ColumnInfo(defaultValue = "0") val updatedAtEpochMillis: Long = 0L,
     val updatedByUserId: Long? = null
 )
