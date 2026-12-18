@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BoardingStayEntity
-import com.luckybathgrooming.pos.data.local.BoardingRoomEntity
 import com.luckybathgrooming.pos.data.repository.BoardingClass
 import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
 import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
@@ -61,8 +60,6 @@ fun BoardingStayScreen(
     val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val rooms by roomRepository.observeRooms().collectAsState(initial = emptyList())
     val activeRooms = rooms.filter { it.active }
-    val selectedRoom = activeRooms.firstOrNull { it.roomId == selectedRoomId }
-    val selectedRoomAvailable = selectedRoom != null && stays.count { it.status == "ACTIVE" && it.roomId == selectedRoom.roomId } < selectedRoom.capacity
     val selectedBills = remember { mutableStateMapOf<Long, Long>() }
     var selectedCustomerId by remember { mutableStateOf<Long?>(null) }
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
@@ -73,6 +70,8 @@ fun BoardingStayScreen(
     var catMenu by remember { mutableStateOf(false) }
     var roomMenu by remember { mutableStateOf(false) }
     var selectedRoomId by remember { mutableStateOf<Long?>(null) }
+    val selectedRoom = activeRooms.firstOrNull { it.roomId == selectedRoomId }
+    val selectedRoomAvailable = selectedRoom != null && stays.count { it.status == "ACTIVE" && it.roomId == selectedRoom.roomId } < selectedRoom.capacity
     var roomCode by remember { mutableStateOf("") }
     var roomName by remember { mutableStateOf("") }
     var roomCapacity by remember { mutableStateOf("1") }
