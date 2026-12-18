@@ -1,0 +1,33 @@
+# Audit Tahap 2 — Fondasi Android
+
+Tanggal: 2026-12-18
+Repo: `denzumaru9/POS-LUCKYBATHGROOMING`
+Branch: `feature/android-ui-foundation`
+
+## Ringkasan bukti
+- HEAD sebelum audit dokumen ini: `69670f19a649787af2255771ab00a73bebd5e4bb` (roadmap disinkronkan setelah splash verification commit).
+- Android Build run #407 / run ID `50306033878` sukses pada commit `4ba646b487eebe5b5d2aacbf6d4ef8a08e1d8a1c`. Job melaksanakan `compileDebugKotlin`, `compileDebugUnitTestKotlin`, dan `compileDebugUnitTestJavaWithJavac`; full JVM suite dan APK build berstatus skipped. Ini bukti compile source saja dan bukan validasi HEAD terbaru.
+- Batch Push Guard Test #4 run ID `50306969593` sukses pada commit `8f12533573901f5ed253b24a8e590f3106b9e2c6`; bukan tes Android.
+- Tahap 2 belum memenuhi acceptance: APK build, instalasi/runtime, vivo Y16, first launch/splash, navigasi/layout, restart persistence dan offline operation belum terbukti pada commit terbaru.
+
+## Pemeriksaan struktur/config
+- Manifest launcher menunjuk MainActivity, label LuckyPet POS, icon mipmap, SplashTheme dan `android:allowBackup=false`; permission INTERNET tidak terlihat pada manifest.
+- Gradle: namespace/applicationId `com.luckybathgrooming.pos`, minSdk 26, target/compileSdk 36, Java/Kotlin target 11; JDK CI 17. Dependencies Room, Compose, core-splashscreen dan Robolectric/JUnit.
+- Room database version 17, exportSchema true, migrasi berantai 1→17 terdaftar dan audit event append-only triggers disiapkan. Tes migration/repository ada, namun full suite terbaru belum dijalankan pada HEAD.
+- PosAppContainer menyediakan satu database lokal dan repository; tidak mendaftarkan jaringan/cloud.
+- MainActivity mengandung banyak screen dan state/navigation logic dalam satu file. Ini risiko maintainability/testing, bukan blocker compile yang sudah terbukti; lakukan ekstraksi kecil hanya bila memperbaiki masalah konkret, jangan refactor besar tanpa alasan.
+- Splash asset adalah `app/src/main/res/drawable-nodpi/splash_screen.png`; base styles mengarah ke drawable tersebut dan Android 12+ styles menggunakan `ic_luckypet_mark`. Script pemeriksaan splash kini benar, tetapi sebelumnya belum dijalankan sebagai step CI.
+- Debug Creator credentials dapat dimasukkan lewat environment/local properties lalu dibentuk menjadi BuildConfig strings pada debug build. Hindari menyertakan credential pada APK yang dibagikan; audit desain bootstrap/penyimpanan rahasia lebih lanjut sebelum device/release acceptance. Tidak ada perubahan security credential dilakukan dalam audit ini.
+
+## Temuan dan tindakan
+1. **CI tidak menjalankan splash asset check** meskipun script tersedia. Tambahkan step script pada Android workflow dan tambahkan `scripts/**` ke path filters agar perubahan script memicu validasi.
+2. **Roadmap/status drift** sudah ditangani: ROADMAP.md menyatakan Tahap 2 aktif; roadmap.txt dibuat sebagai ringkasan, Tahap 7/9 ditandai ditunda, Tahap 4 menjadi fokus setelah Tahap 2. Rincian dan acceptance tetap di ROADMAP.md/RULES.md.
+3. **Validasi HEAD terbaru belum ada** karena dokumentasi saja tidak memicu Android workflow. Perubahan workflow ini akan memicu compile CI pada SHA baru.
+4. Full JVM checkpoint, debug APK checkpoint dan perangkat masih wajib; tidak boleh disimpulkan lulus dari compile-only.
+
+## Jalur berikutnya
+- Verifikasi CI pada commit yang menambahkan splash asset check.
+- Jika compile lulus, review migrasi/test suites dan jalankan satu full JVM checkpoint untuk batch fondasi/database yang relevan.
+- Setelah JVM lulus, lakukan checkpoint debug APK.
+- Acceptance fisik pada vivo Y16: instalasi, first launch, splash, login, navigasi, alur dasar, persistensi setelah force-close/restart, offline, layout/stabilitas.
+- Tutup Tahap 2 hanya setelah bukti runtime/device tersedia.

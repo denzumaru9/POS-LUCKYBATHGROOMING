@@ -19,6 +19,7 @@ on:
     paths:
       - 'app/**'
       - 'gradle/**'
+      - 'scripts/**'
       - '**/*.gradle'
       - '**/*.gradle.kts'
       - 'gradle.properties'
@@ -81,6 +82,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+
+      - name: Verify splash asset configuration
+        run: bash scripts/verify-splash-asset.sh
 
       # Every push/PR compiles production Kotlin and JVM test sources without
       # executing the slower Robolectric/JVM test suite.
