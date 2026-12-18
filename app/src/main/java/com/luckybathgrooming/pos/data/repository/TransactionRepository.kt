@@ -114,13 +114,14 @@ class TransactionRepository(
         requireCurrentSession(actor)
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         return transactionDao.appendPayment(
-            transactionId,
-            amount,
-            method,
-            receivedAtEpochMillis,
-            reference.trim(),
-            actor?.userId ?: actorUserId,
-            AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = transactionId, eventType = "POS_PAYMENT_RECORDED", details = "amount=$amount; method=${method.trim()}", occurredAtEpochMillis = receivedAtEpochMillis)
+            transactionId = transactionId,
+            amount = amount,
+            method = method,
+            receivedAtEpochMillis = receivedAtEpochMillis,
+            reference = reference.trim(),
+            actorUserId = actor?.userId ?: actorUserId,
+            audit = AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = transactionId, eventType = "POS_PAYMENT_RECORDED", details = "amount=$amount; method=${method.trim()}", occurredAtEpochMillis = receivedAtEpochMillis),
+            actorRole = actor?.role?.name
         )
     }
 
@@ -226,9 +227,14 @@ class TransactionRepository(
                 recordedByUserId = actor?.userId ?: actorUserId
             )
         } else null
+        val effectiveActorId = actor?.userId ?: actorUserId
         return transactionDao.insertCompleteBill(
-            header, lineEntities, payment,
-            AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = null, eventType = "POS_BILL_CREATED", details = "customerId=$customerId; total=$subtotal; initialPayment=$paymentAmount", occurredAtEpochMillis = nowEpochMillis)
+            transaction = header,
+            lines = lineEntities,
+            payment = payment,
+            audit = AuditEventEntity(actorUserId = effectiveActorId, subjectUserId = null, eventType = "POS_BILL_CREATED", details = "customerId=$customerId; total=$subtotal; initialPayment=$paymentAmount", occurredAtEpochMillis = nowEpochMillis),
+            actorUserId = effectiveActorId,
+            actorRole = actor?.role?.name
         )
     }
 }
