@@ -103,6 +103,11 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 
 ## 12. Ketentuan rinci customer, kucing, harga, dan pembayaran
 ### 12.1 Relasi customer-kucing
+
+1. Customer wajib sudah dipilih atau didaftarkan sebelum data kucing diinput/disimpan. Data kucing tidak boleh dibuat, disimpan, atau dibiarkan tanpa customer_id yang valid dan terhubung ke satu customer.
+2. Jika customer belum terdaftar, alur input kucing harus mengarahkan pengguna untuk mendaftarkan customer terlebih dahulu. Sistem wajib memvalidasi relasi ini dan menolak penyimpanan kucing tanpa customer.
+3. Kasir boleh menambahkan customer dan kucing, tetapi harus membuat atau memilih customer terlebih dahulu.
+
 1. Relasi data adalah one-to-many: satu customer dapat memiliki banyak kucing.
 2. Setiap kucing harus memiliki customer_id yang valid; satu cat record hanya terhubung ke satu customer aktif.
 3. Kasir boleh menambahkan customer dan kucing. Saat customer dipilih, tampilkan daftar kucing terkait.
