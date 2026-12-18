@@ -828,7 +828,7 @@ private fun TransactionScreen(
                                                 method = detailPaymentMethod,
                                                 receivedAtEpochMillis = System.currentTimeMillis(),
                                                 reference = detailPaymentReference,
-                                                actorUserId = actor.userId
+                                                actor = actor
                                             )
                                             detailPaymentAmount = ""
                                             detailPaymentReference = ""
