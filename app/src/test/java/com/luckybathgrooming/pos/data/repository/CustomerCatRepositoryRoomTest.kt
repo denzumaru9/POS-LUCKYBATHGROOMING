@@ -75,6 +75,26 @@ class CustomerCatRepositoryRoomTest {
     }
 
     @Test
+    fun employeeRoleCannotCreateCustomerOrCat() = runBlocking {
+        val employeeId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Karyawan", username = "employee.customer", role = StaffRole.KARYAWAN.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val employee = AuthenticatedUser(employeeId, "Karyawan", "employee.customer", StaffRole.KARYAWAN)
+        val strictRepository = CustomerCatRepository(
+            database.customerCatDao(), database.auditEventDao(),
+            isCurrentSession = { true }, enforceCurrentSession = true, database = database
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { strictRepository.addCustomer("Blocked", "", 2L, actor = employee) }
+        }
+        assertEquals(0, database.query("SELECT * FROM customers", null).use { it.count })
+    }
+
+    @Test
     fun catCannotBeSavedWithoutAnExistingCustomer() = runBlocking {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking {
