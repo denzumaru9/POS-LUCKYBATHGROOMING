@@ -47,7 +47,7 @@ class HppSettingsRepositoryRoomTest {
         repository.saveRate(admin, 30, 20L)
         assertEquals(30, repository.currentRatePercent())
         assertEquals("HPP_SETTINGS_UPDATED", database.auditEventDao().latest(1).single().eventType)
-        assertEquals("ratePercent=30; settingId=1", database.auditEventDao().latest(1).single().details)
+        assertEquals("groomingRatePercent=30; boardingRatePercent=0; settingId=1", database.auditEventDao().latest(1).single().details)
     }
 
     @Test fun invalidRateOutsideZeroToHundredIsRejected() {
