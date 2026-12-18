@@ -248,6 +248,22 @@ class BoardingStayRepositoryRoomTest {
     }
 
     @Test
+    fun employeeRoleCannotCheckInOrCheckoutBoarding() = runBlocking {
+        val employeeId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Karyawan", username = "employee.boarding", role = StaffRole.KARYAWAN.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val employee = AuthenticatedUser(employeeId, "Karyawan", "employee.boarding", StaffRole.KARYAWAN)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkIn(employee, customerId, catId, BoardingClass.NORMAL, 10L) }
+        }
+        assertTrue(database.boardingStayDao().getActiveStays().isEmpty())
+    }
+
+    @Test
     fun checkoutCannotBeRepeated() = runBlocking {
         val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
         repository.checkout(admin, id, 100L + 6L * 60L * 60L * 1000L)
