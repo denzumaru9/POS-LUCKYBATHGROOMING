@@ -49,6 +49,13 @@ class BoardingRoomRepositoryRoomTest {
         assertEquals(2, db.auditEventDao().latest(10).count { it.eventType == "BOARDING_ROOM_SAVED" })
     }
 
+    @Test fun rejectsUnknownExistingRoomId() = runBlocking {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.saveRoom(admin, roomId = 999L, roomCode = "R9", name = "Forged", capacity = 1, nowEpochMillis = 10) }
+        }
+        assertTrue(db.boardingRoomDao().observeAll().first().isEmpty())
+    }
+
     @Test fun rejectsInvalidCapacityAndDuplicateRoomCode() = runBlocking {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repo.saveRoom(admin, roomCode = "A1", name = "A", capacity = 0, nowEpochMillis = 10) }

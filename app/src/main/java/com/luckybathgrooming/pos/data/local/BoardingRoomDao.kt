@@ -48,7 +48,8 @@ interface BoardingRoomDao {
         audit: AuditEventEntity
     ): Long {
         val existing = room.roomId.takeIf { it > 0L }?.let { getById(it) }
-        val denied = countActiveManager(actorId, expectedRole) != 1 ||
+        val denied = (room.roomId > 0L && existing == null) ||
+            countActiveManager(actorId, expectedRole) != 1 ||
             findDuplicateCode(room.roomCode, room.roomId) != null ||
             (existing != null && room.capacity < countActiveStays(room.roomId))
         if (denied) {

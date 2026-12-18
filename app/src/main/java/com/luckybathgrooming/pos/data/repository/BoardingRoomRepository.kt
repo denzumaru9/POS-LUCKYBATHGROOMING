@@ -59,7 +59,13 @@ class BoardingRoomRepository(
         require(roomId > 0L && nowEpochMillis >= 0L) { "ID kamar atau waktu tidak valid." }
         val saved = dao.deactivateAuthorized(
             actor.userId, actor.role.name, roomId, nowEpochMillis,
-            AuditEventEntity(actor.userId, roomId, "BOARDING_ROOM_DEACTIVATED", "deactivate room", nowEpochMillis)
+            AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = roomId,
+                eventType = "BOARDING_ROOM_DEACTIVATED",
+                details = "deactivate room",
+                occurredAtEpochMillis = nowEpochMillis
+            )
         )
         require(saved) { "Kamar tidak dapat dinonaktifkan: sesi/role tidak valid, kamar sudah nonaktif, atau masih memiliki penitipan aktif." }
     }
