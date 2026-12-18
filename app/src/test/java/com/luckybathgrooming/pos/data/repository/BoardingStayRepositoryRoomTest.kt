@@ -1,0 +1,128 @@
+package com.luckybathgrooming.pos.data.repository
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.luckybathgrooming.pos.data.local.BoardingRateSettingsEntity
+import com.luckybathgrooming.pos.data.local.CustomerEntity
+import com.luckybathgrooming.pos.data.local.CatEntity
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.StaffUserEntity
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class BoardingStayRepositoryRoomTest {
+    private lateinit var database: PosDatabase
+    private lateinit var repository: BoardingStayRepository
+    private lateinit var admin: AuthenticatedUser
+    private var customerId = 0L
+    private var catId = 0L
+
+    @Before
+    fun setUp() = runBlocking {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(), PosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        val userId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Admin", username = "boarding.admin", role = StaffRole.ADMIN.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        admin = AuthenticatedUser(userId, "Admin", "boarding.admin", StaffRole.ADMIN)
+        customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Pemilik", createdAtEpochMillis = 2L)
+        )
+        catId = database.customerCatDao().insertCat(
+            CatEntity(customerId = customerId, name = "Mochi", createdAtEpochMillis = 3L)
+        )
+        database.boardingRateSettingsDao().save(
+            BoardingRateSettingsEntity(vipRateRupiahPerDay = 85000L, normalRateRupiahPerDay = 60000L)
+        )
+        repository = BoardingStayRepository(
+            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao()
+        ) { true }
+    }
+
+    @After fun tearDown() = database.close()
+
+    @Test
+    fun checkInSnapshotsConfiguredClassRateAndPreventsDuplicateActiveStay() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.VIP, 100L)
+        assertTrue(id > 0L)
+        assertEquals(85000L, database.boardingStayDao().getById(id)!!.dailyRateSnapshotRupiah)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 101L) }
+        }
+    }
+
+    @Test
+    fun checkoutUsesSavedRateAndDurationAndAudits() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.VIP, 100L)
+        val quote = repository.checkout(
+            admin, id, 100L + 30L * 60L * 60L * 1000L
+        )
+        assertEquals(2L, quote.billableDays)
+        assertEquals(85000L, quote.dailyRateSnapshotRupiah)
+        assertEquals(170000L, quote.totalAmountRupiah)
+        val stay = database.boardingStayDao().getById(id)!!
+        assertEquals(170000L, stay.totalAmountSnapshotRupiah)
+        assertEquals(2L, stay.billableDaysSnapshot)
+        assertEquals("CHECKED_OUT", stay.status)
+        assertTrue(database.auditEventDao().latest(10).any { it.eventType == "BOARDING_CHECKIN" })
+        assertTrue(database.auditEventDao().latest(10).any { it.eventType == "BOARDING_CHECKOUT" })
+    }
+
+    @Test
+    fun checkInRequiresConfiguredRateAndMatchingCatOwner() = runBlocking {
+        database.boardingRateSettingsDao().save(BoardingRateSettingsEntity())
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 10L) }
+        }
+        val anotherCustomer = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Customer lain", createdAtEpochMillis = 4L)
+        )
+        database.boardingRateSettingsDao().save(
+            BoardingRateSettingsEntity(vipRateRupiahPerDay = 85000L, normalRateRupiahPerDay = 60000L)
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkIn(admin, anotherCustomer, catId, BoardingClass.VIP, 10L) }
+        }
+    }
+
+    @Test
+    fun invalidSessionCannotCheckInOrCheckout() = runBlocking {
+        val invalidRepository = BoardingStayRepository(
+            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao()
+        ) { false }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { invalidRepository.checkIn(admin, customerId, catId, BoardingClass.VIP, 10L) }
+        }
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.VIP, 100L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { invalidRepository.checkout(admin, id, 100L + 6L * 60L * 60L * 1000L) }
+        }
+        assertEquals("ACTIVE", database.boardingStayDao().getById(id)!!.status)
+    }
+
+    @Test
+    fun checkoutCannotBeRepeated() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        repository.checkout(admin, id, 100L + 6L * 60L * 60L * 1000L)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.checkout(admin, id, 100L + 7L * 60L * 60L * 1000L) }
+        }
+    }
+}
