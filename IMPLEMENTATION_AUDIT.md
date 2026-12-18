@@ -189,3 +189,10 @@ Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit
 - Aturan wajib relasi kucing menggunakan helper kategori yang sama di UI, repository, dan DAO. Grooming/Penitipan wajib terhubung ke kucing milik customer transaksi; Lainnya tidak otomatis dianggap layanan Grooming/Penitipan.
 - Test tambahan mencakup normalisasi kapitalisasi, alias Produk, penolakan kategori tak dikenal, dan tidak adanya header transaksi saat kategori ditolak.
 - Status CI untuk commit setelah penambahan test ini belum berhasil diverifikasi; jangan menganggap tes lulus sebelum workflow terbaru selesai.
+
+
+## Security audit hardening — login attempt coverage (2026-12-18; CI pending)
+- Login dengan username tidak dikenal kini mencatat event `LOGIN_FAILED_UNKNOWN_USER` tanpa menyimpan username input atau password di audit detail.
+- Akun dengan role tersimpan tidak valid kini dicatat sebagai `LOGIN_REJECTED_INVALID_ROLE` sebelum ditolak.
+- Test ditambahkan untuk memastikan username/password tidak tertulis pada audit event unknown-user.
+- Commit kode terakhir yang mencakup perubahan ini dan migrasi HPP: `17338afc25ef3bc0955537303f7945f87af15a29`. CI #50233468969 pending; jangan tandai hardening ini tervalidasi sebelum run selesai.

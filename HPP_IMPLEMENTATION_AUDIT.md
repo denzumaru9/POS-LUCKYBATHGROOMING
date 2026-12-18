@@ -52,3 +52,11 @@ CI compile/unit test bukan bukti runtime UI, instalasi APK, offline acceptance, 
 - Test ditambahkan untuk snapshot HPP checkout, rate baru hanya berlaku untuk bill baru, dan migration v12→v13 mempertahankan nilai lama serta default 0.
 - Commit kode: `8967c1e`, `b41e969`, `f5cae3e`, `390abc4`. CI #50233283640 pada SHA `390abc48ad9c11653d440ad97ec526399ba5171f` masih pending; belum dinyatakan lulus. APK/device test belum dilakukan.
 - Pembulatan nominal HPP tetap belum diputuskan; yang disimpan adalah numerator exact (basis × persen), tidak dibagi 100 atau dibulatkan secara asumsi.
+
+
+## Koreksi checkpoint CI — 2026-12-18
+- Batch HPP Penitipan dan audit login unknown-user kini berada pada commit terakhir `17338afc25ef3bc0955537303f7945f87af15a29`, termasuk deklarasi migration v12→v13 yang sempat belum terpasang pada commit awal.
+- Run #50233134932 gagal compile karena deklarasi `MIGRATION_12_13` belum ada; perbaikan telah ditambahkan.
+- Run #50233283640 (SHA 390abc4) sedang berjalan pada versi sebelum deklarasi migration final; run #50233468969 pada SHA 17338afc masih pending. CI final batch belum lulus.
+- Test checkout dua-rate snapshot telah disesuaikan ke durasi 30 jam agar benar-benar menghasilkan dua billable days menurut aturan 24 jam + sisa minimal 6 jam.
+- APK dan uji vivo Y16 belum dilakukan.
