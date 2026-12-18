@@ -173,3 +173,13 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Catatan: aset logo raster resmi dari paket LuckyPet_POS_Brand_Assets.zip belum dapat dimasukkan melalui jalur konektor file teks. Vector dual-pet ini adalah mark sementara berbasis brand guideline, bukan pengganti final artwork resmi. Jika file ZIP tersedia pada workspace/Codespaces, ekstrak logo/icon final ke resource Android dan ganti resource vector sebelum rilis.
 - CI Run #228 pada commit c9a0565c5b286946ce2a51e512b693a2f5815e87 gagal satu test migrasi karena fixture upgrade full Room belum memasukkan migration v7→v8. Fixture telah diperbarui agar membuka schema v8; verifikasi CI batch branding terbaru masih menunggu.
 - Tidak ada build APK penuh yang dijalankan untuk perubahan kecil ini; sesuai aturan efisiensi, gunakan JVM CI terlebih dahulu dan build APK pada checkpoint berikutnya.
+
+
+## Status HPP & CI checkpoint — 2026-12-18
+
+- HPP eligibility katalog Grooming inti, pengaturan rate lokal Admin/Creator, dan snapshot rate/basis/numerator pada baris transaksi sudah terhubung ke Room dan transaksi katalog.
+- CI #263 (`56982cc9191d94e70d768c3b46d780a05e1104ba`) dan CI #264 (`caed050c4798c9ae3a6882b4b34410739fb4d50c`) sukses menjalankan JVM unit tests. #264 memvalidasi bahwa perubahan rate hanya memengaruhi bill baru dan snapshot bill lama tidak berubah.
+- CI #264 sengaja melewati build debug APK dan upload artifact; belum ada bukti build APK atau uji runtime/perangkat pada checkpoint ini.
+- Tahap 4 katalog + HPP kini terhubung sebagian ke data dan transaksi. Master tarif penitipan, kamar/kapasitas, pekerja/upah, profil usaha, dan metode pembayaran masih belum tersimpan/terintegrasi.
+- HPP belum final untuk laporan: kebijakan pembulatan Rupiah belum ditentukan dan integrasi finance/report belum dilakukan. Jangan mengarang nominal final atau menghitung ulang histori dari rate terbaru.
+- Fokus kerja berikutnya: implementasi master data penitipan/kapasitas dan upah configurable secara lokal, dengan migration, role validation, audit, dan tests; hindari membuat form operasional sebelum model/repository siap.
