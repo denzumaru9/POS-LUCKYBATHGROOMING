@@ -183,3 +183,11 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 - Tahap 4 katalog + HPP kini terhubung sebagian ke data dan transaksi. Master tarif penitipan, kamar/kapasitas, pekerja/upah, profil usaha, dan metode pembayaran masih belum tersimpan/terintegrasi.
 - HPP belum final untuk laporan: kebijakan pembulatan Rupiah belum ditentukan dan integrasi finance/report belum dilakukan. Jangan mengarang nominal final atau menghitung ulang histori dari rate terbaru.
 - Fokus kerja berikutnya: implementasi master data penitipan/kapasitas dan upah configurable secara lokal, dengan migration, role validation, audit, dan tests; hindari membuat form operasional sebelum model/repository siap.
+
+
+## Batch HPP Penitipan — implementasi checkout snapshot (2026-12-18; CI pending)
+- `HppSettingsScreen.kt` diperluas untuk HPP Penitipan terpisah; penyimpanan melalui repository/DAO terotorisasi Admin/Creator dan audit event.
+- `HppSettingsEntity.kt` dan Room v13 menambah rate Penitipan default 0 dengan migration v12→v13; nilai rate Grooming/metadata historis dipertahankan.
+- `BoardingStayRepository.kt` menyimpan snapshot rate, basis, numerator HPP pada bill checkout; transaction line tetap terhubung stay, cat, dan customer.
+- Test checkout menguji rate 25% pada bill lama dan 40% pada bill baru tanpa mengubah snapshot sebelumnya; test migration memastikan rate Grooming lama tetap dan rate Penitipan baru 0.
+- CI terbaru #50233283640 pending untuk SHA `390abc48ad9c11653d440ad97ec526399ba5171f`; belum ada bukti lulus CI/APK/device.

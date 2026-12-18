@@ -416,3 +416,10 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Perbaikan yang diuji memperluas migrasi legacy Room hingga `MIGRATION_10_11` agar upgrade v5 ke skema v11 menyertakan tabel master tarif Penitipan.
 - Ini bukti CI/JVM tests saja, bukan APK build, instalasi atau uji perangkat.
 - Berikutnya: integrasi tarif Penitipan ke pencatatan check-in/checkout dan bill dengan snapshot harga/durasi; pastikan aturan 24 jam penuh + sisa minimal 6 jam, nilai VIP/Normal, relasi customer-kucing, dan audit diuji tanpa mengubah transaksi historis. Belum ada integrasi billing yang diklaim selesai.
+
+
+## Status terbaru — HPP Penitipan checkout (2026-12-18; CI pending)
+- Implementasi HPP Penitipan Admin/Creator terpisah dari rate Grooming: setting Room v13 dengan migration v12→v13 default 0; UI pengaturan, role/session enforcement, audit, dan snapshot pada bill checkout per kucing telah ditambahkan.
+- Snapshot menyimpan rate, basis total stay, dan numerator; rate baru tidak mengubah bill lama. Tests mencakup checkout snapshot, histori rate, dan migrasi yang mempertahankan rate Grooming lama.
+- Commit terakhir kode/test: `390abc48ad9c11653d440ad97ec526399ba5171f`. Actions #50233283640 pending. Status ini belum tervalidasi CI; APK dan perangkat belum diuji.
+- Berikutnya setelah CI: perbaiki semua kegagalan, audit formula/pembulatan HPP yang belum diputuskan, lanjut integrasi laporan keuangan dan acceptance transaksi gabungan.

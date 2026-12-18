@@ -41,3 +41,14 @@ CI compile/unit test bukan bukti runtime UI, instalasi APK, offline acceptance, 
 - Run #264 melewati langkah build debug APK dan upload APK karena checkpoint build APK manual saja. Ini bukan bukti APK telah dibangun atau diuji di perangkat.
 - Kegagalan test transaksi yang dicatat pada CI #262 telah diperbaiki sebelum #263; migration chain v10 juga kini tercakup pada suite yang lulus.
 - Status implementasi HPP: fondasi setting dan snapshot transaksi tervalidasi JVM; nominal HPP integer Rupiah belum difinalkan karena kebijakan pembulatan belum disepakati, dan integrasi finance/reporting serta device acceptance masih pending.
+
+
+## HPP Penitipan — implementasi checkout snapshot (2026-12-18, CI menunggu)
+
+- HPP Penitipan sekarang memiliki persentase Admin/Creator tersendiri pada singleton `hpp_settings`; rate Grooming dan Penitipan disimpan terpisah.
+- Room schema dinaikkan v12→v13. Migration menambah `boardingRatePercent INTEGER NOT NULL DEFAULT 0`, mempertahankan rate Grooming dan metadata lama, serta memberi nilai 0 pada rate Penitipan baru tanpa mengarang tarif.
+- Menu HPP yang sama menyediakan input/simpan HPP Grooming dan HPP Penitipan; perubahan rate diaudit dan role/session diverifikasi di repository/DAO.
+- Checkout penitipan membuat bill POS per kucing dengan snapshot rate Penitipan, basis total stay, dan numerator basis × rate. Bill lama tidak dihitung ulang ketika rate berubah.
+- Test ditambahkan untuk snapshot HPP checkout, rate baru hanya berlaku untuk bill baru, dan migration v12→v13 mempertahankan nilai lama serta default 0.
+- Commit kode: `8967c1e`, `b41e969`, `f5cae3e`, `390abc4`. CI #50233283640 pada SHA `390abc48ad9c11653d440ad97ec526399ba5171f` masih pending; belum dinyatakan lulus. APK/device test belum dilakukan.
+- Pembulatan nominal HPP tetap belum diputuskan; yang disimpan adalah numerator exact (basis × persen), tidak dibagi 100 atau dibulatkan secara asumsi.
