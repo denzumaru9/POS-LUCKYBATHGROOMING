@@ -46,7 +46,7 @@ class TransactionRepositoryRoomTest {
     }
 
     @Test
-    fun transactionWriteRejectsExpiredOrInvalidSession() = runBlocking {
+    fun transactionWriteRejectsExpiredOrInvalidSession(): Unit = runBlocking {
         val customerId = database.customerCatDao().insertCustomer(
             CustomerEntity(name = "Session Customer", createdAtEpochMillis = 1L)
         )
