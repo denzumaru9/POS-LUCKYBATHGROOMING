@@ -87,8 +87,13 @@ class BoardingStayRepositoryRoomTest {
         assertEquals(170000L, stay.totalAmountSnapshotRupiah)
         assertEquals(2L, stay.billableDaysSnapshot)
         assertEquals("CHECKED_OUT", stay.status)
-        assertTrue(database.auditEventDao().latest(10).any { it.eventType == "BOARDING_CHECKIN" })
-        assertTrue(database.auditEventDao().latest(10).any { it.eventType == "BOARDING_CHECKOUT" })
+        val auditEvents = database.auditEventDao().latest(10)
+        val checkInAudit = auditEvents.first { it.eventType == "BOARDING_CHECKIN" }
+        val checkoutAudit = auditEvents.first { it.eventType == "BOARDING_CHECKOUT" }
+        assertEquals(admin.userId, checkInAudit.actorUserId)
+        assertTrue(checkInAudit.details.contains("stayId=$id"))
+        assertEquals(admin.userId, checkoutAudit.actorUserId)
+        assertTrue(checkoutAudit.details.contains("stayId=$id"))
     }
 
     @Test
