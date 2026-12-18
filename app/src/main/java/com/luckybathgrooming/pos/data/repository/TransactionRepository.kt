@@ -46,7 +46,8 @@ class TransactionRepository(
         paymentAmount: Long,
         paymentMethod: String,
         nowEpochMillis: Long,
-        paymentReference: String = ""
+        paymentReference: String = "",
+        actorUserId: Long? = null
     ): Long {
         val catalog = serviceCatalogDao
         require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
@@ -76,7 +77,7 @@ class TransactionRepository(
                     hppAmountNumeratorSnapshot = if (hppEligible) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
-            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference)
+            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actorUserId)
         }
     }
 
@@ -100,7 +101,8 @@ class TransactionRepository(
         amount: Long,
         method: String,
         receivedAtEpochMillis: Long,
-        reference: String = ""
+        reference: String = "",
+        actorUserId: Long? = null
     ): Long {
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         return transactionDao.appendPayment(
@@ -108,7 +110,8 @@ class TransactionRepository(
             amount,
             method,
             receivedAtEpochMillis,
-            reference.trim()
+            reference.trim(),
+            actorUserId
         )
     }
 
@@ -118,7 +121,8 @@ class TransactionRepository(
         paymentAmount: Long,
         paymentMethod: String,
         nowEpochMillis: Long,
-        paymentReference: String = ""
+        paymentReference: String = "",
+        actorUserId: Long? = null
     ): Long {
         val customer = customerCatDao.getCustomer(customerId)
             ?: throw IllegalArgumentException("Customer tidak ditemukan.")
@@ -182,7 +186,8 @@ class TransactionRepository(
                 amount = paymentAmount,
                 method = paymentMethod,
                 receivedAtEpochMillis = nowEpochMillis,
-                reference = paymentReference.trim()
+                reference = paymentReference.trim(),
+                recordedByUserId = actorUserId
             )
         } else null
         return transactionDao.insertCompleteBill(header, lineEntities, payment)
