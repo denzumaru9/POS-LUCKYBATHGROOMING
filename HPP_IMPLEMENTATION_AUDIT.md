@@ -33,3 +33,11 @@ Branch: `feature/android-ui-foundation`
 
 ## Batas klaim
 CI compile/unit test bukan bukti runtime UI, instalasi APK, offline acceptance, atau pengujian fisik vivo Y16. Tahap 4 tetap berjalan; Tahap 5 belum selesai end-to-end.
+
+## Validasi CI terbaru — 2026-12-18
+
+- CI Run #263 pada commit `56982cc9191d94e70d768c3b46d780a05e1104ba` sukses setelah kategori katalog dinormalisasi sebelum penentuan eligibility snapshot.
+- CI Run #264 pada commit `caed050c4798c9ae3a6882b4b34410739fb4d50c` sukses. JVM unit tests selesai dengan sukses, termasuk test bahwa perubahan rate HPP hanya memengaruhi bill baru dan snapshot bill lama tetap memakai rate/basis/numerator saat dibuat.
+- Run #264 melewati langkah build debug APK dan upload APK karena checkpoint build APK manual saja. Ini bukan bukti APK telah dibangun atau diuji di perangkat.
+- Kegagalan test transaksi yang dicatat pada CI #262 telah diperbaiki sebelum #263; migration chain v10 juga kini tercakup pada suite yang lulus.
+- Status implementasi HPP: fondasi setting dan snapshot transaksi tervalidasi JVM; nominal HPP integer Rupiah belum difinalkan karena kebijakan pembulatan belum disepakati, dan integrasi finance/reporting serta device acceptance masih pending.
