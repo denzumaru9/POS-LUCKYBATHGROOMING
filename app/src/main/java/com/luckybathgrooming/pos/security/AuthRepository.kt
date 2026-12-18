@@ -8,6 +8,8 @@ import com.luckybathgrooming.pos.data.local.StaffUserDao
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -300,14 +302,15 @@ class AuthRepository(
         }
     }
 
-    private fun derive(password: CharArray, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, HASH_BITS)
-        return try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
+    private suspend fun derive(password: CharArray, salt: ByteArray): ByteArray =
+        withContext(Dispatchers.Default) {
+            val spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, HASH_BITS)
+            try {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            } finally {
+                spec.clearPassword()
+            }
         }
-    }
 
     companion object {
         private const val SALT_BYTES = 16
