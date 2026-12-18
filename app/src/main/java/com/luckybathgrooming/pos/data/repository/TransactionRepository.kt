@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.repository
 
+import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
@@ -118,7 +119,8 @@ class TransactionRepository(
             method,
             receivedAtEpochMillis,
             reference.trim(),
-            actor?.userId ?: actorUserId
+            actor?.userId ?: actorUserId,
+            AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = transactionId, eventType = "POS_PAYMENT_RECORDED", details = "amount=$amount; method=${method.trim()}", occurredAtEpochMillis = receivedAtEpochMillis)
         )
     }
 
@@ -205,6 +207,9 @@ class TransactionRepository(
                 recordedByUserId = actor?.userId ?: actorUserId
             )
         } else null
-        return transactionDao.insertCompleteBill(header, lineEntities, payment)
+        return transactionDao.insertCompleteBill(
+            header, lineEntities, payment,
+            AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = null, eventType = "POS_BILL_CREATED", details = "customerId=$customerId; total=$subtotal; initialPayment=$paymentAmount", occurredAtEpochMillis = nowEpochMillis)
+        )
     }
 }
