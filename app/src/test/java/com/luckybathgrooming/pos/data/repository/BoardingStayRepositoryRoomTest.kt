@@ -171,6 +171,67 @@ class BoardingStayRepositoryRoomTest {
     }
 
     @Test
+    fun checkoutAppendsBoardingToExistingCustomerBillAndKeepsPaymentHistory() = runBlocking {
+        val stayId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        val transactionRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database
+        )
+        val groomingTransactionId = transactionRepository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine("Grooming", "Grooming Basic", 1, 100000L, catId = catId)),
+            paymentAmount = 25000L,
+            paymentMethod = "Tunai",
+            nowEpochMillis = 110L,
+            actor = admin
+        )
+
+        val quote = repository.checkoutAndAppendToBill(
+            admin, stayId, groomingTransactionId, 100L + 24L * 60L * 60L * 1000L
+        )
+
+        val bill = database.transactionDao().getTransaction(groomingTransactionId)!!
+        val lines = database.transactionDao().getLines(groomingTransactionId)
+        val payments = database.transactionDao().getPayments(groomingTransactionId)
+        assertEquals(60000L, quote.totalAmountRupiah)
+        assertEquals(160000L, bill.totalAmount)
+        assertEquals("PARTIAL", bill.status)
+        assertEquals(1, database.transactionDao().observeTransactions().first().size)
+        assertEquals(listOf("Grooming", "Penitipan"), lines.map { it.category })
+        assertEquals(listOf(100000L, 60000L), lines.map { it.lineTotalSnapshot })
+        assertEquals(1, payments.size)
+        assertEquals(25000L, payments.single().amount)
+        assertEquals(groomingTransactionId, database.boardingStayDao().getById(stayId)!!.transactionId)
+        assertTrue(database.auditEventDao().latest(30).any { it.eventType == "BOARDING_BILL_LINKED" })
+    }
+
+    @Test
+    fun appendToPaidBillRollsBackBoardingCheckout() = runBlocking {
+        val stayId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        val transactionRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database
+        )
+        val paidBillId = transactionRepository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine("Grooming", "Grooming Basic", 1, 100000L, catId = catId)),
+            paymentAmount = 100000L,
+            paymentMethod = "Tunai",
+            nowEpochMillis = 110L,
+            actor = admin
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.checkoutAndAppendToBill(
+                    admin, stayId, paidBillId, 100L + 24L * 60L * 60L * 1000L
+                )
+            }
+        }
+        assertEquals("ACTIVE", database.boardingStayDao().getById(stayId)!!.status)
+        assertEquals(null, database.boardingStayDao().getById(stayId)!!.transactionId)
+        assertEquals(1, database.transactionDao().observeTransactions().first().size)
+        assertTrue(database.auditEventDao().latest(30).none { it.eventType == "BOARDING_CHECKOUT" })
+    }
+
+    @Test
     fun invalidSessionCannotCheckInOrCheckout() = runBlocking {
         val invalidRepository = BoardingStayRepository(
             database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
