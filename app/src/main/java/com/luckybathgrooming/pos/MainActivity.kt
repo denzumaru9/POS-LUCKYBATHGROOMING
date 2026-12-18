@@ -90,7 +90,7 @@ private fun PosApp() {
     )
     val tabs = when (currentUser?.role) {
         com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR -> allTabs
-        com.luckybathgrooming.pos.security.StaffRole.KASIR -> allTabs.take(3)
+        com.luckybathgrooming.pos.security.StaffRole.KASIR -> allTabs
         else -> allTabs.take(1)
     }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -98,7 +98,8 @@ private fun PosApp() {
     var showServiceCatalog by remember { mutableStateOf(false) }
     var showHppSettings by remember { mutableStateOf(false) }
     var showBoardingRates by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false }
+    var showBoardingStays by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -186,8 +187,20 @@ private fun PosApp() {
                             { selectedCustomerId = it; selectedCatId = 0L }
                         )
                     }
-                    3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        if (showBoardingRates) {
+                    3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
+                        if (showBoardingStays) {
+                            BoardingStayScreen(
+                                modifier = Modifier.padding(padding),
+                                actor = currentUser!!,
+                                customerRepository = repository,
+                                boardingRepository = appContainer.boardingStayRepository,
+                                onBack = { showBoardingStays = false }
+                            )
+                        } else if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.KASIR) {
+                            Column(Modifier.padding(padding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CompactAction("Penitipan / Boarding", "Check-in, lihat stay aktif, checkout dan buat bill", Icons.Default.Pets) { showBoardingStays = true }
+                            }
+                        } else if (showBoardingRates) {
                             BoardingRateSettingsScreen(modifier = Modifier.padding(padding), repository = appContainer.boardingRateSettingsRepository, actor = currentUser!!, onBack = { showBoardingRates = false })
                         } else if (showHppSettings) {
                             HppSettingsScreen(modifier = Modifier.padding(padding), dao = database.hppSettingsDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showHppSettings = false })
@@ -212,8 +225,13 @@ private fun PosApp() {
                                     Icons.Default.Inventory2
                                 ) { showServiceCatalog = true }
                                 CompactAction(
+                                    "Penitipan / Boarding",
+                                    "Check-in, kelola stay aktif, checkout dan buat bill POS",
+                                    Icons.Default.Settings
+                                ) { showBoardingStays = true }
+                                CompactAction(
                                     "Tarif Penitipan VIP/Normal",
-                                    "Atur tarif harian yang tersimpan lokal dan diaudit; belum terhubung ke checkout",
+                                    "Atur tarif harian VIP/Normal lokal (Admin/Creator)",
                                     Icons.Default.Settings
                                 ) { showBoardingRates = true }
                                 CompactAction(
