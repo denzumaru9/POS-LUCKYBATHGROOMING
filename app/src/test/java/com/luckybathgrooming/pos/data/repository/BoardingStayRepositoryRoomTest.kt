@@ -6,6 +6,7 @@ import com.luckybathgrooming.pos.data.local.BoardingRateSettingsEntity
 import com.luckybathgrooming.pos.data.local.CustomerEntity
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
@@ -52,7 +53,8 @@ class BoardingStayRepositoryRoomTest {
             BoardingRateSettingsEntity(vipRateRupiahPerDay = 85000L, normalRateRupiahPerDay = 60000L)
         )
         repository = BoardingStayRepository(
-            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao()
+            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
+            TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database), database
         ) { true }
     }
 
@@ -107,7 +109,8 @@ class BoardingStayRepositoryRoomTest {
     @Test
     fun invalidSessionCannotCheckInOrCheckout() = runBlocking {
         val invalidRepository = BoardingStayRepository(
-            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao()
+            database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
+            TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database), database
         ) { false }
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { invalidRepository.checkIn(admin, customerId, catId, BoardingClass.VIP, 10L) }
