@@ -165,6 +165,8 @@ private fun PosApp() {
                         selectedTab = when {
                             moduleTitle.equals("Transaksi Baru", ignoreCase = true) && tabs.size >= 2 -> 1
                             moduleTitle.equals("Customer & Kucing", ignoreCase = true) && tabs.size >= 3 -> 2
+                            (moduleTitle.equals("Kalender Penitipan", ignoreCase = true) ||
+                                moduleTitle.equals("Menu lainnya", ignoreCase = true)) && tabs.size >= 4 -> 3
                             else -> 0
                         }
                     }
