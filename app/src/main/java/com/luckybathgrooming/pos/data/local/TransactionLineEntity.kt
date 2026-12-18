@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -36,5 +37,9 @@ data class TransactionLineEntity(
     /** Source catalog identity; nullable for legacy/manual historical rows. */
     val catalogItemId: Long? = null,
     /** Immutable transaction-time HPP eligibility snapshot; legacy/manual lines default excluded. */
-    val hppEligibleSnapshot: Boolean = false
+    val hppEligibleSnapshot: Boolean = false,
+    /** Rate, eligible base and exact numerator are frozen at bill creation. */
+    @ColumnInfo(defaultValue = "0") val hppRateSnapshot: Int = 0,
+    @ColumnInfo(defaultValue = "0") val hppBasisSnapshot: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val hppAmountNumeratorSnapshot: Long = 0L
 )
