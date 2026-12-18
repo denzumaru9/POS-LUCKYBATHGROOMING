@@ -90,7 +90,8 @@ interface TransactionDao {
         amount: Long,
         method: String,
         receivedAtEpochMillis: Long,
-        reference: String
+        reference: String,
+        actorUserId: Long? = null
     ): Long {
         require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
@@ -107,7 +108,8 @@ interface TransactionDao {
                 amount = amount,
                 method = method,
                 receivedAtEpochMillis = receivedAtEpochMillis,
-                reference = reference
+                reference = reference,
+                recordedByUserId = actorUserId
             )
         )
         updateStatus(transactionId, paymentStatus(transaction.totalAmount, newPaid))
