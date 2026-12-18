@@ -17,9 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StaffUserEntity::class,
         AuditEventEntity::class,
         ServiceCatalogEntity::class,
-        HppSettingsEntity::class
+        HppSettingsEntity::class,
+        BoardingRateSettingsEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -29,6 +30,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun auditEventDao(): AuditEventDao
     abstract fun serviceCatalogDao(): ServiceCatalogDao
     abstract fun hppSettingsDao(): HppSettingsDao
+    abstract fun boardingRateSettingsDao(): BoardingRateSettingsDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -196,6 +198,13 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Admin configures VIP/Normal prices; never seed invented business rates.
+                database.execSQL("CREATE TABLE IF NOT EXISTS boarding_rate_settings (settingId INTEGER NOT NULL PRIMARY KEY, vipRateRupiahPerDay INTEGER NOT NULL DEFAULT 0, normalRateRupiahPerDay INTEGER NOT NULL DEFAULT 0, updatedAtEpochMillis INTEGER NOT NULL DEFAULT 0, updatedByUserId INTEGER)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -225,7 +234,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
