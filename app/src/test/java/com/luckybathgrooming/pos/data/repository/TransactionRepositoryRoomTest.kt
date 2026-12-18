@@ -8,6 +8,7 @@ import com.luckybathgrooming.pos.data.local.CustomerEntity
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -100,6 +101,35 @@ class TransactionRepositoryRoomTest {
         }
         assertEquals(0, database.transactionDao().getPayments(transactionId).size)
         assertEquals("UNPAID", database.transactionDao().getTransaction(transactionId)!!.status)
+    }
+
+    @Test
+    fun employeeRoleCannotCreateOrPayPosTransactions() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Employee Customer", createdAtEpochMillis = 1L)
+        )
+        val employeeId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Karyawan", username = "employee.pos", role = StaffRole.KARYAWAN.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val employee = AuthenticatedUser(employeeId, "Karyawan", "employee.pos", StaffRole.KARYAWAN)
+        val strictRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database,
+            isCurrentSession = { true }, enforceCurrentSession = true
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                strictRepository.createBill(
+                    customerId,
+                    listOf(NewTransactionLine("Lainnya", "Item", 1, 1000L)),
+                    0L, "", 2L, actor = employee
+                )
+            }
+        }
+        assertEquals(0, database.transactionDao().observeTransactions().first().size)
     }
 
     @Test
