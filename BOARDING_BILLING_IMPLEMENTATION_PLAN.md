@@ -50,3 +50,11 @@ Master tarif Room v11 dan screen Admin/Creator sudah ada. CI #274 sukses pada co
 - Added `BoardingStayDaoRoomTest` untuk snapshot, checkout ganda ditolak, bill link retry ditolak, active status, dan FK customer/cat. Test belum terverifikasi CI sampai workflow selesai.
 - Belum selesai: authorized check-in/check-out repository, validasi kelas/rate dan kepemilikan cat, audit transaksi atomik, linking line Penitipan ke bill existing, UI check-in/checkout, test migration dan end-to-end retry/rollback. Tarif dan formula duration tidak diubah/dianggap sudah lengkap.
 - Commit batch: `98a2f081` entity, `39b2c1cc` DAO, `01168999` migration v12, `4997df1b` database DAO exposure, `5b7430e1` Room tests, `34a0f198` legacy migration test chain.
+
+### Lanjutan batch — repository check-in/checkout
+- Added `BoardingStayRepository` dan wired di `PosAppContainer`: check-in memvalidasi sesi, customer/kucing terdaftar dan hubungan owner, kelas VIP/Normal, tarif > 0, timestamp, serta mencegah stay aktif ganda. Tarif disimpan sebagai snapshot.
+- Checkout memakai `BoardingDurationCalculator`, total dihitung dengan `Math.multiplyExact(days, savedRate)`, dan checkout hanya berhasil sekali. DAO memeriksa akun aktif dan menulis mutasi + audit dalam Room transaction; percobaan denied juga tercatat.
+- `BoardingStayRepositoryRoomTest` mencakup rate snapshot, duplicate active check-in, ownership/rate missing, invalid session, checkout repeat, total/duration dan audit. `BoardingStayDaoRoomTest` fixture diperbaiki ke named args untuk entity.
+- Belum ada UI check-in/checkout dan checkout quote belum membuat atau menautkan POS bill. Itu tetap jalur kritis berikutnya; jangan tampilkan checkout stay sebagai transaksi pelanggan yang sudah ditagih.
+- Commit repo/wiring/tests: `1d9a6ea` DAO auth/audit, `a8d52f6` repository, `5a0cf61` container wiring, `1403975` repository tests, `01ed00d` test fixture fix.
+- CI untuk commit test terakhir sedang antre/pending; hasil belum dinyatakan sukses. APK build dan perangkat belum diuji.
