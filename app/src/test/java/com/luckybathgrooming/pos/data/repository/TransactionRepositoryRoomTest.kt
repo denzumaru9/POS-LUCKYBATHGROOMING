@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import com.luckybathgrooming.pos.data.local.CustomerEntity
+import com.luckybathgrooming.pos.data.local.StaffUserEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -64,6 +65,41 @@ class TransactionRepositoryRoomTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun databaseRejectsTransactionAndPaymentWhenActorWasDeactivated() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Actor Customer", createdAtEpochMillis = 1L)
+        )
+        val actorId = database.staffUserDao().insert(
+            StaffUserEntity(
+                displayName = "Kasir", username = "actor.cashier", role = StaffRole.KASIR.name,
+                passwordSalt = "salt", passwordHash = "hash",
+                createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L
+            )
+        )
+        val actor = AuthenticatedUser(actorId, "Kasir", "actor.cashier", StaffRole.KASIR)
+        val strictRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database,
+            isCurrentSession = { true }, enforceCurrentSession = true
+        )
+        val transactionId = strictRepository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine("Lainnya", "Item", 1, 10000L)),
+            paymentAmount = 0L, paymentMethod = "", nowEpochMillis = 2L, actor = actor
+        )
+        database.staffUserDao().setActive(actorId, false, 3L)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                strictRepository.addPayment(
+                    transactionId, 1000L, "Tunai", 4L, actor = actor
+                )
+            }
+        }
+        assertEquals(0, database.transactionDao().getPayments(transactionId).size)
+        assertEquals("UNPAID", database.transactionDao().getTransaction(transactionId)!!.status)
     }
 
     @Test
