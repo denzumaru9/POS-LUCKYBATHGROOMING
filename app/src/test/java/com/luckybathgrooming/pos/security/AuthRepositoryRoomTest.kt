@@ -144,9 +144,9 @@ class AuthRepositoryRoomTest {
                 repository.changePassword(actor, id, "salah12345".toCharArray(), "baru12345678".toCharArray(), 2L)
             }
         }
-        assertTrue(repository.login("admin", "rahasia1234".toCharArray(), 3L) is LoginResult.Success)
+        val refreshedActor = (repository.login("admin", "rahasia1234".toCharArray(), 3L) as LoginResult.Success).user
 
-        repository.changePassword(actor, id, "rahasia1234".toCharArray(), "baru12345678".toCharArray(), 4L)
+        repository.changePassword(refreshedActor, id, "rahasia1234".toCharArray(), "baru12345678".toCharArray(), 4L)
         assertTrue(repository.login("admin", "baru12345678".toCharArray(), 5L) is LoginResult.Success)
     }
 
