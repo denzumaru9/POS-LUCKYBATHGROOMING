@@ -207,6 +207,24 @@ class AuthRepositoryRoomTest {
     }
 
     @Test
+    fun debugCreatorBootstrapIsAuditedOnlyWhenAccountIsCreated(): Unit = runBlocking {
+        val id = repository.ensureDebugCreatorAccount(1L)
+        if (BuildConfig.CREATOR_USERNAME.isBlank() && BuildConfig.CREATOR_PASSWORD.isBlank()) {
+            assertEquals(0L, id)
+            assertEquals(0, database.auditEventDao().count())
+            return@runBlocking
+        }
+
+        assertTrue(database.auditEventDao().latest(5).any {
+            it.eventType == "DEBUG_CREATOR_BOOTSTRAPPED" && it.subjectUserId == id
+        })
+        repository.ensureDebugCreatorAccount(2L)
+        assertEquals(1, database.auditEventDao().latest(10).count {
+            it.eventType == "DEBUG_CREATOR_BOOTSTRAPPED"
+        })
+    }
+
+    @Test
     fun auditEventsCannotBeUpdatedOrDeleted(): Unit = runBlocking {
         database.auditEventDao().insert(
             com.luckybathgrooming.pos.data.local.AuditEventEntity(
