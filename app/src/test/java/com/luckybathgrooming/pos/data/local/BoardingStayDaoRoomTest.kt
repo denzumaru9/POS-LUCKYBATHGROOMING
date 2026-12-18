@@ -54,18 +54,20 @@ class BoardingStayDaoRoomTest {
         assertEquals(stayId, database.boardingStayDao().getActiveForCat(catId)!!.stayId)
 
         val checkout = database.boardingStayDao().markCheckedOut(
+            actorId = 7L,
             stayId = stayId,
             checkOutEpochMillis = 24L * 60L * 60L * 1000L + 6L * 60L * 60L * 1000L,
             billableDays = 2L,
             totalAmount = 170000L
         )
         assertEquals(1, checkout)
-        assertEquals(0, database.boardingStayDao().markCheckedOut(stayId, 200L, 1L, 85000L))
+        assertEquals(0, database.boardingStayDao().markCheckedOut(7L, stayId, 200L, 1L, 85000L))
 
         val completed = database.boardingStayDao().getById(stayId)!!
         assertEquals("CHECKED_OUT", completed.status)
         assertEquals(2L, completed.billableDaysSnapshot)
         assertEquals(170000L, completed.totalAmountSnapshotRupiah)
+        assertEquals(7L, completed.checkedOutByUserId)
         assertEquals(85000L, completed.dailyRateSnapshotRupiah)
 
         val transactionId = database.transactionDao().insertTransaction(PosTransactionEntity(transactionCode = "TEST-BOARDING-001", customerId = customerId, customerNameSnapshot = "Pemilik", customerPhoneSnapshot = "0812", createdAtEpochMillis = 200L, subtotal = 170000L, totalAmount = 170000L, status = "UNPAID"))
@@ -99,7 +101,7 @@ class BoardingStayDaoRoomTest {
             BoardingStayEntity(customerId = customerId, catId = catId, boardingClass = "NORMAL", checkInEpochMillis = 3L, dailyRateSnapshotRupiah = 50000L)
         )
         assertEquals(1, database.boardingStayDao().countActiveForCat(catId))
-        database.boardingStayDao().markCheckedOut(stayId, 4L, 1L, 50000L)
+        database.boardingStayDao().markCheckedOut(7L, stayId, 4L, 1L, 50000L)
         assertNull(database.boardingStayDao().getActiveForCat(catId))
         assertTrue(database.boardingStayDao().getActiveStays().isEmpty())
     }
