@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AuditEventEntity::class,
         ServiceCatalogEntity::class,
         HppSettingsEntity::class,
-        BoardingRateSettingsEntity::class
+        BoardingRateSettingsEntity::class,
+        BoardingStayEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -205,6 +206,34 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Keep historical POS data untouched; boarding stays are new records.
+                database.execSQL("""CREATE TABLE IF NOT EXISTS boarding_stays (
+                    stayId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    customerId INTEGER NOT NULL,
+                    catId INTEGER NOT NULL,
+                    boardingClass TEXT NOT NULL,
+                    checkInEpochMillis INTEGER NOT NULL,
+                    dailyRateSnapshotRupiah INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    checkOutEpochMillis INTEGER,
+                    billableDaysSnapshot INTEGER,
+                    totalAmountSnapshotRupiah INTEGER,
+                    transactionId INTEGER,
+                    createdByUserId INTEGER,
+                    checkedOutByUserId INTEGER,
+                    FOREIGN KEY(customerId) REFERENCES customers(customerId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(catId) REFERENCES cats(catId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_stays_customerId ON boarding_stays(customerId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_stays_catId ON boarding_stays(catId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_stays_transactionId ON boarding_stays(transactionId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_stays_status ON boarding_stays(status)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -234,7 +263,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
