@@ -100,8 +100,8 @@ Fast Lane mengurangi waktu tunggu dan pekerjaan ulang; **bukan** alasan untuk me
 Pola ini wajib dijalankan pada setiap batch pengembangan normal:
 - Kerjakan dan review beberapa perubahan terkait, lalu buat commit satu per satu **secara lokal** tanpa push di tiap commit.
 - Push hanya setelah batch/checkpoint koheren selesai, agar GitHub Actions menguji branch tip gabungan dan antrean CI tidak membengkak.
-- Gunakan `scripts/commit-batch.sh` untuk membuat commit lokal dan `scripts/push-batch.sh` sebagai gerbang push. Push helper menolak working tree kotor, branch default/main, branch tanpa upstream, dan batch satu commit kecuali ada override eksplisit.
-- Satu commit boleh dipush terpisah untuk hotfix/urgensi atau checkpoint mandiri yang memang perlu segera diuji. Pakai `ALLOW_SINGLE_COMMIT_PUSH=1` hanya setelah alasan dicatat; jangan jadikan jalan pintas rutin.
+- Gunakan `bash scripts/commit-batch.sh` untuk membuat commit lokal dan `bash scripts/push-batch.sh` sebagai gerbang push. Push helper menolak working tree kotor, branch default/main, branch tanpa upstream, dan batch satu commit kecuali ada override eksplisit.
+- Satu commit boleh dipush terpisah untuk hotfix/urgensi atau checkpoint mandiri yang memang perlu segera diuji. Pakai `ALLOW_SINGLE_COMMIT_PUSH=1 bash scripts/push-batch.sh` hanya setelah alasan dicatat; jangan jadikan jalan pintas rutin.
 - Jika lingkungan hanya menyediakan GitHub connector/API yang menulis commit remote, jelaskan keterbatasannya dan jangan mengklaim local batching atau pengurangan jumlah CI run.
 - Setelah push, cek workflow yang memvalidasi SHA terbaru; jangan menunggu pasif bila ada pekerjaan independen yang aman.
 
