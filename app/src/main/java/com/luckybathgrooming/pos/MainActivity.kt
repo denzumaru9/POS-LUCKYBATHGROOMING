@@ -176,7 +176,8 @@ private fun PosApp() {
                             selectedCustomerId,
                             { selectedCustomerId = it; selectedCatId = 0L },
                             selectedCatId,
-                            { selectedCatId = it }
+                            { selectedCatId = it },
+                            currentUser!!
                         )
                     }
                     2 -> if (currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN) {
@@ -336,7 +337,8 @@ private fun TransactionScreen(
     selectedCustomerId: Long,
     onCustomerSelected: (Long) -> Unit,
     selectedCatId: Long,
-    onCatSelected: (Long) -> Unit
+    onCatSelected: (Long) -> Unit,
+    actor: com.luckybathgrooming.pos.security.AuthenticatedUser
 ) {
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
@@ -666,7 +668,8 @@ private fun TransactionScreen(
                                 paymentAmount = paid,
                                 paymentMethod = paymentMethod,
                                 nowEpochMillis = System.currentTimeMillis(),
-                                paymentReference = paymentReference
+                                paymentReference = paymentReference,
+                                actorUserId = actor.userId
                             )
                             lines.clear()
                             paymentAmount = ""
@@ -823,7 +826,8 @@ private fun TransactionScreen(
                                                 amount = amount,
                                                 method = detailPaymentMethod,
                                                 receivedAtEpochMillis = System.currentTimeMillis(),
-                                                reference = detailPaymentReference
+                                                reference = detailPaymentReference,
+                                                actorUserId = actor.userId
                                             )
                                             detailPaymentAmount = ""
                                             detailPaymentReference = ""
