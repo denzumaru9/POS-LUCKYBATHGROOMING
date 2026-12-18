@@ -235,6 +235,13 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // New independent Admin-configured rate for boarding HPP; historical bills remain unchanged.
+                database.execSQL("ALTER TABLE hpp_settings ADD COLUMN boardingRatePercent INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
