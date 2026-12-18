@@ -116,7 +116,7 @@ class TransactionRepository(
     }
 
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
-        require(actor != null && isCurrentSession(actor)) {
+        require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
         }
     }
