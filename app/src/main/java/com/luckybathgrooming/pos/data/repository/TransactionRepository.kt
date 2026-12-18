@@ -125,6 +125,65 @@ class TransactionRepository(
         )
     }
 
+    /** Append additional category lines to an existing unpaid/partial bill without creating a second transaction. */
+    suspend fun appendLinesToBill(
+        transactionId: Long,
+        lines: List<NewTransactionLine>,
+        actor: AuthenticatedUser,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(transactionId > 0L) { "ID transaksi tidak valid." }
+        require(nowEpochMillis >= 0L) { "Waktu transaksi tidak valid." }
+        require(lines.isNotEmpty()) { "Minimal satu item harus ditambahkan ke bill." }
+        val transaction = transactionDao.getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        val normalized = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item tidak valid.")
+            require(line.itemName.isNotBlank() && line.quantity > 0 && line.unitPrice >= 0L) {
+                "Rincian item tidak valid."
+            }
+            if (ServiceCatalogCategory.requiresCat(category)) {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            val cat = line.catId?.let { customerCatDao.getCat(it) }
+            if (line.catId != null) {
+                require(cat != null && cat.customerId == transaction.customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
+            TransactionLineEntity(
+                transactionId = transactionId,
+                category = category,
+                itemNameSnapshot = line.itemName.trim(),
+                quantity = line.quantity,
+                unitPriceSnapshot = line.unitPrice,
+                lineTotalSnapshot = line.lineTotal,
+                catId = line.catId,
+                catNameSnapshot = cat?.name,
+                catalogItemId = line.catalogItemId,
+                hppEligibleSnapshot = line.hppEligibleSnapshot,
+                hppRateSnapshot = line.hppRateSnapshot,
+                hppBasisSnapshot = line.hppBasisSnapshot,
+                hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot
+            )
+        }
+        return transactionDao.appendLinesToBill(
+            transactionId = transactionId,
+            lines = normalized,
+            actorUserId = actor.userId,
+            actorRole = actor.role.name,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = transactionId,
+                eventType = "POS_BILL_LINES_APPENDED",
+                details = "addedLines=${normalized.size}; addedTotal=${normalized.fold(0L) { total, line -> Math.addExact(total, line.lineTotalSnapshot) }}",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+    }
+
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
         require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
