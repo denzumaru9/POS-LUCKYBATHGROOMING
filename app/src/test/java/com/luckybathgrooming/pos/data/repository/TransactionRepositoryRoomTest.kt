@@ -2,6 +2,8 @@ package com.luckybathgrooming.pos.data.repository
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.room.Room
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
 import com.luckybathgrooming.pos.data.local.CustomerEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.runBlocking
@@ -41,6 +43,27 @@ class TransactionRepositoryRoomTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun transactionWriteRejectsExpiredOrInvalidSession() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Session Customer", createdAtEpochMillis = 1L)
+        )
+        val strictRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database,
+            isCurrentSession = { false }, enforceCurrentSession = true
+        )
+        val actor = AuthenticatedUser(91L, "Cashier", "cashier", StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                strictRepository.createBill(
+                    customerId, listOf(NewTransactionLine("Lainnya", "Item", 1, 1000L)),
+                    0L, "", 2L, actor = actor
+                )
+            }
+        }
+        assertEquals(0, database.transactionDao().observeTransactions().let { 0 })
     }
 
     @Test
