@@ -68,9 +68,10 @@ class BoardingStayDaoRoomTest {
         assertEquals(170000L, completed.totalAmountSnapshotRupiah)
         assertEquals(85000L, completed.dailyRateSnapshotRupiah)
 
-        assertEquals(1, database.boardingStayDao().linkBillOnce(stayId, 999L))
+        val transactionId = database.transactionDao().insertTransaction(PosTransactionEntity(transactionCode = "TEST-BOARDING-001", customerId = customerId, customerNameSnapshot = "Pemilik", customerPhoneSnapshot = "0812", createdAtEpochMillis = 200L, subtotal = 170000L, totalAmount = 170000L, status = "UNPAID"))
+        assertEquals(1, database.boardingStayDao().linkBillOnce(stayId, transactionId))
         assertEquals(0, database.boardingStayDao().linkBillOnce(stayId, 1000L))
-        assertEquals(999L, database.boardingStayDao().getById(stayId)!!.transactionId)
+        assertEquals(transactionId, database.boardingStayDao().getById(stayId)!!.transactionId)
     }
 
     @Test
