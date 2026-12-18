@@ -24,5 +24,5 @@ class PosAppContainer(context: Context) {
     val boardingRateSettingsRepository: BoardingRateSettingsRepository =
         BoardingRateSettingsRepository(database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
     val boardingStayRepository: BoardingStayRepository =
-        BoardingStayRepository(database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
+        BoardingStayRepository(database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(), transactionRepository, database) { authRepository.isCurrentSession(it) }
 }
