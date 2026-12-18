@@ -9,7 +9,7 @@
     </style>
     <style name="SplashTheme" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#0878E8</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/luckypet_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splashimg</item>
         <item name="windowSplashScreenIconBackgroundColor">#FFFFFF</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
