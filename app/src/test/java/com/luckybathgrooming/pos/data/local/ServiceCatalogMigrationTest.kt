@@ -131,7 +131,7 @@ class ServiceCatalogMigrationTest {
     }
 
     @Test
-    fun fullRoomUpgradeFromVersion5To9PreservesLegacyBusinessData() {
+    fun fullRoomUpgradeFromVersion5To17PreservesLegacyBusinessDataAndValidatesSchema() {
         val legacy = openHelper(
             version = 5,
             callback = object : SupportSQLiteOpenHelper.Callback(5) {
@@ -169,12 +169,12 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12, PosDatabase.MIGRATION_12_13, PosDatabase.MIGRATION_13_14)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11, PosDatabase.MIGRATION_11_12, PosDatabase.MIGRATION_12_13, PosDatabase.MIGRATION_13_14, PosDatabase.MIGRATION_14_15, PosDatabase.MIGRATION_15_16, PosDatabase.MIGRATION_16_17)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
 
-        // Opening the real Room database validates the complete v14 schema after all migrations.
+        // Opening the real Room database validates the complete v17 schema after all migrations.
         db.query("SELECT name FROM customers WHERE customerId=1").use {
             assertTrue(it.moveToFirst())
             assertEquals("Customer Lama", it.getString(0))
@@ -221,7 +221,7 @@ class ServiceCatalogMigrationTest {
             }
             assertTrue("v14 HPP settings must include boardingRatePercent", hasBoardingRate)
         db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'boarding_rooms'").use {
-            assertTrue("boarding_rooms table must exist after v14 migration", it.moveToFirst())
+            assertTrue("boarding_rooms table must exist after migration", it.moveToFirst())
         }
         db.query("PRAGMA table_info(boarding_stays)").use { cursor ->
             val nameIndex = cursor.getColumnIndexOrThrow("name")
@@ -229,6 +229,20 @@ class ServiceCatalogMigrationTest {
             while (cursor.moveToNext()) if (cursor.getString(nameIndex) == "roomId") hasRoomId = true
             assertTrue("boarding_stays must include roomId after v14 migration", hasRoomId)
         }
+        }
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'employees'").use {
+            assertTrue("employees table must exist after v17 migration", it.moveToFirst())
+        }
+        db.query("PRAGMA table_info(employees)").use { cursor ->
+            var hasDailyWage = false
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) if (cursor.getString(nameIndex) == "dailyWageRupiah") hasDailyWage = true
+            assertTrue("employees must include dailyWageRupiah in v17", hasDailyWage)
+        }
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('employee_advances', 'employee_advance_repayments')").use {
+            var count = 0
+            while (it.moveToNext()) count++
+            assertEquals("both advance ledger tables must exist after v17 migration", 2, count)
         }
         upgraded.close()
     }
