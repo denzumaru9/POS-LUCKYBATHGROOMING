@@ -27,6 +27,10 @@ class PosAppContainer(context: Context) {
         BoardingRateSettingsRepository(database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
     val boardingRoomRepository: BoardingRoomRepository =
         BoardingRoomRepository(database.boardingRoomDao()) { authRepository.isCurrentSession(it) }
+    val calendarOccupancyDao = database.calendarOccupancyDao()
+    val payrollDao = database.payrollDao()
+    val financeReportDao = database.financeReportDao()
+    val backupJobDao = database.backupJobDao()
     val financeEntryRepository: FinanceEntryRepository =
         FinanceEntryRepository(database.financeEntryDao()) { authRepository.isCurrentSession(it) }
     val boardingStayRepository: BoardingStayRepository =
