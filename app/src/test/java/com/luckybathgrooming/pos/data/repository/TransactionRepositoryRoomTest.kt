@@ -138,6 +138,9 @@ class TransactionRepositoryRoomTest {
             actorUserId = 88L
         )
         assertEquals(88L, repository.getPayments(transactionId).single().recordedByUserId)
+        val audit = database.auditEventDao().latest(10).first { it.eventType == "POS_PAYMENT_RECORDED" }
+        assertEquals(88L, audit.actorUserId)
+        assertEquals(transactionId, audit.subjectUserId)
     }
 
     @Test
@@ -351,5 +354,28 @@ class TransactionRepositoryRoomTest {
         }
 
         assertNull(repository.getTransaction(1L))
+    }
+
+    @Test
+    fun laterPaymentRejectsInvalidSessionInStrictMode() = runBlocking {
+        val customerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Strict Payment Customer", createdAtEpochMillis = 1L)
+        )
+        val transactionId = repository.createBill(
+            customerId = customerId,
+            lines = listOf(NewTransactionLine("Lainnya", "Produk", 1, 25_000L)),
+            paymentAmount = 0L, paymentMethod = "", nowEpochMillis = 1L
+        )
+        val strictRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database,
+            isCurrentSession = { false }, enforceCurrentSession = true
+        )
+        val actor = AuthenticatedUser(91L, "Cashier", "cashier", StaffRole.KASIR)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                strictRepository.addPayment(transactionId, 1_000L, "Tunai", 2L, actor = actor)
+            }
+        }
+        assertEquals(0, database.transactionDao().getPayments(transactionId).size)
     }
 }
