@@ -106,6 +106,9 @@ interface TransactionDao {
     @Query("UPDATE pos_transactions SET status = :status WHERE transactionId = :transactionId")
     suspend fun updateStatus(transactionId: Long, status: String)
 
+    @Query("UPDATE pos_transactions SET subtotal = :total, totalAmount = :total, status = :status WHERE transactionId = :transactionId")
+    suspend fun updateTotals(transactionId: Long, total: Long, status: String)
+
     @Transaction
     suspend fun appendPayment(
         transactionId: Long,
@@ -143,6 +146,55 @@ interface TransactionDao {
         updateStatus(transactionId, paymentStatus(transaction.totalAmount, newPaid))
         if (audit != null) insertAuditEvent(audit)
         return paymentId
+    }
+
+    @Transaction
+    suspend fun appendLinesToBill(
+        transactionId: Long,
+        lines: List<TransactionLineEntity>,
+        actorUserId: Long,
+        actorRole: String,
+        audit: AuditEventEntity
+    ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor transaksi."
+        }
+        require(lines.isNotEmpty()) { "Minimal satu item harus ditambahkan ke bill." }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "PAID") {
+            "Item tidak dapat ditambahkan ke bill yang sudah lunas."
+        }
+        val normalized = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
+        val addedTotal = normalized.fold(0L) { total, line ->
+            require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
+            require(line.quantity > 0 && line.unitPriceSnapshot >= 0L) { "Kuantitas atau harga item tidak valid." }
+            if (ServiceCatalogCategory.requiresCat(line.category)) {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            if (line.catId != null) {
+                require(getCatCustomerId(line.catId) == transaction.customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
+            val lineTotal = Math.multiplyExact(line.quantity.toLong(), line.unitPriceSnapshot)
+            require(line.lineTotalSnapshot == lineTotal) { "Subtotal item tidak sesuai." }
+            Math.addExact(total, lineTotal)
+        }
+        val newTotal = Math.addExact(transaction.totalAmount, addedTotal)
+        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment ->
+            Math.addExact(total, payment.amount)
+        }
+        val newStatus = paymentStatus(newTotal, alreadyPaid)
+        insertLines(normalized.map { it.copy(transactionId = transactionId) })
+        updateTotals(transactionId, newTotal, newStatus)
+        insertAuditEvent(audit.copy(subjectUserId = transactionId))
+        return transactionId
     }
 
     @Query("SELECT * FROM pos_transactions ORDER BY createdAtEpochMillis DESC")
