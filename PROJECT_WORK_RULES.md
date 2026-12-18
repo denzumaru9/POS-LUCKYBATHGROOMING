@@ -88,3 +88,8 @@ Instruksi permanen untuk setiap perintah kerja P/p dan seluruh pengerjaan LuckyP
 - `bash scripts/push-batch.sh` otomatis memasang/memeriksa hook sebelum push; hook juga memblokir push langsung satu commit normal agar aturan tidak hanya berupa dokumentasi.
 - Hook menolak detached HEAD/main/master, branch tanpa upstream, dan batch <2 commit. Hotfix/checkpoint satu commit memerlukan `ALLOW_SINGLE_COMMIT_PUSH=1` dan alasan dicatat di laporan batch.
 - Hook lokal tidak disimpan GitHub; Codespaces baru perlu pemasangan awal. Jangan klaim hook aktif di workspace sebelum installer dijalankan atau push-batch helper dipakai.
+
+
+## Verifikasi guard batch
+- `scripts/test-batch-push-guard.sh` adalah test integrasi lokal untuk pre-push hook: blokir satu commit normal, izinkan exception eksplisit, dan terima batch ≥2 commit.
+- Jalankan `bash scripts/test-batch-push-guard.sh` di Codespaces; script menggunakan remote bare temporary dan membersihkan direktori uji saat selesai. Belum ada bukti eksekusi test harness sampai benar-benar dijalankan.

@@ -58,3 +58,8 @@ Helper script adalah guardrail untuk alur kerja, bukan pengganti review diff, te
 ## Push guard otomatis (2026-12-18)
 
 `scripts/install-batch-hooks.sh` memasang Git pre-push hook lokal yang menolak push normal jika batch kurang dari dua commit. `bash scripts/push-batch.sh` otomatis memastikan hook terpasang sebelum menjalankan push. Pasang hook sekali pada setiap workspace baru; hook berada di `.git/hooks` dan tidak ikut clone/push. Override single commit hanya untuk hotfix/checkpoint dengan alasan yang dicatat.
+
+
+## Test otomatis hook batch push
+- Test harness lokal: `bash scripts/test-batch-push-guard.sh` membuat bare remote sementara dan memverifikasi push satu commit ditolak, override eksplisit diterima, serta batch multi-commit berhasil.
+- Harness tidak mengubah remote proyek; jalankan di Codespaces untuk verifikasi hook nyata. Hasilnya belum dijalankan oleh GitHub Actions.

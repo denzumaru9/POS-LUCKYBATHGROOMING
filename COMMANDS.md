@@ -46,3 +46,7 @@ Saat pengerjaan P/p, gunakan alur **commit lokal bertahap, push satu kali per ba
 
 ## Setup guard batch push
 Pada setiap Codespaces/workspace Git baru, jalankan sekali: `bash scripts/install-batch-hooks.sh`. Helper `bash scripts/push-batch.sh` akan memasang/memeriksa hook otomatis sebelum push. Hook memblokir push manual satu commit normal. Pengecualian khusus: `ALLOW_SINGLE_COMMIT_PUSH=1 bash scripts/push-batch.sh` dan wajib catat alasan.
+
+
+## Test helper batch push
+Jalankan `bash scripts/test-batch-push-guard.sh` untuk menguji hook di repo sementara: satu commit normal harus ditolak, override satu commit harus diterima, dan batch beberapa commit harus berhasil. Test ini tidak mengubah remote POS.
