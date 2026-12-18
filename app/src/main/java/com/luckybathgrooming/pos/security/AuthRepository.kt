@@ -6,6 +6,8 @@ import com.luckybathgrooming.pos.data.local.AuditEventDao
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.StaffUserDao
 import com.luckybathgrooming.pos.data.local.StaffUserEntity
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import androidx.room.withTransaction
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -36,7 +38,8 @@ sealed interface LoginResult {
 
 class AuthRepository(
     private val dao: StaffUserDao,
-    private val auditDao: AuditEventDao
+    private val auditDao: AuditEventDao,
+    private val database: PosDatabase
 ) {
     // A session is trusted only when the exact object issued by a successful login is supplied.
     // A copied/reconstructed AuthenticatedUser with matching public fields is not a session.
@@ -81,25 +84,27 @@ class AuthRepository(
         require(creatorUsername.isNotBlank() && creatorPassword.isNotBlank()) {
             "Konfigurasi Creator debug tidak lengkap. Isi kedua nilai pada creator.local.properties atau environment."
         }
-        dao.findByUsername(creatorUsername)?.let { return it.userId }
-        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val password = creatorPassword.toCharArray()
         return try {
-            val creatorId = dao.insert(
-                StaffUserEntity(
-                    displayName = "Creator",
-                    username = creatorUsername,
-                    role = StaffRole.CREATOR.name,
-                    passwordSalt = Base64.encodeToString(salt, Base64.NO_WRAP),
-                    passwordHash = Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
-                    createdAtEpochMillis = now,
-                    updatedAtEpochMillis = now
+            database.withTransaction {
+                dao.findByUsername(creatorUsername)?.let { return@withTransaction it.userId }
+                val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+                val creatorId = dao.insert(
+                    StaffUserEntity(
+                        displayName = "Creator",
+                        username = creatorUsername,
+                        role = StaffRole.CREATOR.name,
+                        passwordSalt = Base64.encodeToString(salt, Base64.NO_WRAP),
+                        passwordHash = Base64.encodeToString(derive(password, salt), Base64.NO_WRAP),
+                        createdAtEpochMillis = now,
+                        updatedAtEpochMillis = now
+                    )
                 )
-            )
-            recordAudit("DEBUG_CREATOR_BOOTSTRAPPED", now, subjectId = creatorId, details = "Debug Creator account provisioned")
-            creatorId
+                recordAudit("DEBUG_CREATOR_BOOTSTRAPPED", now, subjectId = creatorId, details = "Debug Creator account provisioned")
+                creatorId
+            }
         } finally {
-            password.fill('\u0000')
+            password.fill('\\u0000')
         }
     }
 
@@ -108,11 +113,11 @@ class AuthRepository(
         username: String,
         password: CharArray,
         now: Long
-    ): Long {
+    ): Long = database.withTransaction {
         require(dao.countUsers() == 0) { "Admin awal sudah dibuat." }
         val id = createUserInternal(displayName, username, password, StaffRole.ADMIN, now)
         recordAudit("FIRST_ADMIN_CREATED", now, subjectId = id, details = "Initial administrator created")
-        return id
+        id
     }
 
     suspend fun createStaff(
@@ -122,14 +127,14 @@ class AuthRepository(
         password: CharArray,
         role: StaffRole,
         now: Long
-    ): Long {
+    ): Long = database.withTransaction {
         requireManager(actor)
         val actorRole = StaffRole.valueOf(dao.findById(actor.userId)!!.role)
         require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Akun Admin/Creator hanya dapat dibuat melalui prosedur khusus." }
         if (actorRole == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN)
         val id = createUserInternal(displayName, username, password, role, now)
         recordAudit("STAFF_ACCOUNT_CREATED", now, actor.userId, id, "role=${role.name}")
-        return id
+        id
     }
 
     private suspend fun createUserInternal(
@@ -170,62 +175,72 @@ class AuthRepository(
 
     suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
         activeSession = null
-        val user = dao.findByUsername(username.trim().lowercase())
-            ?: run {
-                password.fill('\u0000')
-                recordAudit("LOGIN_FAILED_UNKNOWN_USER", now, details = "unknown username")
-                return LoginResult.Rejected("Username atau kata sandi salah.")
+        val outcome = database.withTransaction {
+            val user = dao.findByUsername(username.trim().lowercase())
+                ?: run {
+                    password.fill('\\u0000')
+                    recordAudit("LOGIN_FAILED_UNKNOWN_USER", now, details = "unknown username")
+                    return@withTransaction LoginResult.Rejected("Username atau kata sandi salah.")
+                }
+            if (!user.active) {
+                password.fill('\\u0000')
+                recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
+                return@withTransaction LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
             }
-        if (!user.active) {
-            password.fill('\u0000')
-            recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
-            return LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
-        }
-        if (user.lockedUntilEpochMillis > now) {
-            password.fill('\u0000')
-            recordAudit("LOGIN_BLOCKED_LOCKOUT", now, subjectId = user.userId)
-            return LoginResult.Locked(user.lockedUntilEpochMillis)
-        }
-        val matches = try {
-            val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
-            val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
-            MessageDigest.isEqual(expected, derive(password, salt))
-        } finally {
-            password.fill('\u0000')
-        }
-        if (!matches) {
-            val attempts = user.failedAttempts + 1
-            val lockedUntil = if (attempts >= MAX_FAILURES) now + LOCK_DURATION_MS else 0L
-            dao.updateLoginFailure(user.userId, if (lockedUntil > 0) 0 else attempts, lockedUntil, now)
-            recordAudit(if (lockedUntil > 0) "LOGIN_LOCKOUT_TRIGGERED" else "LOGIN_FAILED", now, subjectId = user.userId, details = "attempt=$attempts")
-            return if (lockedUntil > 0) LoginResult.Locked(lockedUntil)
-            else LoginResult.Rejected("Username atau kata sandi salah.")
-        }
-        dao.resetLoginFailures(user.userId, now)
-        val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
-            ?: run {
-                recordAudit("LOGIN_REJECTED_INVALID_ROLE", now, subjectId = user.userId)
-                return LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+            if (user.lockedUntilEpochMillis > now) {
+                password.fill('\\u0000')
+                recordAudit("LOGIN_BLOCKED_LOCKOUT", now, subjectId = user.userId)
+                return@withTransaction LoginResult.Locked(user.lockedUntilEpochMillis)
             }
-        recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
-        val session = AuthenticatedUser(user.userId, user.displayName, user.username, role)
-        activeSession = session
-        return LoginResult.Success(session)
+            val matches = try {
+                val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
+                val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
+                MessageDigest.isEqual(expected, derive(password, salt))
+            } finally {
+                password.fill('\\u0000')
+            }
+            if (!matches) {
+                val attempts = user.failedAttempts + 1
+                val lockedUntil = if (attempts >= MAX_FAILURES) now + LOCK_DURATION_MS else 0L
+                dao.updateLoginFailure(user.userId, if (lockedUntil > 0) 0 else attempts, lockedUntil, now)
+                recordAudit(
+                    if (lockedUntil > 0) "LOGIN_LOCKOUT_TRIGGERED" else "LOGIN_FAILED",
+                    now,
+                    subjectId = user.userId,
+                    details = "attempt=$attempts"
+                )
+                return@withTransaction if (lockedUntil > 0) LoginResult.Locked(lockedUntil)
+                else LoginResult.Rejected("Username atau kata sandi salah.")
+            }
+            val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+                ?: run {
+                    recordAudit("LOGIN_REJECTED_INVALID_ROLE", now, subjectId = user.userId)
+                    return@withTransaction LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+                }
+            dao.resetLoginFailures(user.userId, now)
+            recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
+            LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
+        }
+        if (outcome is LoginResult.Success) activeSession = outcome.user
+        return outcome
     }
 
     suspend fun setUserActive(actor: AuthenticatedUser, userId: Long, active: Boolean, now: Long) {
-        requireManager(actor)
-        val actorRole = StaffRole.valueOf(dao.findById(actor.userId)!!.role)
-        val user = dao.findById(userId) ?: throw IllegalArgumentException("Akun tidak ditemukan.")
-        val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
-            ?: throw IllegalArgumentException("Role akun tidak valid.")
-        require(role != StaffRole.CREATOR) { "Akun Creator khusus tidak dapat dinonaktifkan." }
-        if (actorRole == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Admin hanya dapat mengelola akun Kasir/Karyawan." }
-        if (!active && role == StaffRole.ADMIN) {
-            require(dao.countActiveAdmins() > 1) { "Admin aktif terakhir tidak dapat dinonaktifkan." }
+        database.withTransaction {
+            requireManager(actor)
+            val actorRole = StaffRole.valueOf(dao.findById(actor.userId)!!.role)
+            val user = dao.findById(userId) ?: throw IllegalArgumentException("Akun tidak ditemukan.")
+            val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+                ?: throw IllegalArgumentException("Role akun tidak valid.")
+            require(role != StaffRole.CREATOR) { "Akun Creator khusus tidak dapat dinonaktifkan." }
+            if (actorRole == StaffRole.ADMIN) require(role == StaffRole.KASIR || role == StaffRole.KARYAWAN) { "Admin hanya dapat mengelola akun Kasir/Karyawan." }
+            if (!active && role == StaffRole.ADMIN) {
+                require(dao.countActiveAdmins() > 1) { "Admin aktif terakhir tidak dapat dinonaktifkan." }
+            }
+            dao.setActive(userId, active, now)
+            recordAudit(if (active) "STAFF_ACCOUNT_ACTIVATED" else "STAFF_ACCOUNT_DEACTIVATED", now, actor.userId, userId, "role=${role.name}")
         }
-        dao.setActive(userId, active, now)
-        recordAudit(if (active) "STAFF_ACCOUNT_ACTIVATED" else "STAFF_ACCOUNT_DEACTIVATED", now, actor.userId, userId, "role=${role.name}")
+        if (!active && userId == actor.userId) activeSession = null
     }
 
     private suspend fun requireManager(actor: AuthenticatedUser) {
@@ -244,41 +259,44 @@ class AuthRepository(
         now: Long
     ) {
         try {
-            val actorRecord = dao.findById(actor.userId)
-                ?: throw IllegalArgumentException("Akun yang melakukan perubahan tidak ditemukan.")
-            require(isCurrentSession(actor) && actorRecord.active && runCatching { StaffRole.valueOf(actorRecord.role) }.getOrNull() == actor.role) {
-                "Sesi akun tidak valid atau sudah dinonaktifkan."
-            }
-            val target = dao.findById(targetUserId)
-                ?: throw IllegalArgumentException("Akun tujuan tidak ditemukan.")
-            val targetRole = runCatching { StaffRole.valueOf(target.role) }.getOrNull()
-                ?: throw IllegalArgumentException("Role akun tujuan tidak valid.")
-            if (actor.userId != targetUserId) {
-                require(actor.role == StaffRole.CREATOR || actor.role == StaffRole.ADMIN) {
-                    "Hanya Admin/Creator yang dapat mengubah kata sandi akun lain."
+            database.withTransaction {
+                val actorRecord = dao.findById(actor.userId)
+                    ?: throw IllegalArgumentException("Akun yang melakukan perubahan tidak ditemukan.")
+                require(isCurrentSession(actor) && actorRecord.active && runCatching { StaffRole.valueOf(actorRecord.role) }.getOrNull() == actor.role) {
+                    "Sesi akun tidak valid atau sudah dinonaktifkan."
                 }
-                require(!(actor.role == StaffRole.ADMIN && targetRole == StaffRole.CREATOR)) {
-                    "Admin tidak dapat mengubah kata sandi Creator."
+                val target = dao.findById(targetUserId)
+                    ?: throw IllegalArgumentException("Akun tujuan tidak ditemukan.")
+                val targetRole = runCatching { StaffRole.valueOf(target.role) }.getOrNull()
+                    ?: throw IllegalArgumentException("Role akun tujuan tidak valid.")
+                if (actor.userId != targetUserId) {
+                    require(actor.role == StaffRole.CREATOR || actor.role == StaffRole.ADMIN) {
+                        "Hanya Admin/Creator yang dapat mengubah kata sandi akun lain."
+                    }
+                    require(!(actor.role == StaffRole.ADMIN && targetRole == StaffRole.CREATOR)) {
+                        "Admin tidak dapat mengubah kata sandi Creator."
+                    }
                 }
+                val salt = Base64.decode(actorRecord.passwordSalt, Base64.NO_WRAP)
+                val expected = Base64.decode(actorRecord.passwordHash, Base64.NO_WRAP)
+                val authenticated = MessageDigest.isEqual(expected, derive(currentPassword, salt))
+                require(authenticated) { "Kata sandi saat ini salah; perubahan dibatalkan." }
+                require(newPassword.size >= 10 && newPassword.any(Char::isLetter) && newPassword.any(Char::isDigit)) {
+                    "Kata sandi minimal 10 karakter dan harus memuat huruf serta angka."
+                }
+                val newSalt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+                dao.updatePassword(
+                    targetUserId,
+                    Base64.encodeToString(newSalt, Base64.NO_WRAP),
+                    Base64.encodeToString(derive(newPassword, newSalt), Base64.NO_WRAP),
+                    now
+                )
+                recordAudit("PASSWORD_CHANGED", now, actor.userId, targetUserId)
             }
-            val salt = Base64.decode(actorRecord.passwordSalt, Base64.NO_WRAP)
-            val expected = Base64.decode(actorRecord.passwordHash, Base64.NO_WRAP)
-            val authenticated = MessageDigest.isEqual(expected, derive(currentPassword, salt))
-            require(authenticated) { "Kata sandi saat ini salah; perubahan dibatalkan." }
-            require(newPassword.size >= 10 && newPassword.any(Char::isLetter) && newPassword.any(Char::isDigit)) {
-                "Kata sandi minimal 10 karakter dan harus memuat huruf serta angka."
-            }
-            val newSalt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
-            dao.updatePassword(
-                targetUserId,
-                Base64.encodeToString(newSalt, Base64.NO_WRAP),
-                Base64.encodeToString(derive(newPassword, newSalt), Base64.NO_WRAP),
-                now
-            )
-            recordAudit("PASSWORD_CHANGED", now, actor.userId, targetUserId)
+            if (actor.userId == targetUserId) activeSession = null
         } finally {
-            currentPassword.fill('\u0000')
-            newPassword.fill('\u0000')
+            currentPassword.fill('\\u0000')
+            newPassword.fill('\\u0000')
         }
     }
 
