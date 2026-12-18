@@ -66,6 +66,7 @@ class BoardingStayRepositoryRoomTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 101L) }
         }
+        Unit
     }
 
     @Test
