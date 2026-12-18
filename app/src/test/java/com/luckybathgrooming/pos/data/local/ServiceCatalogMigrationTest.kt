@@ -169,7 +169,7 @@ class ServiceCatalogMigrationTest {
         legacy.close()
 
         val upgraded = Room.databaseBuilder(context, PosDatabase::class.java, databaseName)
-            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10)
+            .addMigrations(PosDatabase.MIGRATION_5_6, PosDatabase.MIGRATION_6_7, PosDatabase.MIGRATION_7_8, PosDatabase.MIGRATION_8_9, PosDatabase.MIGRATION_9_10, PosDatabase.MIGRATION_10_11)
             .allowMainThreadQueries()
             .build()
         val db = upgraded.openHelper.writableDatabase
