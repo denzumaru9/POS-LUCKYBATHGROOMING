@@ -140,7 +140,8 @@ class BoardingStayRepository(
         val cat = customerCatDao.getCat(stay.catId)
             ?: throw IllegalArgumentException("Data kucing penitipan tidak ditemukan.")
         val boardingHppRate = database.hppSettingsDao().getCurrent()?.boardingRatePercent ?: 0
-        val transactionId = transactionRepository.createBill(
+        val transactionId = transactionRepository.createBoardingBill(
+            actor = actor,
             customerId = stay.customerId,
             lines = listOf(NewTransactionLine(
                 category = "Penitipan",
@@ -155,8 +156,7 @@ class BoardingStayRepository(
             )),
             paymentAmount = 0L,
             paymentMethod = "",
-            nowEpochMillis = checkOutEpochMillis,
-            actor = actor
+            nowEpochMillis = checkOutEpochMillis
         )
         require(stayDao.linkBillOnce(stayId, transactionId) == 1) {
             "Stay gagal ditautkan ke bill; transaksi dibatalkan."
