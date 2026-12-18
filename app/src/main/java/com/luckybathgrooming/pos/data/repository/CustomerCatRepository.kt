@@ -114,5 +114,8 @@ class CustomerCatRepository(
         require(stored != null && stored.active && stored.role == actor.role.name) {
             "Akun tidak aktif atau role telah berubah. Silakan login kembali."
         }
+        require(actor.role.name in setOf("CREATOR", "ADMIN", "KASIR")) {
+            "Role Karyawan tidak diizinkan mengelola data customer atau kucing."
+        }
     }
 }
