@@ -38,14 +38,14 @@ jobs:
           {
             echo "## LuckyPet POS — CI event"
             echo
-            printf '%s\n' "- Workflow: `$SOURCE_WORKFLOW`"
+            printf '%s\n' "- Workflow: $SOURCE_WORKFLOW"
             printf '%s\n' "- Result: **$SOURCE_CONCLUSION** (status: $SOURCE_STATUS)"
-            printf '%s\n' "- Repository: `$SOURCE_REPOSITORY`"
-            printf '%s\n' "- Branch: `$SOURCE_BRANCH`"
-            printf '%s\n' "- Commit SHA: `$SOURCE_SHA`"
-            printf '%s\n' "- Trigger: `$SOURCE_EVENT`"
-            printf '%s\n' "- Run ID / attempt: `$SOURCE_RUN_ID` / `$SOURCE_RUN_ATTEMPT`"
-            printf '%s\n' "- Actor: `$SOURCE_ACTOR`"
+            printf '%s\n' "- Repository: $SOURCE_REPOSITORY"
+            printf '%s\n' "- Branch: $SOURCE_BRANCH"
+            printf '%s\n' "- Commit SHA: $SOURCE_SHA"
+            printf '%s\n' "- Trigger: $SOURCE_EVENT"
+            printf '%s\n' "- Run ID / attempt: $SOURCE_RUN_ID / $SOURCE_RUN_ATTEMPT"
+            printf '%s\n' "- Actor: $SOURCE_ACTOR"
             printf '%s\n' "- Source run: $SOURCE_RUN_URL"
             echo
             echo "> Observability only: this workflow records CI metadata. It does not modify source code, retry jobs, create PRs, merge, deploy, or publish APKs."
