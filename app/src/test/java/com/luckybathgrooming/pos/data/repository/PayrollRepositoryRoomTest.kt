@@ -63,4 +63,13 @@ class PayrollRepositoryRoomTest {
   repo.updateDailyWage(admin,employee,60000,20)
   assertEquals(60000L,db.payrollDao().getEmployee(employee)!!.dailyWageRupiah)
  }
+
+ @Test fun payrollDeductionCannotExceedGrossWage() = runBlocking {
+  val employee = repo.createEmployee(admin,"EMP-05","Karyawan",50000,10)
+  val advance = repo.recordAdvance(admin,employee,100000,"Kasbon",20)
+  assertThrows(IllegalArgumentException::class.java) {
+   runBlocking { repo.recordAdvanceRepayment(admin,advance,employee,60000,"POTONGAN_UPAH",availableWageRupiah=50000,now=30) }
+  }
+  assertTrue(repo.observeAdvanceRepayments(employee).first().isEmpty())
+ }
 }

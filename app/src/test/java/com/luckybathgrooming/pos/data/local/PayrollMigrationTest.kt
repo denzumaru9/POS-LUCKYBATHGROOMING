@@ -37,7 +37,8 @@ class PayrollMigrationTest {
     PosDatabase.MIGRATION_15_16.migrate(db)
    }
   })
-  version16.writableDatabase
+  val legacyDb = version16.writableDatabase
+  legacyDb.execSQL("INSERT INTO employees (employeeCode, displayName, active, createdAtEpochMillis, updatedAtEpochMillis) VALUES ('EMP-OLD', 'Legacy Employee', 1, 1, 1)")
   version16.close()
   val upgraded = helper(17, object : SupportSQLiteOpenHelper.Callback(17) {
    override fun onCreate(db: SupportSQLiteDatabase) = Unit
@@ -53,6 +54,10 @@ class PayrollMigrationTest {
    while (c.moveToNext()) employeeColumns += c.getString(c.getColumnIndexOrThrow("name"))
   }
   assertTrue(employeeColumns.contains("dailyWageRupiah"))
+  db.query("SELECT dailyWageRupiah FROM employees WHERE employeeCode = 'EMP-OLD'").use { c ->
+   assertTrue(c.moveToFirst())
+   assertEquals(0L, c.getLong(0))
+  }
   val tables = mutableSetOf<String>()
   db.query("SELECT name FROM sqlite_master WHERE type='table'").use { c ->
    while (c.moveToNext()) tables += c.getString(0)
