@@ -530,3 +530,55 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 6. Perubahan harga/master, HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun menghasilkan audit event yang tidak dapat dihapus melalui UI Admin. Koreksi dicatat sebagai event baru.
 7. Restore, perubahan password, dan persetujuan refund meminta autentikasi ulang. Jika verifikasi gagal atau sesi tidak valid, operasi dibatalkan.
 8. Semua penolakan otorisasi dicatat secara aman bila relevan, tanpa menyimpan password/token atau data sensitif yang tidak diperlukan.
+
+
+## Keputusan final — Pengupahan dan Kasbon Karyawan (2026-12-18)
+
+### Cakupan modul Tahap 9
+- Data karyawan menyimpan identitas, status aktif/nonaktif, dan riwayat yang tetap dipertahankan.
+- Upah harian adalah nominal tetap per karyawan yang ditetapkan Admin. Hak upah harian tidak dihapus atau dikurangi hanya karena omzet/dana periode tersebut belum mencukupi.
+- Komponen perhitungan upah yang ditampilkan terpisah: upah harian, HPP Grooming, HPP Penitipan, dan ongkos yang menjadi hak karyawan. HPP Grooming dan HPP Penitipan mengikuti nominal/snapshot dari transaksi sumber; ongkos mengikuti kejadian dan karyawan yang benar-benar berhak.
+- Saldo kekurangan upah dicatat per karyawan sebagai saldo berjalan (carry-forward). Kekurangan dibawa ke hari berikutnya dan riwayat pembentukan maupun pengurangannya tidak boleh dihapus.
+- Kasbon adalah pinjaman/uang muka kepada karyawan. Tidak ada batas nominal maksimum yang ditetapkan oleh aturan bisnis ini.
+- Input/pencatatan dan persetujuan kasbon dilakukan oleh Admin. Setiap pemberian kasbon menyimpan karyawan, nominal, tanggal/waktu, Admin pencatat/penyetuju, dan keterangan/referensi bila ada.
+- Kasbon memiliki saldo kewajiban per karyawan serta riwayat pemberian, cicilan/potongan, dan pelunasan. Kasbon tidak boleh dicampur sebagai pengeluaran operasional umum tanpa relasi ke karyawan.
+- Saat upah akan dibayarkan, sistem menghitung upah kotor terlebih dahulu, lalu Admin menentukan nominal cicilan/potongan kasbon. Cicilan boleh sebagian atau seluruh saldo kasbon, baik ketika upah cukup maupun tidak cukup untuk melunasi seluruh kasbon.
+- Potongan kasbon dari pembayaran upah tidak boleh melebihi upah kotor yang tersedia. Pembayaran bersih tidak boleh negatif. Sisa kasbon tetap menjadi saldo kewajiban dan dibawa ke periode berikutnya.
+- Setiap penghitungan upah, pembayaran upah, potongan kasbon, perubahan saldo, dan persetujuan harus memiliki jejak audit. Riwayat lama tidak dihapus; koreksi dilakukan melalui catatan koreksi/reversal.
+
+### Rumus dan contoh nominal
+`Upah kotor = Upah harian + HPP Grooming + HPP Penitipan + Ongkos`
+
+`Dibayarkan = Upah kotor - Potongan kasbon`
+
+Contoh perhitungan yang diberikan pemilik:
+- Upah harian: Rp50.000
+- HPP Grooming: Rp80.000
+- HPP Penitipan: Rp20.000
+- Ongkos: Rp15.000
+- Upah kotor: Rp165.000
+- Saldo kasbon sebelum potongan: Rp40.000
+- Potongan kasbon: Rp40.000
+- Dibayarkan: Rp125.000
+
+Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif global yang boleh di-hardcode. Upah harian tetap mengikuti pengaturan Admin; HPP mengikuti nilai transaksi/snapshot sumber; ongkos mengikuti catatan kejadian yang sah.
+
+### Aturan validasi
+- Potongan kasbon harus bernilai nol atau positif, tidak boleh melebihi upah kotor yang tersedia, dan tidak boleh melebihi saldo kasbon yang masih terutang.
+- Setelah potongan dicatat, saldo kasbon berkurang sebesar potongan tersebut dan saldo upah yang dibayarkan berkurang pada jumlah yang sama.
+- Jika kasbon masih tersisa, saldo tersebut tetap tampil pada riwayat karyawan untuk periode berikutnya. Tidak ada pembayaran upah negatif.
+
+
+## Alur penghitungan upah dan kasbon karyawan
+
+1. Admin memilih karyawan dan periode penghitungan.
+2. Sistem mengambil upah harian tetap yang ditetapkan Admin serta komponen HPP Grooming, HPP Penitipan, dan ongkos dari catatan sumber yang sah. Setiap komponen ditampilkan terpisah dan dapat ditelusuri ke sumbernya.
+3. Sistem menampilkan saldo kekurangan upah sebelumnya dan menghitung saldo berjalan dengan mekanisme carry-forward; kekurangan tidak menghapus hak upah.
+4. Sistem menghitung upah kotor: upah harian + HPP Grooming + HPP Penitipan + ongkos.
+5. Admin memasukkan dan menyetujui kasbon tanpa batas nominal maksimum yang ditentukan aturan bisnis. Pemberian kasbon menambah saldo kewajiban karyawan dan tercatat dalam riwayat/audit.
+6. Saat upah akan dibayarkan, sistem menampilkan upah kotor dan saldo kasbon. Admin menentukan potongan/cicilan kasbon, boleh sebagian atau seluruh saldo.
+7. Validasi memastikan potongan tidak melebihi upah kotor yang tersedia dan tidak melebihi saldo kasbon. Nilai pembayaran bersih tidak boleh negatif.
+8. Sistem mencatat pembayaran upah, potongan kasbon, saldo kasbon tersisa, waktu, dan Admin pelaksana. Saldo kasbon yang belum lunas dibawa ke periode berikutnya.
+9. Riwayat karyawan menampilkan komponen upah, saldo kekurangan, kasbon masuk, potongan/cicilan, pembayaran, dan saldo akhir secara terpisah.
+
+Contoh ilustrasi: Rp50.000 upah harian + Rp80.000 HPP Grooming + Rp20.000 HPP Penitipan + Rp15.000 ongkos = Rp165.000 upah kotor. Jika Admin memotong kasbon Rp40.000, pembayaran bersih Rp125.000. Nilai ini contoh, bukan tarif default yang di-hardcode.

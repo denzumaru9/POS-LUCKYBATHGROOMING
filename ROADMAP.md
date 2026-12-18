@@ -90,11 +90,18 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Peringatan bentrok dan kapasitas penuh.
 - Hasil: kalender konsisten dengan transaksi penitipan.
 
-## Tahap 9 — Pengupahan
-- Rekap kucing menginap per periode/pekerja sesuai aturan yang disetujui.
-- Hitung subtotal, kasbon, transport, dan total upah.
-- Tarif dapat diatur; Rp5.000/ekor dari workbook hanya nilai referensi historis.
-- Hasil: rincian upah dan laporan periode.
+## Tahap 9 — Pengupahan dan Kasbon Karyawan
+- Kelola identitas, status aktif/nonaktif, dan riwayat karyawan.
+- Tetapkan upah harian tetap per karyawan melalui Admin.
+- Hitung komponen upah secara terpisah: upah harian + HPP Grooming + HPP Penitipan + ongkos yang menjadi hak karyawan.
+- Catat saldo kekurangan upah sebagai saldo berjalan (carry-forward) per karyawan; kekurangan dibawa ke hari berikutnya dan tidak menghapus hak upah.
+- Sediakan pencatatan kasbon tanpa batas nominal maksimum; input dan persetujuan dilakukan Admin.
+- Catat saldo kewajiban kasbon, cicilan/potongan, pelunasan, dan riwayat per karyawan.
+- Saat upah akan dibayarkan, hitung upah kotor terlebih dahulu lalu kurangi cicilan kasbon yang ditentukan Admin. Cicilan dapat sebagian atau seluruhnya, baik upah cukup maupun tidak untuk melunasi seluruh kasbon.
+- Potongan dari pembayaran upah tidak boleh melebihi upah kotor yang tersedia atau saldo kasbon; pembayaran bersih tidak boleh negatif. Sisa kasbon dibawa ke periode berikutnya.
+- Semua perubahan, penghitungan, persetujuan, dan pembayaran memiliki audit trail.
+- Nominal contoh: upah harian Rp50.000 + HPP Grooming Rp80.000 + HPP Penitipan Rp20.000 + ongkos Rp15.000 = upah kotor Rp165.000; contoh potongan kasbon Rp40.000 menghasilkan pembayaran Rp125.000. Angka contoh bukan tarif global yang di-hardcode.
+- Hasil: rincian upah, saldo kekurangan, saldo kasbon, pembayaran, dan laporan periode dapat ditelusuri per karyawan.
 
 ## Tahap 10 — Dashboard dan laporan
 - Sediakan laporan harian, bulanan, dan tahunan khusus Admin untuk seluruh ringkasan keuangan dan laba-rugi. Kasir hanya dapat mengakses laporan/catatan pengeluaran harian.
