@@ -400,3 +400,10 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Nilai 0 ditampilkan sebagai belum dikonfigurasi; tidak ada tarif default bisnis yang diasumsikan.
 - UI menjelaskan batasan saat ini: tarif masih master data saja dan belum otomatis diterapkan ke check-in, durasi, checkout, bill, atau snapshot transaksi.
 - Commit layar: `488af77bb2c70d96aae2afc52928fc1a25288795`; wiring MainActivity: `c16c3d3dcebc8ad087519163e01187747fd6d7f1`. CI untuk batch UI/wiring baru belum diverifikasi.
+
+
+## CI tarif Penitipan dan koreksi audit test — 2026-12-18
+
+- Run #270 pada commit `2274ff3d0cf2feacbf1c4839b7985eda9666b10b` gagal di JVM unit test; build APK dan upload dilewati sesuai checkpoint manual-only.
+- Test repository tarif awalnya membaca audit terbaru saja, padahal setup test juga mencatat audit bootstrap. Assertion diperbaiki untuk memilih event `BOARDING_RATES_UPDATED` dari daftar audit dan memeriksa detail VIP/Normal.
+- Fix test commit `a4c4aeff22a77677dedaebccef9b2b9f56e59096`. CI untuk fix dan layar/wiring terbaru belum tersedia/terverifikasi.
