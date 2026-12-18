@@ -29,7 +29,7 @@ class HppSettingsRepository(
                 actorUserId = actor.userId,
                 subjectUserId = null,
                 eventType = "HPP_BOARDING_SETTINGS_UPDATED",
-                details = "setting=BOARDING_HPP",
+                details = "boardingRatePercent=$ratePercent; settingId=1",
                 occurredAtEpochMillis = nowEpochMillis
             )
         )
