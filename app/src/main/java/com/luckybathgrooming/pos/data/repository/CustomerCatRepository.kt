@@ -6,10 +6,13 @@ import com.luckybathgrooming.pos.data.local.AuditEventDao
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.CustomerEntity
 import kotlinx.coroutines.flow.Flow
+import com.luckybathgrooming.pos.security.AuthenticatedUser
 
 class CustomerCatRepository(
     private val dao: CustomerCatDao,
-    private val auditDao: AuditEventDao? = null
+    private val auditDao: AuditEventDao? = null,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
+    private val enforceCurrentSession: Boolean = false
 ) {
     fun observeCustomers(): Flow<List<CustomerEntity>> = dao.observeCustomers()
 
@@ -25,8 +28,10 @@ class CustomerCatRepository(
         nowEpochMillis: Long,
         address: String = "",
         notes: String = "",
+        actor: AuthenticatedUser? = null,
         actorUserId: Long? = null
     ): Long {
+        requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama customer wajib diisi." }
         val customerId = dao.insertCustomer(
             CustomerEntity(
@@ -37,7 +42,7 @@ class CustomerCatRepository(
                 createdAtEpochMillis = nowEpochMillis
             )
         )
-        auditDao?.insert(AuditEventEntity(actorUserId = actorUserId, subjectUserId = customerId, eventType = "CUSTOMER_CREATED", details = "Customer record created", occurredAtEpochMillis = nowEpochMillis))
+        auditDao?.insert(AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = customerId, eventType = "CUSTOMER_CREATED", details = "Customer record created", occurredAtEpochMillis = nowEpochMillis))
         return customerId
     }
 
@@ -49,8 +54,10 @@ class CustomerCatRepository(
         breed: String = "",
         sex: String = "",
         birthDate: String = "",
+        actor: AuthenticatedUser? = null,
         actorUserId: Long? = null
     ): Long {
+        requireCurrentSession(actor)
         require(name.isNotBlank()) { "Nama kucing wajib diisi." }
         require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
         val catId = dao.insertCat(
@@ -64,7 +71,12 @@ class CustomerCatRepository(
                 createdAtEpochMillis = nowEpochMillis
             )
         )
-        auditDao?.insert(AuditEventEntity(actorUserId = actorUserId, subjectUserId = catId, eventType = "CAT_CREATED", details = "customerId=$customerId; cat record created", occurredAtEpochMillis = nowEpochMillis))
+        auditDao?.insert(AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = catId, eventType = "CAT_CREATED", details = "customerId=$customerId; cat record created", occurredAtEpochMillis = nowEpochMillis))
         return catId
+    }
+    private fun requireCurrentSession(actor: AuthenticatedUser?) {
+        require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
+            "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
+        }
     }
 }
