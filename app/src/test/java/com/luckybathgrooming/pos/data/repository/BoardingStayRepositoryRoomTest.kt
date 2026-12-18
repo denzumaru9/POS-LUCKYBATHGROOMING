@@ -171,7 +171,7 @@ class BoardingStayRepositoryRoomTest {
         database.hppSettingsDao().save(HppSettingsEntity(ratePercent = 30, boardingRatePercent = 40))
         val nextId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 200L + 30L * 60L * 60L * 1000L)
         val (_, nextTransactionId) = repository.checkoutAndCreateBill(
-            admin, nextId, 200L + 54L * 60L * 60L * 1000L
+            admin, nextId, 200L + 60L * 60L * 60L * 1000L
         )
         val nextLine = database.transactionDao().getLines(nextTransactionId).single()
         assertEquals(25, oldLine.hppRateSnapshot)
