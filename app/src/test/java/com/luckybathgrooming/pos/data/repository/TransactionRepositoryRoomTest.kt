@@ -128,6 +128,23 @@ class TransactionRepositoryRoomTest {
             nowEpochMillis = 2L
         )
         val savedLine = repository.getLines(transactionId).single()
+        // Changing the Admin rate must not rewrite an already-created transaction snapshot.
+        database.hppSettingsDao().save(com.luckybathgrooming.pos.data.local.HppSettingsEntity(ratePercent = 40, updatedAtEpochMillis = 3L))
+        val nextTransactionId = repository.createBillFromCatalog(
+            customerId = customerId,
+            catalogItems = listOf(CatalogTransactionLine(catalogItemId, quantity = 2, catId = catId)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 3L
+        )
+        val nextSavedLine = repository.getLines(nextTransactionId).single()
+
+        assertEquals(30, savedLine.hppRateSnapshot)
+        assertEquals(125_000L, savedLine.hppBasisSnapshot)
+        assertEquals(3_750_000L, savedLine.hppAmountNumeratorSnapshot)
+        assertEquals(40, nextSavedLine.hppRateSnapshot)
+        assertEquals(250_000L, nextSavedLine.hppBasisSnapshot)
+        assertEquals(10_000_000L, nextSavedLine.hppAmountNumeratorSnapshot)
 
         assertEquals("Grooming", savedLine.category)
         assertEquals("Grooming Standard", savedLine.itemNameSnapshot)
