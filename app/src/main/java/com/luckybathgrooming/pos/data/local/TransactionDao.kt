@@ -76,7 +76,7 @@ interface TransactionDao {
         val transactionId = insertTransaction(transaction)
         insertLines(normalizedLines.map { it.copy(transactionId = transactionId) })
         if (payment != null) insertPayment(payment.copy(transactionId = transactionId))
-        if (audit != null) insertAuditEvent(audit)
+        if (audit != null) insertAuditEvent(audit.copy(subjectUserId = transactionId))
         return transactionId
     }
 
