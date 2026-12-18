@@ -162,13 +162,7 @@ private fun PosApp() {
             ) { padding ->
                 when (selectedTab) {
                     0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
-                        selectedTab = when {
-                            moduleTitle.equals("Transaksi Baru", ignoreCase = true) && tabs.size >= 2 -> 1
-                            moduleTitle.equals("Customer & Kucing", ignoreCase = true) && tabs.size >= 3 -> 2
-                            (moduleTitle.equals("Kalender Penitipan", ignoreCase = true) ||
-                                moduleTitle.equals("Menu lainnya", ignoreCase = true)) && tabs.size >= 4 -> 3
-                            else -> 0
-                        }
+                        selectedTab = dashboardModuleDestination(moduleTitle, tabs.size)
                     }
                     1 -> if (currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN) {
                         TransactionScreen(
