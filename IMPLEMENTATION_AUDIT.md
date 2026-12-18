@@ -270,3 +270,13 @@ The customer-first rule was missing/less explicit in feature-branch copies of th
 - `SYSTEM_FLOW.md` — flow directs the user to create/select a customer first and rejects cat save without valid customer_id.
 
 The rule was consolidated to avoid duplicate numbering in RULES.md. This is documentation reconciliation only; no database/UI enforcement is claimed from these doc commits. Runtime implementation still needs tests verifying the repository/Room write boundary rejects missing or invalid customer relations.
+
+## Customer/cat Room write-boundary regression tests — 2026-12-18
+
+Added focused regression tests in `CustomerCatRepositoryRoomTest.kt`:
+- blank cat name is rejected and leaves the cats table unchanged;
+- direct DAO insertion with a nonexistent customer ID is rejected by the Room foreign-key constraint and leaves no cat row.
+
+Existing tests also cover repository rejection of nonexistent customer IDs, successful cat/customer linkage, and blank customer-name rejection. These tests strengthen the runtime data-integrity evidence beyond documentation. They do not add actor/session authorization or audit attribution to customer/cat creation; that remains a separate security implementation batch.
+
+Commit: `42d3d8ebc21f26e38dd9d0b3f3a9147f0b287ba7`. No CI result is claimed until a workflow run for this commit is observed.
