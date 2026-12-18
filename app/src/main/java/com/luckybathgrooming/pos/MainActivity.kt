@@ -97,7 +97,8 @@ private fun PosApp() {
     var showStaffManagement by remember { mutableStateOf(false) }
     var showServiceCatalog by remember { mutableStateOf(false) }
     var showHppSettings by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false }
+    var showBoardingRates by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -186,7 +187,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
-                        if (showHppSettings) {
+                        if (showBoardingRates) {
+                            BoardingRateSettingsScreen(modifier = Modifier.padding(padding), repository = appContainer.boardingRateSettingsRepository, actor = currentUser!!, onBack = { showBoardingRates = false })
+                        } else if (showHppSettings) {
                             HppSettingsScreen(modifier = Modifier.padding(padding), dao = database.hppSettingsDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showHppSettings = false })
                         } else if (showServiceCatalog) {
                             ServiceCatalogScreen(modifier = Modifier.padding(padding), dao = database.serviceCatalogDao(), actor = currentUser!!, authRepository = authRepository, onBack = { showServiceCatalog = false })
@@ -208,6 +211,11 @@ private fun PosApp() {
                                     "Tambah, ubah harga, aktifkan atau nonaktifkan katalog",
                                     Icons.Default.Inventory2
                                 ) { showServiceCatalog = true }
+                                CompactAction(
+                                    "Tarif Penitipan VIP/Normal",
+                                    "Atur tarif harian yang tersimpan lokal dan diaudit; belum terhubung ke checkout",
+                                    Icons.Default.Settings
+                                ) { showBoardingRates = true }
                                 CompactAction(
                                     "Pengaturan HPP Grooming",
                                     "Atur persentase HPP untuk transaksi baru; rate tersimpan lokal dan di-audit",
