@@ -95,7 +95,7 @@ class BoardingStayDaoRoomTest {
             CatEntity(customerId = customerId, name = "Mochi", createdAtEpochMillis = 2L)
         )
         val stayId = database.boardingStayDao().insert(
-            BoardingStayEntity(customerId, catId, "NORMAL", 3L, 50000L)
+            BoardingStayEntity(customerId = customerId, catId = catId, boardingClass = "NORMAL", checkInEpochMillis = 3L, dailyRateSnapshotRupiah = 50000L)
         )
         assertEquals(1, database.boardingStayDao().countActiveForCat(catId))
         database.boardingStayDao().markCheckedOut(stayId, 4L, 1L, 50000L)
