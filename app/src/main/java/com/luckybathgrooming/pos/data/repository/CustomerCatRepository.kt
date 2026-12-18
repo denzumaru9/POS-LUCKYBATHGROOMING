@@ -2,11 +2,14 @@ package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.AuditEventDao
+import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.CustomerEntity
 import kotlinx.coroutines.flow.Flow
 
 class CustomerCatRepository(
-    private val dao: CustomerCatDao
+    private val dao: CustomerCatDao,
+    private val auditDao: AuditEventDao? = null
 ) {
     fun observeCustomers(): Flow<List<CustomerEntity>> = dao.observeCustomers()
 
@@ -21,10 +24,11 @@ class CustomerCatRepository(
         phone: String,
         nowEpochMillis: Long,
         address: String = "",
-        notes: String = ""
+        notes: String = "",
+        actorUserId: Long? = null
     ): Long {
         require(name.isNotBlank()) { "Nama customer wajib diisi." }
-        return dao.insertCustomer(
+        val customerId = dao.insertCustomer(
             CustomerEntity(
                 name = name.trim(),
                 phone = phone.trim(),
@@ -33,6 +37,8 @@ class CustomerCatRepository(
                 createdAtEpochMillis = nowEpochMillis
             )
         )
+        auditDao?.insert(AuditEventEntity(actorUserId = actorUserId, subjectUserId = customerId, eventType = "CUSTOMER_CREATED", details = "Customer record created", occurredAtEpochMillis = nowEpochMillis))
+        return customerId
     }
 
     suspend fun addCat(
@@ -42,11 +48,12 @@ class CustomerCatRepository(
         nowEpochMillis: Long,
         breed: String = "",
         sex: String = "",
-        birthDate: String = ""
+        birthDate: String = "",
+        actorUserId: Long? = null
     ): Long {
         require(name.isNotBlank()) { "Nama kucing wajib diisi." }
         require(dao.getCustomer(customerId) != null) { "Customer tidak ditemukan." }
-        return dao.insertCat(
+        val catId = dao.insertCat(
             CatEntity(
                 customerId = customerId,
                 name = name.trim(),
@@ -57,5 +64,7 @@ class CustomerCatRepository(
                 createdAtEpochMillis = nowEpochMillis
             )
         )
+        auditDao?.insert(AuditEventEntity(actorUserId = actorUserId, subjectUserId = catId, eventType = "CAT_CREATED", details = "customerId=$customerId; cat record created", occurredAtEpochMillis = nowEpochMillis))
+        return catId
     }
 }
