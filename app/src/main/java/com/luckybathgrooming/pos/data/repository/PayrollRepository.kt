@@ -20,6 +20,17 @@ class PayrollRepository(
     fun observeAdvances(employeeId: Long) = dao.observeAdvances(employeeId)
     fun observeAdvanceRepayments(employeeId: Long) = dao.observeAdvanceRepayments(employeeId)
 
+    suspend fun outstandingAdvanceBalance(employeeId: Long): Long {
+        require(employeeId > 0L) { "ID karyawan tidak valid." }
+        return (dao.totalAdvances(employeeId) - dao.totalAdvanceRepayments(employeeId)).coerceAtLeast(0L)
+    }
+
+    suspend fun outstandingForAdvance(employeeId: Long, advanceId: Long): Long {
+        require(employeeId > 0L && advanceId > 0L) { "ID karyawan/kasbon tidak valid." }
+        val advance = dao.getAdvance(advanceId, employeeId) ?: return 0L
+        return (advance.amountRupiah - dao.repaymentsForAdvance(advanceId)).coerceAtLeast(0L)
+    }
+
     suspend fun createEmployee(actor: AuthenticatedUser, code: String, name: String, dailyWageRupiah: Long, now: Long): Long {
         requireAdmin(actor)
         require(code.trim().matches(Regex("[A-Za-z0-9_-]{2,24}"))) { "Kode karyawan 2-24 karakter dan hanya boleh berisi huruf, angka, - atau _." }

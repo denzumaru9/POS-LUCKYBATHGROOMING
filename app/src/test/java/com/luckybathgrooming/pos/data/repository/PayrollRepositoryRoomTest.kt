@@ -38,6 +38,8 @@ class PayrollRepositoryRoomTest {
   repo.recordAdvanceRepayment(admin,advance,employee,40000,"POTONGAN_UPAH",availableWageRupiah=165000,now=30)
   repo.recordAdvanceRepayment(admin,advance,employee,60000,"TUNAI",now=40)
   assertEquals(2,repo.observeAdvanceRepayments(employee).first().size)
+  assertEquals(899900000L,repo.outstandingAdvanceBalance(employee))
+  assertEquals(899900000L,repo.outstandingForAdvance(employee,advance))
   assertEquals(2,db.auditEventDao().latest(20).count { it.eventType == "EMPLOYEE_ADVANCE_REPAID" })
  }
  @Test fun rejectsRepaymentAboveOutstandingAndDoesNotWrite() = runBlocking {
