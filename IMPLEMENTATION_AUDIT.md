@@ -209,3 +209,30 @@ Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit
 - Admin UI does not expose reset for Creator accounts; Creator remains able to manage/reset accounts under repository rules.
 - Added test for Admin reset of Cashier, denial with incorrect current password, successful new login, and correct audit actor/subject IDs.
 - Commit `a83dc62a76066d5728c279d7cbb9634ef24fd30b`, Actions #50234014110 pending. Build and device acceptance remain unverified.
+
+
+## Audit lanjutan: atribusi sesi dan audit operasional — 2026-12-18
+
+Branch yang diperiksa: `feature/android-ui-foundation` (commit `7e8bca9`). Pemeriksaan read-only terhadap repository, DAO, UI caller, dan test Room.
+
+### Temuan terkonfirmasi
+
+- `TransactionRepository.createBillFromCatalog`, `createBill`, dan `addPayment` tidak menerima objek sesi/aktor. `TransactionDao.insertCompleteBill` dan `appendPayment` menyimpan data transaksi tanpa mengikat identitas petugas yang terautentikasi.
+- `TransactionPaymentEntity.recordedByUserId` tersedia tetapi nullable dan jalur pembayaran POS saat ini tidak mengisinya. Tidak ditemukan audit event transaksi atau pembayaran dari alur tersebut.
+- `CustomerCatRepository.addCustomer` dan `addCat` juga tidak menerima sesi, tidak memvalidasi sesi aktif, dan tidak menulis audit event untuk penambahan data.
+- UI `MainActivity.kt` memiliki `currentUser` untuk tampilan dan akses layar, tetapi pemanggilan repository customer/kucing serta transaksi yang diperiksa tidak meneruskan aktor tersebut.
+- Boarding memiliki pola yang lebih kuat: repository menerima `AuthenticatedUser`, pemeriksaan sesi, dan DAO terotorisasi yang menulis audit atomik. Namun bill POS hasil checkout masih perlu konsistensi atribusi transaksi dan pembayaran.
+- Test Room untuk transaksi dan customer/kucing menguji validasi serta persistensi, tetapi belum menguji aktor aktif/nonaktif, penolakan sesi palsu/kedaluwarsa, atau audit event create bill/payment/customer/cat.
+
+### Rencana perbaikan terkoordinasi
+
+1. Menetapkan aktor wajib di boundary repository untuk create bill, pembayaran lanjutan, customer, dan cat; sesi divalidasi menggunakan `AuthRepository.isCurrentSession`.
+2. Memperluas DAO/use case agar pemeriksaan akun aktif dan role dilakukan ulang dalam transaksi Room, sehingga tidak hanya bergantung pada validasi UI.
+3. Menyimpan `recordedByUserId` pada setiap pembayaran dan mencatat audit event create bill, payment received, customer created, dan cat created secara atomik bersama data bisnis.
+4. Menjaga checkout boarding + bill + audit dalam satu transaksi database; pastikan actor/snapshot terhubung ke bill dan pembayaran tanpa memecah atomicity.
+5. Menambah test: sesi valid, logout/sesi stale, aktor tidak aktif, aktor/role tidak cocok, audit dan data bisnis commit bersama, rollback jika audit gagal, serta audit tidak terduplikasi.
+6. Perbarui seluruh pemanggil UI dan fixture test sebagai satu perubahan terintegrasi; jalankan JVM tests/CI dan cek migrasi bila skema berubah.
+
+### Status dan batas
+
+Ini temuan audit dan rencana, bukan klaim implementasi. Belum ada perubahan enforcement keamanan pada commit ini. Karena enforcement sesi/aktor menyentuh kontrol akses dan operasi uang, perubahan kode lengkap perlu keputusan/otorisasi eksplisit sebelum dilakukan. Build Android untuk commit `7e8bca9` terakhir terlihat pending saat audit sebelumnya; hasil final belum terverifikasi.
