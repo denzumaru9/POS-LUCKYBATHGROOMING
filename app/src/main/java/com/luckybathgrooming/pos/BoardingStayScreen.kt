@@ -194,7 +194,7 @@ fun BoardingStayScreen(
         val activeStays = stays.filter { it.status == "ACTIVE" }
         if (activeStays.isEmpty()) Text("Belum ada penitipan aktif.")
         activeStays.forEach { stay ->
-            BoardingStayCard(stay, customerRepository, rupiah, dateFormat, onCheckout = null)
+            BoardingStayCard(stay, customerRepository, rupiah, dateFormat, rooms.firstOrNull { it.roomId == stay.roomId }?.let { "${it.roomCode} • ${it.name}" }, onCheckout = null)
             val availableBills = transactions.filter {
                 it.customerId == stay.customerId && it.status != "PAID"
             }
@@ -257,7 +257,7 @@ fun BoardingStayScreen(
         }
         Text("Riwayat stay", style = MaterialTheme.typography.titleLarge)
         stays.filter { it.status != "ACTIVE" }.forEach { stay ->
-            BoardingStayCard(stay, customerRepository, rupiah, dateFormat, onCheckout = null)
+            BoardingStayCard(stay, customerRepository, rupiah, dateFormat, rooms.firstOrNull { it.roomId == stay.roomId }?.let { "${it.roomCode} • ${it.name}" }, onCheckout = null)
         }
     }
 }
@@ -268,12 +268,14 @@ private fun BoardingStayCard(
     customerRepository: CustomerCatRepository,
     rupiah: NumberFormat,
     dateFormat: SimpleDateFormat,
+    roomLabel: String?,
     onCheckout: (() -> Unit)?
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Stay #${stay.stayId} • ${stay.boardingClass} • ${stay.status}", style = MaterialTheme.typography.titleMedium)
             Text("Customer #${stay.customerId} • Kucing #${stay.catId}")
+            Text("Kamar: ${roomLabel ?: "Belum ditetapkan / data lama"}")
             Text("Check-in: ${dateFormat.format(Date(stay.checkInEpochMillis))}")
             Text("Tarif snapshot: ${rupiah.format(stay.dailyRateSnapshotRupiah)} / hari")
             stay.checkOutEpochMillis?.let { Text("Checkout: ${dateFormat.format(Date(it))}") }
