@@ -71,4 +71,25 @@ class HppSettingsRepositoryRoomTest {
         assertEquals(35, repository.currentBoardingRatePercent())
     }
 
+
+    @Test fun boardingRatePersistsAndIsAuditLogged() = runBlocking {
+        assertEquals(0, repository.currentBoardingRatePercent())
+        repository.saveBoardingRate(admin, 35, 50L)
+        assertEquals(35, repository.currentBoardingRatePercent())
+        assertTrue(database.auditEventDao().latest(10).any {
+            it.eventType == "HPP_BOARDING_SETTINGS_UPDATED" && it.details.contains("boardingRatePercent=35")
+        })
+    }
+
+    @Test fun boardingRateRejectsInvalidValueAndInvalidSession() {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.saveBoardingRate(admin, 101, 50L) }
+        }
+        val invalid = HppSettingsRepository(database.hppSettingsDao()) { false }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { invalid.saveBoardingRate(admin, 30, 50L) }
+        }
+        assertEquals(0, runBlocking { repository.currentBoardingRatePercent() })
+    }
+
 }
