@@ -87,6 +87,7 @@ class BoardingStayRepositoryRoomTest {
         assertEquals(170000L, stay.totalAmountSnapshotRupiah)
         assertEquals(2L, stay.billableDaysSnapshot)
         assertEquals("CHECKED_OUT", stay.status)
+        assertEquals(admin.userId, stay.checkedOutByUserId)
         val auditEvents = database.auditEventDao().latest(10)
         val checkInAudit = auditEvents.first { it.eventType == "BOARDING_CHECKIN" }
         val checkoutAudit = auditEvents.first { it.eventType == "BOARDING_CHECKOUT" }
@@ -94,6 +95,35 @@ class BoardingStayRepositoryRoomTest {
         assertTrue(checkInAudit.details.contains("stayId=$id"))
         assertEquals(admin.userId, checkoutAudit.actorUserId)
         assertTrue(checkoutAudit.details.contains("stayId=$id"))
+    }
+
+    @Test
+    fun failedBillCreationRollsBackCheckoutAndAudit() = runBlocking {
+        val id = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        database.openHelper.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_boarding_bill_insert
+            BEFORE INSERT ON pos_transactions
+            BEGIN
+                SELECT RAISE(ABORT, 'forced bill insert failure');
+            END
+            """.trimIndent()
+        )
+
+        assertThrows(RuntimeException::class.java) {
+            runBlocking {
+                repository.checkoutAndCreateBill(
+                    admin, id, 100L + 24L * 60L * 60L * 1000L
+                )
+            }
+        }
+
+        assertEquals("ACTIVE", database.boardingStayDao().getById(id)!!.status)
+        assertEquals(null, database.boardingStayDao().getById(id)!!.checkOutEpochMillis)
+        assertEquals(0, database.transactionDao().observeTransactions().first().size)
+        assertTrue(database.auditEventDao().latest(20).none {
+            it.eventType == "BOARDING_CHECKOUT"
+        })
     }
 
     @Test
