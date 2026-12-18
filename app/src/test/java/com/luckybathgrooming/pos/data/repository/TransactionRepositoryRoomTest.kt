@@ -30,6 +30,7 @@ class TransactionRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             PosDatabase::class.java
         )
+            .addCallback(PosDatabase.AUDIT_CALLBACK)
             .allowMainThreadQueries()
             .build()
         repository = TransactionRepository(
