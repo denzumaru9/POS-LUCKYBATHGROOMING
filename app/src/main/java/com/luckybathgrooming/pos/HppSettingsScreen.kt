@@ -49,7 +49,6 @@ fun HppSettingsScreen(
                     value = rate,
                     onValueChange = { rate = it.filter(Char::isDigit).take(3); message = "" },
                     label = { Text("HPP (%)") },
-                    suffix = { Text("%") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
