@@ -44,10 +44,10 @@ Aturan ini wajib untuk pengerjaan rutin, bukan sekadar rekomendasi:
 1. Implementasikan beberapa perubahan yang saling terkait dan simpan sebagai **commit lokal terpisah yang logis**. Commit lokal tidak menjalankan GitHub Actions selama belum dipush.
 2. Setelah satu batch fitur/checkpoint siap direview, pastikan working tree bersih, lalu **push seluruh commit batch sekali**. Jangan push setiap commit kecil secara berurutan.
 3. Gunakan helper repository:
-   - `scripts/commit-batch.sh "pesan commit" [path...]` untuk membuat commit lokal; berikan path yang akan di-stage.
-   - `scripts/commit-batch.sh "pesan commit" --all` untuk stage semua perubahan yang memang sudah direview.
-   - `scripts/push-batch.sh` untuk memeriksa branch, working tree, upstream, dan jumlah commit lokal yang belum dipush sebelum push batch.
-4. Script push secara default menolak push jika hanya ada satu commit lokal yang belum dipush. Pengecualian untuk hotfix, blocker, atau checkpoint mandiri harus disengaja dengan `ALLOW_SINGLE_COMMIT_PUSH=1 scripts/push-batch.sh`; alasan pengecualian dicatat pada laporan kerja.
+   - `bash scripts/commit-batch.sh "pesan commit" [path...]` untuk membuat commit lokal; berikan path yang akan di-stage.
+   - `bash scripts/commit-batch.sh "pesan commit" --all` untuk stage semua perubahan yang memang sudah direview.
+   - `bash scripts/push-batch.sh` untuk memeriksa branch, working tree, upstream, dan jumlah commit lokal yang belum dipush sebelum push batch.
+4. Script push secara default menolak push jika hanya ada satu commit lokal yang belum dipush. Pengecualian untuk hotfix, blocker, atau checkpoint mandiri harus disengaja dengan `ALLOW_SINGLE_COMMIT_PUSH=1 bash scripts/push-batch.sh`; alasan pengecualian dicatat pada laporan kerja.
 5. Jika tool GitHub API/connector membuat commit langsung di remote, itu bukan local batch dan dapat memicu workflow untuk setiap perubahan. Jangan mengklaim penghematan CI dari batching kecuali commit benar-benar dibuat lokal lalu dipush bersama.
 6. Setelah push, periksa Actions untuk SHA branch tip yang diuji. Hindari push baru selama run berjalan jika tidak diperlukan; lanjutkan pekerjaan independen dengan aman.
 7. Batch tidak boleh mencampur perubahan tidak terkait hanya demi mengurangi CI. Jangan menunda hotfix kritis, memperlemah test, atau melewati acceptance demi aturan jumlah commit.
