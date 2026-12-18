@@ -89,3 +89,15 @@ Run ID: `50313462351`
 - **Belum diverifikasi:** instalasi dan runtime pada vivo Y16 Android 12; first launch/splash pada perangkat; login; navigasi; alur transaksi; persistensi setelah restart; dan perilaku offline.
 - **Peringatan distribusi:** debug Creator credentials pernah teridentifikasi berpotensi tertanam dalam debug APK melalui BuildConfig. Jangan membagikan APK debug ini kepada pihak lain atau menganggapnya sebagai build rilis. Perubahan provisioning Creator memerlukan keputusan/otorisasi khusus.
 - **Keputusan:** checkpoint Tahap 2 disimpan pada hasil CI #414. Tahap 2 tetap aktif dan belum ditutup sampai validasi perangkat selesai.
+
+
+## Follow-up — konsistensi splash Android 12+
+
+- Audit lanjutan menemukan `values-v31/styles.xml` (yang dipakai Android 12+) masih menunjuk ke `@drawable/ic_luckypet_mark`, sedangkan tema dasar menunjuk ke aset resmi `@drawable/splash_screen`.
+- Ini berarti pemeriksaan splash sebelumnya belum menjamin perangkat Android 12+ memakai aset splash yang disepakati.
+- Memperbaiki `app/src/main/res/values-v31/styles.xml` agar juga memakai `@drawable/splash_screen`.
+- Memperkuat `scripts/verify-splash-asset.sh` agar memastikan file tidak kosong dan kedua tema (dasar serta `values-v31`) merujuk ke aset yang sama.
+- Commit tema: `698cc7ef9ab35c73f5af519a4ba4f4118f6f7756`.
+- Commit script: `32a1515af35e3ebcaa23d98efbf2c9b92a802a4b`.
+- Android Build #415 berjalan untuk commit tema; Android Build #416 menunggu antrean untuk commit terbaru yang memuat pemeriksaan script. Belum menyatakan validasi CI terbaru lulus sampai run #416 selesai.
+- Tetap perlu melihat tampilan splash secara nyata pada vivo Y16 karena Android dapat menampilkan drawable splash dalam area ikon sistem; keberhasilan referensi resource dan APK tidak menjamin komposisi visual akhir.
