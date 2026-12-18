@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BoardingStayEntity
 import com.luckybathgrooming.pos.data.repository.BoardingClass
 import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
+import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import kotlinx.coroutines.launch
@@ -47,10 +49,13 @@ fun BoardingStayScreen(
     actor: AuthenticatedUser,
     customerRepository: CustomerCatRepository,
     boardingRepository: BoardingStayRepository,
+    transactionRepository: TransactionRepository,
     onBack: () -> Unit
 ) {
     val customers by customerRepository.observeCustomers().collectAsState(initial = emptyList())
     val stays by boardingRepository.observeStays().collectAsState(initial = emptyList())
+    val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
+    val selectedBills = remember { mutableStateMapOf<Long, Long>() }
     var selectedCustomerId by remember { mutableStateOf<Long?>(null) }
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
     val cats by customerRepository.observeCatsForCustomer(selectedCustomerId ?: -1L).collectAsState(initial = emptyList())
@@ -119,18 +124,65 @@ fun BoardingStayScreen(
         val activeStays = stays.filter { it.status == "ACTIVE" }
         if (activeStays.isEmpty()) Text("Belum ada penitipan aktif.")
         activeStays.forEach { stay ->
-            BoardingStayCard(stay, customerRepository, rupiah, dateFormat) {
-                scope.launch {
-                    busyStayId = stay.stayId
-                    message = try {
-                        val (quote, billId) = boardingRepository.checkoutAndCreateBill(actor, stay.stayId, System.currentTimeMillis())
-                        "Checkout selesai: ${quote.billableDays} hari, ${rupiah.format(quote.totalAmountRupiah)}. Bill #$billId dibuat UNPAID."
-                    } catch (error: Exception) {
-                        error.message ?: "Checkout gagal."
-                    }
-                    busyStayId = null
+            BoardingStayCard(stay, customerRepository, rupiah, dateFormat, onCheckout = null)
+            val availableBills = transactions.filter {
+                it.customerId == stay.customerId && it.status != "PAID"
+            }
+            val selectedBillId = selectedBills[stay.stayId]
+            val selectedBill = availableBills.firstOrNull { it.transactionId == selectedBillId }
+            var billMenuExpanded by remember(stay.stayId) { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = { billMenuExpanded = true },
+                enabled = availableBills.isNotEmpty() && busyStayId != stay.stayId,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(selectedBill?.let { "${it.transactionCode} • ${rupiah.format(it.totalAmount)}" } ?: "Pilih bill customer untuk digabung")
+            }
+            DropdownMenu(expanded = billMenuExpanded, onDismissRequest = { billMenuExpanded = false }) {
+                availableBills.forEach { bill ->
+                    DropdownMenuItem(
+                        text = { Text("${bill.transactionCode} • ${bill.status} • ${rupiah.format(bill.totalAmount)}") },
+                        onClick = {
+                            selectedBills[stay.stayId] = bill.transactionId
+                            billMenuExpanded = false
+                        }
+                    )
                 }
             }
+            Button(
+                enabled = selectedBill != null && busyStayId != stay.stayId,
+                onClick = {
+                    scope.launch {
+                        busyStayId = stay.stayId
+                        message = try {
+                            val quote = boardingRepository.checkoutAndAppendToBill(
+                                actor, stay.stayId, selectedBill!!.transactionId, System.currentTimeMillis()
+                            )
+                            "Checkout digabung ke bill ${selectedBill.transactionCode}: ${quote.billableDays} hari, ${rupiah.format(quote.totalAmountRupiah)}."
+                        } catch (error: Exception) {
+                            error.message ?: "Checkout gagal."
+                        }
+                        busyStayId = null
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Gabungkan ke bill terpilih & checkout") }
+            OutlinedButton(
+                enabled = busyStayId != stay.stayId,
+                onClick = {
+                    scope.launch {
+                        busyStayId = stay.stayId
+                        message = try {
+                            val (quote, billId) = boardingRepository.checkoutAndCreateBill(actor, stay.stayId, System.currentTimeMillis())
+                            "Checkout selesai: ${quote.billableDays} hari, ${rupiah.format(quote.totalAmountRupiah)}. Bill #$billId dibuat."
+                        } catch (error: Exception) {
+                            error.message ?: "Checkout gagal."
+                        }
+                        busyStayId = null
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Checkout & buat bill baru") }
             if (busyStayId == stay.stayId) Text("Memproses checkout…")
         }
         Text("Riwayat stay", style = MaterialTheme.typography.titleLarge)
