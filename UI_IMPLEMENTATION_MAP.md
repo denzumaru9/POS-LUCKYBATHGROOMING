@@ -212,3 +212,17 @@ Inspeksi statis branch (bukan uji visual pada perangkat):
 - `ic_luckypet_mark.xml` ada, namun path vector statisnya memiliki koordinat sebagian di luar viewport 108×108. Perlu render/visual QA karena clipping atau komposisi ikon tidak dapat dipastikan hanya dari source.
 - Status visual: branding/dashboard, splash, dan launcher **belum lulus device acceptance**. Perlu APK dari commit terbaru, screenshot first launch/dashboard, serta launcher icon di vivo Y16/Android 12. Screenshot lama dengan generic paw belum membuktikan asset terbaru terpasang.
 - Jangan menyatakan visual defect selesai hanya berdasarkan referensi resource; uji perangkat dan APK SHA/commit tetap diperlukan.
+
+## Checklist acceptance visual perangkat — 2026-12-18
+
+Status saat ini: **BLOCKED — belum ada APK yang dibangun dari head branch terbaru dan belum ada bukti screenshot perangkat.** Checklist ini mencegah asset source yang benar dianggap sebagai hasil UI yang sudah tervalidasi.
+
+1. Jalankan workflow Android Build secara manual pada SHA head branch terbaru dengan input `build_apk=true`; pastikan JVM unit tests dan `assembleDebug` sukses, lalu simpan SHA commit dan artifact APK yang sama.
+2. Instal APK tersebut pada perangkat Android 12+ melalui instalasi bersih; pastikan versi yang diuji berasal dari SHA/artifact checkpoint, bukan APK lama yang tertinggal.
+3. Buka aplikasi pertama kali: amati splash LuckyPet POS, logo tidak terpotong, latar/ikon sesuai resource dan splash berpindah ke layar utama dengan normal.
+4. Pada dashboard: pastikan logo LuckyPet POS, nama aplikasi, dan subtitle tampil jelas; cek header tidak terpotong atau hilang pada ukuran layar perangkat.
+5. Keluar ke launcher: periksa ikon LuckyPet POS tampil sebagai brand yang benar, bukan ikon generic paw; cek tampilan adaptive icon pada launcher dan daftar aplikasi.
+6. Simpan bukti screenshot splash (bila dapat diambil), dashboard, dan launcher; catat model/versi Android serta SHA APK. Tandai acceptance lulus hanya jika seluruh bukti sesuai.
+7. Jika ada perbedaan, cocokkan resource/theme/manifest dengan APK terpasang terlebih dahulu; perbaiki asset/layout hanya setelah masalah dapat direproduksi.
+
+Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK penuh tetap checkpoint khusus, tidak dijalankan untuk setiap perubahan kecil.
