@@ -169,7 +169,11 @@ class AuthRepository(
     suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
         activeSession = null
         val user = dao.findByUsername(username.trim().lowercase())
-            ?: run { password.fill('\u0000'); return LoginResult.Rejected("Username atau kata sandi salah.") }
+            ?: run {
+                password.fill('\u0000')
+                recordAudit("LOGIN_FAILED_UNKNOWN_USER", now, details = "unknown username")
+                return LoginResult.Rejected("Username atau kata sandi salah.")
+            }
         if (!user.active) {
             password.fill('\u0000')
             recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
@@ -197,7 +201,10 @@ class AuthRepository(
         }
         dao.resetLoginFailures(user.userId, now)
         val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
-            ?: return LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+            ?: run {
+                recordAudit("LOGIN_REJECTED_INVALID_ROLE", now, subjectId = user.userId)
+                return LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+            }
         recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
         val session = AuthenticatedUser(user.userId, user.displayName, user.username, role)
         activeSession = session

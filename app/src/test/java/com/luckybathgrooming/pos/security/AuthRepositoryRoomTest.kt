@@ -225,4 +225,17 @@ class AuthRepositoryRoomTest {
         }
         assertEquals("immutable", database.auditEventDao().latest(1).first().details)
     }
+
+    @Test
+    fun unknownUsernameLoginAttemptIsAuditedWithoutStoringCredentials() = runBlocking {
+        repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val result = repository.login("not-a-user", "salah12345".toCharArray(), 2L)
+        assertTrue(result is LoginResult.Rejected)
+        val event = database.auditEventDao().latest(10).first { it.eventType == "LOGIN_FAILED_UNKNOWN_USER" }
+        assertEquals(null, event.actorUserId)
+        assertEquals(null, event.subjectUserId)
+        assertEquals("unknown username", event.details)
+        assertFalse(event.details.contains("not-a-user") || event.details.contains("salah12345"))
+    }
+
 }
