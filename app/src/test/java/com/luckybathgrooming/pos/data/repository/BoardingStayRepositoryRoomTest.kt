@@ -226,6 +226,42 @@ class BoardingStayRepositoryRoomTest {
     }
 
     @Test
+    fun appendToAnotherCustomersBillRollsBackBoardingCheckout() = runBlocking {
+        val stayId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
+        val otherCustomerId = database.customerCatDao().insertCustomer(
+            CustomerEntity(name = "Customer berbeda", createdAtEpochMillis = 5L)
+        )
+        val otherCatId = database.customerCatDao().insertCat(
+            CatEntity(customerId = otherCustomerId, name = "Luna", createdAtEpochMillis = 6L)
+        )
+        val transactionRepository = TransactionRepository(
+            database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database
+        )
+        val otherBillId = transactionRepository.createBill(
+            customerId = otherCustomerId,
+            lines = listOf(NewTransactionLine("Grooming", "Grooming Basic", 1, 100000L, catId = otherCatId)),
+            paymentAmount = 0L,
+            paymentMethod = "",
+            nowEpochMillis = 110L,
+            actor = admin
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.checkoutAndAppendToBill(
+                    admin, stayId, otherBillId, 100L + 24L * 60L * 60L * 1000L
+                )
+            }
+        }
+
+        assertEquals("ACTIVE", database.boardingStayDao().getById(stayId)!!.status)
+        assertEquals(null, database.boardingStayDao().getById(stayId)!!.transactionId)
+        assertEquals(100000L, database.transactionDao().getTransaction(otherBillId)!!.totalAmount)
+        assertEquals(1, database.transactionDao().getLines(otherBillId).size)
+        assertTrue(database.auditEventDao().latest(30).none { it.eventType == "BOARDING_CHECKOUT" })
+    }
+
+    @Test
     fun appendToPaidBillRollsBackBoardingCheckout() = runBlocking {
         val stayId = repository.checkIn(admin, customerId, catId, BoardingClass.NORMAL, 100L)
         val transactionRepository = TransactionRepository(
