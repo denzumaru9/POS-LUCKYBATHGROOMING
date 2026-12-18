@@ -47,4 +47,63 @@ interface BoardingStayDao {
 
     @Query("SELECT COUNT(*) FROM boarding_stays WHERE status = 'ACTIVE' AND catId = :catId")
     suspend fun countActiveForCat(catId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorId AND active = 1 AND role = :expectedRole")
+    suspend fun countActiveActor(actorId: Long, expectedRole: String): Int
+
+    @Query("SELECT customerId FROM cats WHERE catId = :catId LIMIT 1")
+    suspend fun getCatOwnerId(catId: Long): Long?
+
+    @Insert
+    suspend fun insertAudit(event: AuditEventEntity): Long
+
+    @Transaction
+    suspend fun checkInAuthorized(
+        actorId: Long,
+        expectedRole: String,
+        stay: BoardingStayEntity,
+        audit: AuditEventEntity
+    ): Long {
+        if (countActiveActor(actorId, expectedRole) != 1 || getCatOwnerId(stay.catId) != stay.customerId ||
+            countActiveForCat(stay.catId) > 0
+        ) {
+            insertAudit(audit.copy(
+                actorUserId = actorId.takeIf { it > 0L },
+                eventType = "BOARDING_CHECKIN_DENIED",
+                details = "catId=${stay.catId}; customerId=${stay.customerId}"
+            ))
+            return -1L
+        }
+        val id = insert(stay)
+        insertAudit(audit.copy(
+            details = "stayId=$id; catId=${stay.catId}; class=${stay.boardingClass}; rate=${stay.dailyRateSnapshotRupiah}"
+        ))
+        return id
+    }
+
+    @Transaction
+    suspend fun checkoutAuthorized(
+        actorId: Long,
+        expectedRole: String,
+        stayId: Long,
+        checkoutAt: Long,
+        billableDays: Long,
+        totalAmount: Long,
+        audit: AuditEventEntity
+    ): Boolean {
+        if (countActiveActor(actorId, expectedRole) != 1 ||
+            markCheckedOut(stayId, checkoutAt, billableDays, totalAmount) != 1
+        ) {
+            insertAudit(audit.copy(
+                actorUserId = actorId.takeIf { it > 0L },
+                eventType = "BOARDING_CHECKOUT_DENIED",
+                details = "stayId=$stayId"
+            ))
+            return false
+        }
+        insertAudit(audit.copy(
+            details = "stayId=$stayId; checkoutAt=$checkoutAt; days=$billableDays; total=$totalAmount"
+        ))
+        return true
+    }
 }
