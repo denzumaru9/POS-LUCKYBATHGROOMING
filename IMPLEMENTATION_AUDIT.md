@@ -196,3 +196,9 @@ Bagian ini adalah status terbaru dan memperbarui gap historis pada catatan audit
 - Akun dengan role tersimpan tidak valid kini dicatat sebagai `LOGIN_REJECTED_INVALID_ROLE` sebelum ditolak.
 - Test ditambahkan untuk memastikan username/password tidak tertulis pada audit event unknown-user.
 - Commit kode terakhir yang mencakup perubahan ini dan migrasi HPP: `17338afc25ef3bc0955537303f7945f87af15a29`. CI #50233468969 pending; jangan tandai hardening ini tervalidasi sebelum run selesai.
+
+
+## CI checkpoint terbaru — 2026-12-18
+- HPP Penitipan + migration v12→v13, test snapshot checkout/historic rate, migration preservation/default-zero, HPP setting authorization/audit tests, serta audit login unknown-user berada dalam batch branch.
+- SHA terakhir saat pencatatan: `6ab3ba74140de2dcf061075b0b96695c800e9323`; GitHub Actions #50233655749 pending. Run sebelumnya pada SHA 8967c1e gagal compile karena migration v12→v13 belum dideklarasikan; perbaikannya sudah ditambahkan pada commit 17338af.
+- Jangan menandai batch sebagai lulus sebelum CI pada SHA terbaru berhasil.

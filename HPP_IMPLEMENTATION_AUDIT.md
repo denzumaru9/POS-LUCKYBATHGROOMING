@@ -60,3 +60,8 @@ CI compile/unit test bukan bukti runtime UI, instalasi APK, offline acceptance, 
 - Run #50233283640 (SHA 390abc4) sedang berjalan pada versi sebelum deklarasi migration final; run #50233468969 pada SHA 17338afc masih pending. CI final batch belum lulus.
 - Test checkout dua-rate snapshot telah disesuaikan ke durasi 30 jam agar benar-benar menghasilkan dua billable days menurut aturan 24 jam + sisa minimal 6 jam.
 - APK dan uji vivo Y16 belum dilakukan.
+
+
+## CI/test batch terbaru — 2026-12-18
+- Test tambahan mencakup penyimpanan HPP Penitipan oleh Admin, audit event, penolakan nilai >100%, dan sesi tidak valid.
+- Commit test terakhir: `6ab3ba74140de2dcf061075b0b96695c800e9323`. Actions #50233655749 pending; belum tervalidasi.
