@@ -117,6 +117,7 @@ class TransactionRepositoryRoomTest {
         assertEquals(77L, payments.single().recordedByUserId)
         val billAudit = database.auditEventDao().latest(10).first { it.eventType == "POS_BILL_CREATED" }
         assertEquals(77L, billAudit.actorUserId)
+        assertEquals(transactionId, billAudit.subjectUserId)
         assertEquals("customerId=$customerId; total=120000; initialPayment=50000", billAudit.details)
     }
 
