@@ -670,7 +670,7 @@ private fun TransactionScreen(
                                 paymentMethod = paymentMethod,
                                 nowEpochMillis = System.currentTimeMillis(),
                                 paymentReference = paymentReference,
-                                actorUserId = actor.userId
+                                actor = actor
                             )
                             lines.clear()
                             paymentAmount = ""
