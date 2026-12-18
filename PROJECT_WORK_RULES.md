@@ -65,3 +65,18 @@ Dokumen ini merangkum aturan pengerjaan lintas-fase. Detail bisnis dan acceptanc
 - Status fase hanya boleh berubah berdasarkan implementasi dan bukti acceptance, bukan keberadaan draft UI.
 - Laporan harus membedakan: dibuat, terhubung, diuji, CI terverifikasi, APK dibangun, dan acceptance perangkat selesai.
 - Catat commit SHA dan URL CI/PR jika tersedia; pending/in-progress bukan success.
+
+
+## Perintah pemilik — percepat penyelesaian proyek dengan inisiatif maksimal (2026-12-18)
+
+Instruksi permanen untuk setiap perintah kerja P/p dan seluruh pengerjaan LuckyPet POS:
+- Lakukan yang terbaik yang dapat dilakukan secara nyata untuk mempercepat proyek sampai selesai; jangan berhenti pada saran, rencana, audit, atau laporan jika implementasi aman dapat langsung dikerjakan.
+- Gunakan seluruh kemampuan dan tool yang tersedia serta relevan, termasuk GitHub connector, GitHub Actions/CI, plugin yang sudah terhubung, skill engineering, analisis repository, dan otomatisasi yang sah. Cari plugin/tool tambahan bila benar-benar membantu; koneksi/instalasi plugin tetap memerlukan tindakan/izin pengguna.
+- Prioritaskan jalur kritis dan fitur operasional yang belum selesai; pecahkan blocker, tutup celah integrasi, perbaiki bug, lengkapi tes, dan terus lanjutkan pekerjaan independen yang aman tanpa menunggu laporan/perintah baru.
+- Kerjakan tugas independen secara paralel jika tidak saling menulis file, API, atau skema yang sama. Untuk dependensi yang beririsan, urutkan implementasi, gunakan batch koheren, dan lakukan konsolidasi agar tidak terjadi konflik atau duplikasi.
+- Sebelum coding, cek branch/HEAD, CI, dokumentasi aturan bisnis dan acceptance, serta implementasi existing. Gunakan kembali screen, repository, komponen, database, dan alur yang ada; hindari membuat fitur/arsitektur duplikat.
+- Pilih langkah tercepat yang tetap dapat dipelihara: perubahan terfokus, reuse, tes terarah, cache CI/build, dan checkpoint yang bermakna. Jangan jalankan APK penuh untuk setiap edit kecil; jalankan tes yang tepat selama pengerjaan, full JVM suite dan integrasi pada batch/milestone, serta build APK dan acceptance perangkat pada checkpoint yang sesuai.
+- Kecepatan tidak boleh dicapai dengan mengarang aturan bisnis, mengurangi coverage tes, mematikan quality gate, menyembunyikan kegagalan, menandai fitur draft sebagai operasional, atau mengklaim verifikasi yang belum terjadi.
+- Setelah setiap batch, laporkan ringkas perubahan konkret, file utama, commit SHA, tes/CI yang benar-benar dijalankan dan hasilnya, batas yang belum diverifikasi, blocker, serta langkah jalur kritis berikutnya. Perbarui roadmap/dokumen progres yang relevan.
+- Terus kerjakan ruang lingkup aman yang tersisa; berhenti hanya saat ada blocker nyata, konflik aturan/data, kebutuhan keputusan pemilik, atau tindakan yang memerlukan approval khusus.
+- Batas approval tetap berlaku: jangan merge, release, deploy, melakukan tindakan destruktif/keamanan kritis, menambah layanan berbayar, atau mengubah arsitektur offline-only tanpa izin eksplisit. Jangan gunakan TinyFish WebView/browser controller.
