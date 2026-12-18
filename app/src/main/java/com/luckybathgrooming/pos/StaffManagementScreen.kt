@@ -70,6 +70,9 @@ fun StaffManagementScreen(
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var selectedForStatus by remember { mutableStateOf<StaffAccountSummary?>(null) }
+    var selectedForPasswordReset by remember { mutableStateOf<StaffAccountSummary?>(null) }
+    var adminCurrentPassword by remember { mutableStateOf("") }
+    var targetNewPassword by remember { mutableStateOf("") }
 
     fun refresh() {
         scope.launch {
@@ -147,6 +150,12 @@ fun StaffManagementScreen(
                             Text(if (user.active) "Nonaktifkan akun" else "Aktifkan akun")
                         }
                     }
+                    if (actor.role == StaffRole.CREATOR || user.role != StaffRole.CREATOR) {
+                        OutlinedButton(
+                            onClick = { selectedForPasswordReset = user; adminCurrentPassword = ""; targetNewPassword = "" },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Ganti / reset kata sandi") }
+                    }
                 }
             }
         }
@@ -185,6 +194,73 @@ fun StaffManagementScreen(
                 }) { Text("Konfirmasi") }
             },
             dismissButton = { TextButton(onClick = { selectedForStatus = null }) { Text("Batal") } }
+        )
+    }
+
+    selectedForPasswordReset?.let { target ->
+        AlertDialog(
+            onDismissRequest = {
+                selectedForPasswordReset = null
+                adminCurrentPassword = ""
+                targetNewPassword = ""
+            },
+            title = { Text("Ganti kata sandi akun") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Target: ${target.displayName} (@${target.username})")
+                    Text("Masukkan kata sandi akun pengelola saat ini untuk verifikasi ulang, lalu kata sandi baru target.")
+                    OutlinedTextField(
+                        value = adminCurrentPassword,
+                        onValueChange = { adminCurrentPassword = it },
+                        label = { Text("Kata sandi Anda saat ini") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = targetNewPassword,
+                        onValueChange = { targetNewPassword = it },
+                        label = { Text("Kata sandi baru target (min. 10)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Kata sandi baru harus berisi huruf dan angka. Perubahan dicatat dalam audit.")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = adminCurrentPassword.isNotBlank() && targetNewPassword.length >= 10,
+                    onClick = {
+                        scope.launch {
+                            try {
+                                authRepository.changePassword(
+                                    actor,
+                                    target.userId,
+                                    adminCurrentPassword.toCharArray(),
+                                    targetNewPassword.toCharArray(),
+                                    System.currentTimeMillis()
+                                )
+                                message = "Kata sandi akun ${target.username} berhasil diperbarui."
+                                selectedForPasswordReset = null
+                                adminCurrentPassword = ""
+                                targetNewPassword = ""
+                                refresh()
+                            } catch (error: Exception) {
+                                message = error.message ?: "Perubahan kata sandi gagal."
+                                adminCurrentPassword = ""
+                            }
+                        }
+                    }
+                ) { Text("Simpan kata sandi baru") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    selectedForPasswordReset = null
+                    adminCurrentPassword = ""
+                    targetNewPassword = ""
+                }) { Text("Batal") }
+            }
         )
     }
 }

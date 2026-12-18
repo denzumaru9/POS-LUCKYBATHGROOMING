@@ -238,4 +238,23 @@ class AuthRepositoryRoomTest {
         assertFalse(event.details.contains("not-a-user") || event.details.contains("salah12345"))
     }
 
+
+    @Test
+    fun adminCanResetStaffPasswordOnlyAfterReauthenticationAndAudit() = runBlocking {
+        val adminId = repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
+        val admin = AuthenticatedUser(adminId, "Admin Utama", "admin", StaffRole.ADMIN)
+        val cashierId = repository.createStaff(admin, "Kasir", "kasir.reset", "kasir123456".toCharArray(), StaffRole.KASIR, 2L)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.changePassword(admin, cashierId, "salah12345".toCharArray(), "baruKasir12345".toCharArray(), 3L)
+            }
+        }
+        repository.changePassword(admin, cashierId, "rahasia1234".toCharArray(), "baruKasir12345".toCharArray(), 4L)
+        assertTrue(repository.login("kasir.reset", "baruKasir12345".toCharArray(), 5L) is LoginResult.Success)
+        val event = database.auditEventDao().latest(10).first { it.eventType == "PASSWORD_CHANGED" }
+        assertEquals(adminId, event.actorUserId)
+        assertEquals(cashierId, event.subjectUserId)
+    }
+
 }
