@@ -31,11 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BoardingStayEntity
+import com.luckybathgrooming.pos.data.local.BoardingRoomEntity
 import com.luckybathgrooming.pos.data.repository.BoardingClass
 import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
+import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -50,11 +53,14 @@ fun BoardingStayScreen(
     customerRepository: CustomerCatRepository,
     boardingRepository: BoardingStayRepository,
     transactionRepository: TransactionRepository,
+    roomRepository: BoardingRoomRepository,
     onBack: () -> Unit
 ) {
     val customers by customerRepository.observeCustomers().collectAsState(initial = emptyList())
     val stays by boardingRepository.observeStays().collectAsState(initial = emptyList())
     val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
+    val rooms by roomRepository.observeRooms().collectAsState(initial = emptyList())
+    val activeRooms = rooms.filter { it.active }
     val selectedBills = remember { mutableStateMapOf<Long, Long>() }
     var selectedCustomerId by remember { mutableStateOf<Long?>(null) }
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
@@ -63,6 +69,12 @@ fun BoardingStayScreen(
     var selectedClass by remember { mutableStateOf(BoardingClass.NORMAL) }
     var customerMenu by remember { mutableStateOf(false) }
     var catMenu by remember { mutableStateOf(false) }
+    var roomMenu by remember { mutableStateOf(false) }
+    var selectedRoomId by remember { mutableStateOf<Long?>(null) }
+    var roomCode by remember { mutableStateOf("") }
+    var roomName by remember { mutableStateOf("") }
+    var roomCapacity by remember { mutableStateOf("1") }
+    var editingRoomId by remember { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf("") }
     var busyStayId by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
@@ -78,6 +90,46 @@ fun BoardingStayScreen(
             TextButton(onClick = onBack) { Text("Kembali") }
         }
         Text("Check-in menyimpan tarif snapshot; checkout otomatis membuat bill POS status belum dibayar.")
+        if (actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            Text("Master kamar penitipan", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(roomCode, { roomCode = it }, label = { Text("Kode kamar *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(roomName, { roomName = it }, label = { Text("Nama kamar *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(roomCapacity, { roomCapacity = it.filter(Char::isDigit).take(3) }, label = { Text("Kapasitas kucing *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    scope.launch {
+                        message = try {
+                            roomRepository.saveRoom(actor, editingRoomId ?: 0L, roomCode, roomName, roomCapacity.toIntOrNull() ?: 0, System.currentTimeMillis())
+                            roomCode = ""; roomName = ""; roomCapacity = "1"; editingRoomId = null
+                            "Master kamar berhasil disimpan."
+                        } catch (error: Exception) { error.message ?: "Simpan kamar gagal." }
+                    }
+                }, enabled = roomCode.isNotBlank() && roomName.isNotBlank()) { Text(if (editingRoomId == null) "Tambah kamar" else "Simpan perubahan") }
+                if (editingRoomId != null) OutlinedButton(onClick = {
+                    editingRoomId = null; roomCode = ""; roomName = ""; roomCapacity = "1"
+                }) { Text("Batal edit") }
+            }
+            rooms.forEach { room ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${room.roomCode} • ${room.name} • kapasitas ${room.capacity}")
+                        Text(if (room.active) "Aktif" else "Nonaktif", style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                editingRoomId = room.roomId; roomCode = room.roomCode; roomName = room.name; roomCapacity = room.capacity.toString()
+                            }) { Text("Ubah") }
+                            if (room.active) TextButton(onClick = {
+                                scope.launch {
+                                    message = try { roomRepository.deactivateRoom(actor, room.roomId, System.currentTimeMillis()); "Kamar ${room.roomCode} dinonaktifkan." }
+                                    catch (error: Exception) { error.message ?: "Nonaktifkan kamar gagal." }
+                                }
+                            }) { Text("Nonaktifkan") }
+                        }
+                    }
+                }
+            }
+        }
+
         OutlinedButton(onClick = { customerMenu = true }, modifier = Modifier.fillMaxWidth()) {
             Text(selectedCustomer?.name ?: "Pilih customer")
         }
@@ -101,16 +153,33 @@ fun BoardingStayScreen(
                 })
             }
         }
+        if (activeRooms.isNotEmpty()) {
+            OutlinedButton(onClick = { roomMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(activeRooms.firstOrNull { it.roomId == selectedRoomId }?.let { "Kamar: ${it.roomCode} • ${it.name}" } ?: "Pilih kamar penitipan *")
+            }
+            DropdownMenu(expanded = roomMenu, onDismissRequest = { roomMenu = false }) {
+                activeRooms.forEach { room ->
+                    val occupied = stays.count { it.status == "ACTIVE" && it.roomId == room.roomId }
+                    DropdownMenuItem(
+                        text = { Text("${room.roomCode} • ${room.name} • ${occupied}/${room.capacity}") },
+                        enabled = occupied < room.capacity,
+                        onClick = { selectedRoomId = room.roomId; roomMenu = false }
+                    )
+                }
+            }
+        } else {
+            Text("Belum ada kamar aktif. Admin/Creator perlu menambahkan kamar sebelum check-in.")
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { RadioButton(selected = selectedClass == BoardingClass.NORMAL, onClick = { selectedClass = BoardingClass.NORMAL }); Text("Normal") }
             Row { RadioButton(selected = selectedClass == BoardingClass.VIP, onClick = { selectedClass = BoardingClass.VIP }); Text("VIP") }
         }
         Button(
-            enabled = selectedCustomerId != null && selectedCatId != null,
+            enabled = selectedCustomerId != null && selectedCatId != null && selectedRoomId != null,
             onClick = {
                 scope.launch {
                     message = try {
-                        val id = boardingRepository.checkIn(actor, selectedCustomerId!!, selectedCatId!!, selectedClass, System.currentTimeMillis())
+                        val id = boardingRepository.checkIn(actor, selectedCustomerId!!, selectedCatId!!, selectedClass, System.currentTimeMillis(), selectedRoomId)
                         "Check-in berhasil (#$id). Tarif harian tersimpan sebagai snapshot."
                     } catch (error: Exception) {
                         error.message ?: "Check-in gagal."

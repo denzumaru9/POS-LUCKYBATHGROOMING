@@ -197,6 +197,7 @@ private fun PosApp() {
                                 customerRepository = repository,
                                 boardingRepository = appContainer.boardingStayRepository,
                                 transactionRepository = transactionRepository,
+                                roomRepository = appContainer.boardingRoomRepository,
                                 onBack = { showBoardingStays = false }
                             )
                         } else if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.KASIR) {
