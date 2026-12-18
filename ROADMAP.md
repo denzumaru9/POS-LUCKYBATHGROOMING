@@ -391,3 +391,12 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Repository menyediakan baca/simpan tarif, menolak nominal negatif dan sesi yang bukan sesi login aktif. Dependency didaftarkan pada PosAppContainer.
 - Test Room/Robolectric ditambahkan untuk nilai awal belum dikonfigurasi, simpan/baca, audit, nominal negatif, sesi tidak valid, serta Admin nonaktif.
 - Ini backend master data awal saja: belum ada UI pengaturan, tarif belum diterapkan ke perhitungan durasi/check-out penitipan, belum ada snapshot tarif pada transaksi, dan CI setelah commit batch ini masih menunggu. Tahap 4/6 tetap berjalan.
+
+
+## UI master tarif Penitipan — 2026-12-18
+
+- Screen Admin/Creator untuk mengubah tarif VIP dan Normal per hari telah ditambahkan pada `BoardingRateSettingsScreen.kt` dan dihubungkan dari menu Lainnya.
+- UI membaca/menyimpan melalui repository lokal Room yang menegakkan sesi aktif, role Admin/Creator, nominal non-negatif, dan audit mutasi.
+- Nilai 0 ditampilkan sebagai belum dikonfigurasi; tidak ada tarif default bisnis yang diasumsikan.
+- UI menjelaskan batasan saat ini: tarif masih master data saja dan belum otomatis diterapkan ke check-in, durasi, checkout, bill, atau snapshot transaksi.
+- Commit layar: `488af77bb2c70d96aae2afc52928fc1a25288795`; wiring MainActivity: `c16c3d3dcebc8ad087519163e01187747fd6d7f1`. CI untuk batch UI/wiring baru belum diverifikasi.
