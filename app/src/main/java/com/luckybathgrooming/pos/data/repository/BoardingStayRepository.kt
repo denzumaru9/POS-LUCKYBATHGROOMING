@@ -225,5 +225,12 @@ class BoardingStayRepository(
         require(isCurrentSession(actor)) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
         }
+        require(actor.role in setOf(
+            com.luckybathgrooming.pos.security.StaffRole.CREATOR,
+            com.luckybathgrooming.pos.security.StaffRole.ADMIN,
+            com.luckybathgrooming.pos.security.StaffRole.KASIR
+        )) {
+            "Role Karyawan tidak diizinkan mengelola penitipan."
+        }
     }
 }
