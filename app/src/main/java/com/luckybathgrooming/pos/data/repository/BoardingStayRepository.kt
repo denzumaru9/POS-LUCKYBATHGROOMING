@@ -46,7 +46,7 @@ class BoardingStayRepository(
         catId: Long,
         boardingClass: BoardingClass,
         nowEpochMillis: Long
-    ): Long {
+    ): Long = database.withTransaction {
         requireCurrentSession(actor)
         require(customerId > 0L && catId > 0L) { "Customer dan kucing wajib dipilih." }
         require(nowEpochMillis >= 0L) { "Waktu check-in tidak valid." }
@@ -83,7 +83,7 @@ class BoardingStayRepository(
             )
         )
         require(id > 0L) { "Check-in ditolak: sesi tidak aktif atau kucing sudah memiliki stay aktif." }
-        return id
+        id
     }
 
     suspend fun checkout(
