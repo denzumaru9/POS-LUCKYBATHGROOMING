@@ -1,5 +1,6 @@
 package com.luckybathgrooming.pos.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -12,7 +13,7 @@ data class EmployeeEntity(
  val active: Boolean = true,
  val createdAtEpochMillis: Long,
  val updatedAtEpochMillis: Long,
- val dailyWageRupiah: Long = 0L
+ @ColumnInfo(defaultValue = "0") val dailyWageRupiah: Long = 0L
 )
 
 @Entity(tableName = "wage_ledger", indices = [Index("employeeId"), Index("sourceTransactionId"), Index("occurredAtEpochMillis")])
