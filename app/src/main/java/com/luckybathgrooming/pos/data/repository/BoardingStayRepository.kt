@@ -1,0 +1,128 @@
+package com.luckybathgrooming.pos.data.repository
+
+import com.luckybathgrooming.pos.data.local.AuditEventEntity
+import com.luckybathgrooming.pos.data.local.BoardingRateSettingsDao
+import com.luckybathgrooming.pos.data.local.BoardingStayDao
+import com.luckybathgrooming.pos.data.local.BoardingStayEntity
+import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.domain.BoardingDurationCalculator
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import kotlinx.coroutines.flow.Flow
+
+enum class BoardingClass(val storedValue: String) {
+    VIP("VIP"),
+    NORMAL("NORMAL")
+}
+
+data class BoardingCheckoutQuote(
+    val stayId: Long,
+    val checkOutEpochMillis: Long,
+    val billableDays: Long,
+    val dailyRateSnapshotRupiah: Long,
+    val totalAmountRupiah: Long
+)
+
+/**
+ * Local boarding domain boundary. Session validation is performed here and the
+ * active-account, stay mutation and audit are rechecked/written atomically in Room.
+ * This layer records a checkout total; linking it into a POS bill is a separate
+ * operation and must not be represented as complete until implemented.
+ */
+class BoardingStayRepository(
+    private val stayDao: BoardingStayDao,
+    private val customerCatDao: CustomerCatDao,
+    private val rateDao: BoardingRateSettingsDao,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean
+) {
+    fun observeStays(): Flow<List<BoardingStayEntity>> = stayDao.observeAll()
+
+    suspend fun checkIn(
+        actor: AuthenticatedUser,
+        customerId: Long,
+        catId: Long,
+        boardingClass: BoardingClass,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(customerId > 0L && catId > 0L) { "Customer dan kucing wajib dipilih." }
+        require(nowEpochMillis >= 0L) { "Waktu check-in tidak valid." }
+        val customer = customerCatDao.getCustomer(customerId)
+            ?: throw IllegalArgumentException("Customer tidak ditemukan.")
+        val cat = customerCatDao.getCat(catId)
+            ?: throw IllegalArgumentException("Kucing tidak ditemukan.")
+        require(cat.customerId == customer.customerId) {
+            "Kucing yang dipilih bukan milik customer ini."
+        }
+        val rates = rateDao.getCurrent()
+        val rate = when (boardingClass) {
+            BoardingClass.VIP -> rates?.vipRateRupiahPerDay ?: 0L
+            BoardingClass.NORMAL -> rates?.normalRateRupiahPerDay ?: 0L
+        }
+        require(rate > 0L) { "Tarif kelas penitipan belum dikonfigurasi Admin/Creator." }
+        val id = stayDao.checkInAuthorized(
+            actorId = actor.userId,
+            expectedRole = actor.role.name,
+            stay = BoardingStayEntity(
+                customerId = customerId,
+                catId = catId,
+                boardingClass = boardingClass.storedValue,
+                checkInEpochMillis = nowEpochMillis,
+                dailyRateSnapshotRupiah = rate,
+                createdByUserId = actor.userId
+            ),
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = null,
+                eventType = "BOARDING_CHECKIN",
+                details = "check-in request",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        require(id > 0L) { "Check-in ditolak: sesi tidak aktif atau kucing sudah memiliki stay aktif." }
+        return id
+    }
+
+    suspend fun checkout(
+        actor: AuthenticatedUser,
+        stayId: Long,
+        checkOutEpochMillis: Long
+    ): BoardingCheckoutQuote {
+        requireCurrentSession(actor)
+        require(stayId > 0L) { "ID stay tidak valid." }
+        require(checkOutEpochMillis >= 0L) { "Waktu checkout tidak valid." }
+        val stay = stayDao.getById(stayId)
+            ?: throw IllegalArgumentException("Data penitipan tidak ditemukan.")
+        require(stay.status == "ACTIVE") { "Stay sudah checkout atau tidak aktif." }
+        val days = BoardingDurationCalculator.billableDays(stay.checkInEpochMillis, checkOutEpochMillis)
+        val total = Math.multiplyExact(days, stay.dailyRateSnapshotRupiah)
+        val saved = stayDao.checkoutAuthorized(
+            actorId = actor.userId,
+            expectedRole = actor.role.name,
+            stayId = stayId,
+            checkoutAt = checkOutEpochMillis,
+            billableDays = days,
+            totalAmount = total,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = null,
+                eventType = "BOARDING_CHECKOUT",
+                details = "checkout request",
+                occurredAtEpochMillis = checkOutEpochMillis
+            )
+        )
+        require(saved) { "Checkout ditolak: sesi tidak aktif atau stay sudah diproses." }
+        return BoardingCheckoutQuote(
+            stayId = stayId,
+            checkOutEpochMillis = checkOutEpochMillis,
+            billableDays = days,
+            dailyRateSnapshotRupiah = stay.dailyRateSnapshotRupiah,
+            totalAmountRupiah = total
+        )
+    }
+
+    private fun requireCurrentSession(actor: AuthenticatedUser) {
+        require(isCurrentSession(actor)) {
+            "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
+        }
+    }
+}
