@@ -100,6 +100,7 @@ class BoardingStayRepositoryRoomTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.checkIn(admin, anotherCustomer, catId, BoardingClass.VIP, 10L) }
         }
+        Unit
     }
 
     @Test
@@ -124,5 +125,6 @@ class BoardingStayRepositoryRoomTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.checkout(admin, id, 100L + 7L * 60L * 60L * 1000L) }
         }
+        Unit
     }
 }
