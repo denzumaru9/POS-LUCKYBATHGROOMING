@@ -23,11 +23,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BoardingRoomEntity::class,
         FinanceEntryEntity::class,
         EmployeeEntity::class,
+        EmployeeAdvanceEntity::class,
+        EmployeeAdvanceRepaymentEntity::class,
         WageLedgerEntity::class,
         WagePayoutEntity::class,
         BackupJobEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -332,6 +334,37 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE employees ADD COLUMN dailyWageRupiah INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("""CREATE TABLE IF NOT EXISTS employee_advances (
+                    advanceId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    employeeId INTEGER NOT NULL,
+                    amountRupiah INTEGER NOT NULL,
+                    description TEXT NOT NULL,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    createdByUserId INTEGER NOT NULL,
+                    approvedByUserId INTEGER NOT NULL
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_employee_advances_employeeId ON employee_advances(employeeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_employee_advances_createdAtEpochMillis ON employee_advances(createdAtEpochMillis)")
+                database.execSQL("""CREATE TABLE IF NOT EXISTS employee_advance_repayments (
+                    repaymentId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    advanceId INTEGER NOT NULL,
+                    employeeId INTEGER NOT NULL,
+                    amountRupiah INTEGER NOT NULL,
+                    paymentMethod TEXT NOT NULL,
+                    reference TEXT NOT NULL,
+                    paidAtEpochMillis INTEGER NOT NULL,
+                    recordedByUserId INTEGER NOT NULL
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_employee_advance_repayments_employeeId ON employee_advance_repayments(employeeId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_employee_advance_repayments_advanceId ON employee_advance_repayments(advanceId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_employee_advance_repayments_paidAtEpochMillis ON employee_advance_repayments(paidAtEpochMillis)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -361,7 +394,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }

@@ -8,6 +8,7 @@ import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.repository.FinanceEntryRepository
+import com.luckybathgrooming.pos.data.repository.PayrollRepository
 import com.luckybathgrooming.pos.security.AuthRepository
 
 /**
@@ -29,6 +30,7 @@ class PosAppContainer(context: Context) {
         BoardingRoomRepository(database.boardingRoomDao()) { authRepository.isCurrentSession(it) }
     val calendarOccupancyDao = database.calendarOccupancyDao()
     val payrollDao = database.payrollDao()
+    val payrollRepository: PayrollRepository = PayrollRepository(database.payrollDao()) { authRepository.isCurrentSession(it) }
     val financeReportDao = database.financeReportDao()
     val backupJobDao = database.backupJobDao()
     val financeEntryRepository: FinanceEntryRepository =
