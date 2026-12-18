@@ -69,3 +69,14 @@ Helper script adalah guardrail untuk alur kerja, bukan pengganti review diff, te
 - Lightweight workflow `Batch Push Guard Test` run #50233836479 succeeded on commit `dea236f5ef185fceb96c625c09e5269b84aeeedf`.
 - Isolated integration test confirms one-commit normal push is blocked, explicit exception is accepted, and multi-commit batch push succeeds. It used a temporary local bare remote, not the POS repository remote.
 - Android JVM CI for the HPP/security batch is separate and still running; guard test success does not validate Android code.
+
+
+## CI validation split — fast push, full suite at checkpoint (2026-12-18)
+
+The Android Actions workflow separates source compilation from test execution:
+- Every relevant push/PR compiles production Kotlin and JVM test sources (compileDebugKotlin, compileDebugUnitTestKotlin, and compileDebugUnitTestJavaWithJavac). This catches compile/API/type errors without executing the slower JVM/Robolectric suite.
+- The full testDebugUnitTest suite runs only when a maintainer manually dispatches the workflow with Run full JVM tests enabled, or when Build debug APK is enabled. APK checkpoint always runs the full JVM suite first.
+- Documentation-only changes remain outside Android workflow path filters.
+- For each coherent logic/security/database batch, run focused tests during implementation and dispatch one full-suite checkpoint before marking that batch validated. A fast compile-only CI result must never be reported as a passing JVM test suite.
+- If a fast compile fails, fix it before proceeding to a full-suite checkpoint. Never use compile-only CI as final release evidence.
+- The workflow dispatch is a deliberate quality checkpoint; do not run it for every small edit.

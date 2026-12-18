@@ -438,3 +438,12 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Konfigurasi Android 12+ diperbaiki agar atribut native splash berada pada SplashTheme yang benar, bukan AppTheme; adaptive launcher icon diarahkan ke vector mark LuckyPet. Perubahan ada pada commit ca8190ea4a4b6222909beeb8129240c4a8dc751f.
 - Artwork raster resmi belum terpasang; vector mark adalah fallback sementara dan tidak menggantikan artwork final dari pemilik.
 - Acceptance Tahap 2 tetap menunggu CI lulus, build APK pada checkpoint, instalasi dan uji first-launch/splash/navigasi, persistensi Room setelah restart, operasi offline, serta uji perangkat fisik vivo Y16.
+
+
+## Kebijakan CI JVM cepat — 2026-12-18
+
+- Push/PR kode Android menjalankan kompilasi kode Kotlin produksi dan sumber tes JVM, tanpa mengeksekusi seluruh suite JVM yang lambat.
+- Seluruh suite JVM dijalankan satu kali pada checkpoint batch logika/keamanan/database melalui Actions → Android Build → centang Run full JVM tests.
+- Jika checkpoint juga memilih Build debug APK, workflow otomatis menjalankan seluruh tes JVM terlebih dahulu, baru membangun dan mengunggah APK.
+- Hasil kompilasi cepat bukan bukti tes JVM lulus. Batch fitur logika/database baru boleh dinyatakan tervalidasi setelah full JVM checkpoint sukses.
+- Tidak ada tes yang dihapus atau dilemahkan; perubahan ini hanya mengatur kapan suite lengkap dijalankan.

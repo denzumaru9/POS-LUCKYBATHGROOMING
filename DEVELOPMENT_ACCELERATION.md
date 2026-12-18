@@ -110,3 +110,13 @@ Pola ini wajib dijalankan pada setiap batch pengembangan normal:
 - Setelah push, cek workflow yang memvalidasi SHA terbaru; jangan menunggu pasif bila ada pekerjaan independen yang aman.
 
 Kepatuhan diperiksa pada laporan tiap batch: jumlah commit lokal, satu push batch atau alasan pengecualian, SHA yang dipush, dan CI run/result aktual.
+
+
+## CI fast lane — compile each push, full JVM suite by checkpoint (2026-12-18)
+
+The Android workflow now uses two validation levels:
+1. Relevant push/PR: compile production Kotlin and JVM test sources only. This is a fast compile/API/type gate, not a test pass.
+2. Coherent logic/security/database checkpoint: manually dispatch Android Build with Run full JVM tests enabled. Run once per batch, after focused tests and code review.
+3. Device-testing checkpoint: enable Build debug APK; the workflow automatically executes the full JVM suite before assembling and uploading the APK.
+
+Do not dispatch the full suite for docs-only or trivial UI/resource edits. Do not declare a logic/database batch validated until its full JVM checkpoint has passed. Compile-only CI must be reported explicitly as compile validation, never as unit-test success.

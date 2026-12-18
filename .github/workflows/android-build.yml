@@ -3,8 +3,13 @@ name: Android Build
 on:
   workflow_dispatch:
     inputs:
+      run_jvm_tests:
+        description: "Run the full JVM unit-test suite (use at a coherent logic/security/database checkpoint)"
+        required: false
+        type: boolean
+        default: false
       build_apk:
-        description: "Build and upload debug APK (slower; use only at a device-testing checkpoint)"
+        description: "Build and upload debug APK; automatically runs the full JVM suite first"
         required: false
         type: boolean
         default: false
@@ -53,7 +58,7 @@ concurrency:
 
 jobs:
   assemble-debug:
-    name: Unit tests and assemble debug APK
+    name: Fast compile validation; optional full JVM tests and APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -77,7 +82,15 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Run JVM unit tests
+      # Every push/PR compiles production Kotlin and JVM test sources without
+      # executing the slower Robolectric/JVM test suite.
+      - name: Compile production and JVM test sources
+        run: gradle --no-daemon compileDebugKotlin compileDebugUnitTestKotlin compileDebugUnitTestJavaWithJavac
+
+      # Execute the full suite only at an explicit checkpoint. Building an APK
+      # always implies a full test run first.
+      - name: Run full JVM unit tests (manual checkpoint)
+        if: github.event_name == 'workflow_dispatch' && (inputs.run_jvm_tests == true || inputs.build_apk == true)
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK (manual checkpoint only)
