@@ -259,3 +259,14 @@ Read-only code review at head `5591e62aa78694a51be648dc6f69aa76e431d73c` confirm
 6. Update constructors/callers/test fixtures as one coherent change; run focused tests then one full JVM suite checkpoint. Review Room schema/migration only if fields or constraints actually change. APK build remains deferred until device checkpoint.
 
 **Status:** this is a reviewed implementation blueprint, not a code change or proof of enforcement. No business write-path security code was altered in this documentation-only step.
+
+## Reconciliation of recent main-side business-rule commits — 2026-12-18
+
+Compared the 7 commits on `main` after the shared merge base with the feature branch. Five are documentation decisions enforcing customer-first cat registration; two are read-only Autonomous Engineering A1/A2 workflow/document additions. The feature branch already contains the A1/A2 files and corresponding autonomy docs, so those two workflow commits do not need to be blindly cherry-picked/merged.
+
+The customer-first rule was missing/less explicit in feature-branch copies of three business documents. It has now been aligned in:
+- `RULES.md` — section 12.1 requires customer selection/registration before cat entry, valid customer_id, and rejection of orphan cat saves.
+- `BUSINESS_RULES_PENDING.md` — records the same rule as settled business behavior, not an open decision.
+- `SYSTEM_FLOW.md` — flow directs the user to create/select a customer first and rejects cat save without valid customer_id.
+
+The rule was consolidated to avoid duplicate numbering in RULES.md. This is documentation reconciliation only; no database/UI enforcement is claimed from these doc commits. Runtime implementation still needs tests verifying the repository/Room write boundary rejects missing or invalid customer relations.
