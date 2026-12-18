@@ -1,0 +1,40 @@
+package com.luckybathgrooming.pos
+
+import android.content.Context
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.repository.BoardingRateSettingsRepository
+import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
+import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
+import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
+import com.luckybathgrooming.pos.data.repository.TransactionRepository
+import com.luckybathgrooming.pos.data.repository.FinanceEntryRepository
+import com.luckybathgrooming.pos.data.repository.PayrollRepository
+import com.luckybathgrooming.pos.security.AuthRepository
+
+/**
+ * Application composition root for local-only dependencies.
+ * Keeps one Room database instance and builds repositories from its DAOs.
+ * No network, cloud, or remote service dependency is registered here.
+ */
+class PosAppContainer(context: Context) {
+    val database: PosDatabase = PosDatabase.getInstance(context.applicationContext)
+    val customerCatRepository: CustomerCatRepository =
+        CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database)
+    val transactionRepository: TransactionRepository =
+        TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database, { authRepository.isCurrentSession(it) }, enforceCurrentSession = true)
+    val authRepository: AuthRepository =
+        AuthRepository(database.staffUserDao(), database.auditEventDao(), database)
+    val boardingRateSettingsRepository: BoardingRateSettingsRepository =
+        BoardingRateSettingsRepository(database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
+    val boardingRoomRepository: BoardingRoomRepository =
+        BoardingRoomRepository(database.boardingRoomDao()) { authRepository.isCurrentSession(it) }
+    val calendarOccupancyDao = database.calendarOccupancyDao()
+    val payrollDao = database.payrollDao()
+    val payrollRepository: PayrollRepository = PayrollRepository(database.payrollDao()) { authRepository.isCurrentSession(it) }
+    val financeReportDao = database.financeReportDao()
+    val backupJobDao = database.backupJobDao()
+    val financeEntryRepository: FinanceEntryRepository =
+        FinanceEntryRepository(database.financeEntryDao()) { authRepository.isCurrentSession(it) }
+    val boardingStayRepository: BoardingStayRepository =
+        BoardingStayRepository(database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(), transactionRepository, database) { authRepository.isCurrentSession(it) }
+}

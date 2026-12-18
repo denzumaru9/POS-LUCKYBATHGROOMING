@@ -1,0 +1,211 @@
+package com.luckybathgrooming.pos.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TransactionDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertTransaction(transaction: PosTransactionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertLines(lines: List<TransactionLineEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertPayment(payment: TransactionPaymentEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAuditEvent(event: AuditEventEntity): Long
+
+    @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorUserId AND active = 1 AND role = :actorRole")
+    suspend fun countActiveActor(actorUserId: Long, actorRole: String): Int
+
+    private suspend fun requireActiveActor(actorUserId: Long?, actorRole: String?) {
+        if (actorRole != null) {
+            require(actorRole in setOf("CREATOR", "ADMIN", "KASIR")) {
+                "Role ini tidak diizinkan menjalankan transaksi POS."
+            }
+            require(actorUserId != null && countActiveActor(actorUserId, actorRole) == 1) {
+                "Aktor tidak aktif atau role tidak lagi valid."
+            }
+        }
+    }
+
+    @Transaction
+    suspend fun insertCompleteBill(
+        transaction: PosTransactionEntity,
+        lines: List<TransactionLineEntity>,
+        payment: TransactionPaymentEntity?,
+        audit: AuditEventEntity? = null,
+        actorUserId: Long? = audit?.actorUserId,
+        actorRole: String? = null
+    ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit == null || audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor transaksi."
+        }
+        require(lines.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
+        val normalizedLines = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
+        require(transaction.subtotal >= 0L && transaction.totalAmount >= 0L) {
+            "Total transaksi tidak valid."
+        }
+        require(transaction.subtotal == transaction.totalAmount) {
+            "Subtotal dan total transaksi tidak sesuai."
+        }
+        val calculatedTotal = normalizedLines.fold(0L) { total, line ->
+            require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
+            require(line.quantity > 0) { "Kuantitas harus lebih dari nol." }
+            require(line.unitPriceSnapshot >= 0L) { "Harga item tidak valid." }
+            if (ServiceCatalogCategory.requiresCat(line.category)) {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            if (line.catId != null) {
+                require(getCatCustomerId(line.catId) == transaction.customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
+            val calculatedLineTotal = Math.multiplyExact(line.quantity.toLong(), line.unitPriceSnapshot)
+            require(line.lineTotalSnapshot == calculatedLineTotal) {
+                "Subtotal item tidak sesuai dengan kuantitas dan harga."
+            }
+            Math.addExact(total, calculatedLineTotal)
+        }
+        require(calculatedTotal == transaction.totalAmount) {
+            "Total bill tidak sesuai dengan rincian item."
+        }
+        if (payment != null) {
+            require(payment.amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
+            require(payment.method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+            require(payment.amount <= transaction.totalAmount) {
+                "Pembayaran awal tidak boleh melebihi total bill."
+            }
+        }
+        val expectedStatus = paymentStatus(
+            transaction.totalAmount,
+            payment?.amount ?: 0L
+        )
+        require(transaction.status == expectedStatus) { "Status transaksi tidak sesuai dengan pembayaran awal." }
+        val transactionId = insertTransaction(transaction)
+        insertLines(normalizedLines.map { it.copy(transactionId = transactionId) })
+        if (payment != null) insertPayment(payment.copy(transactionId = transactionId))
+        if (audit != null) insertAuditEvent(audit.copy(subjectUserId = transactionId))
+        return transactionId
+    }
+
+    @Query("SELECT * FROM pos_transactions WHERE transactionId = :transactionId LIMIT 1")
+    suspend fun getTransaction(transactionId: Long): PosTransactionEntity?
+
+    @Query("SELECT customerId FROM cats WHERE catId = :catId LIMIT 1")
+    suspend fun getCatCustomerId(catId: Long): Long?
+
+    @Query("UPDATE pos_transactions SET status = :status WHERE transactionId = :transactionId")
+    suspend fun updateStatus(transactionId: Long, status: String)
+
+    @Query("UPDATE pos_transactions SET subtotal = :total, totalAmount = :total, status = :status WHERE transactionId = :transactionId")
+    suspend fun updateTotals(transactionId: Long, total: Long, status: String)
+
+    @Transaction
+    suspend fun appendPayment(
+        transactionId: Long,
+        amount: Long,
+        method: String,
+        receivedAtEpochMillis: Long,
+        reference: String,
+        actorUserId: Long? = null,
+        audit: AuditEventEntity? = null,
+        actorRole: String? = null
+    ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit == null || audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor pembayaran."
+        }
+        require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
+        require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val newPaid = Math.addExact(alreadyPaid, amount)
+        require(newPaid <= transaction.totalAmount) {
+            "Pembayaran melebihi sisa tagihan."
+        }
+        val paymentId = insertPayment(
+            TransactionPaymentEntity(
+                transactionId = transactionId,
+                amount = amount,
+                method = method,
+                receivedAtEpochMillis = receivedAtEpochMillis,
+                reference = reference,
+                recordedByUserId = actorUserId
+            )
+        )
+        updateStatus(transactionId, paymentStatus(transaction.totalAmount, newPaid))
+        if (audit != null) insertAuditEvent(audit)
+        return paymentId
+    }
+
+    @Transaction
+    suspend fun appendLinesToBill(
+        transactionId: Long,
+        lines: List<TransactionLineEntity>,
+        actorUserId: Long,
+        actorRole: String,
+        audit: AuditEventEntity
+    ): Long {
+        requireActiveActor(actorUserId, actorRole)
+        require(audit.actorUserId == actorUserId) {
+            "Aktor audit tidak sesuai dengan aktor transaksi."
+        }
+        require(lines.isNotEmpty()) { "Minimal satu item harus ditambahkan ke bill." }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "PAID") {
+            "Item tidak dapat ditambahkan ke bill yang sudah lunas."
+        }
+        val normalized = lines.map { line ->
+            val category = ServiceCatalogCategory.normalize(line.category)
+                ?: throw IllegalArgumentException("Kategori item harus Grooming, Penitipan, atau Lainnya.")
+            line.copy(category = category)
+        }
+        val addedTotal = normalized.fold(0L) { total, line ->
+            require(line.itemNameSnapshot.isNotBlank()) { "Nama item wajib diisi." }
+            require(line.quantity > 0 && line.unitPriceSnapshot >= 0L) { "Kuantitas atau harga item tidak valid." }
+            if (ServiceCatalogCategory.requiresCat(line.category)) {
+                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+            }
+            if (line.catId != null) {
+                require(getCatCustomerId(line.catId) == transaction.customerId) {
+                    "Kucing tidak terdaftar pada customer transaksi ini."
+                }
+            }
+            val lineTotal = Math.multiplyExact(line.quantity.toLong(), line.unitPriceSnapshot)
+            require(line.lineTotalSnapshot == lineTotal) { "Subtotal item tidak sesuai." }
+            Math.addExact(total, lineTotal)
+        }
+        val newTotal = Math.addExact(transaction.totalAmount, addedTotal)
+        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment ->
+            Math.addExact(total, payment.amount)
+        }
+        val newStatus = paymentStatus(newTotal, alreadyPaid)
+        insertLines(normalized.map { it.copy(transactionId = transactionId) })
+        updateTotals(transactionId, newTotal, newStatus)
+        insertAuditEvent(audit.copy(subjectUserId = transactionId))
+        return transactionId
+    }
+
+    @Query("SELECT * FROM pos_transactions ORDER BY createdAtEpochMillis DESC")
+    fun observeTransactions(): Flow<List<PosTransactionEntity>>
+
+    @Query("SELECT * FROM transaction_lines WHERE transactionId = :transactionId ORDER BY lineId")
+    suspend fun getLines(transactionId: Long): List<TransactionLineEntity>
+
+    @Query("SELECT * FROM transaction_payments WHERE transactionId = :transactionId ORDER BY receivedAtEpochMillis")
+    suspend fun getPayments(transactionId: Long): List<TransactionPaymentEntity>
+}
