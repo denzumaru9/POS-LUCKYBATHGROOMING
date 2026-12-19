@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -29,7 +30,17 @@ fun AuthGateScreen(
         Spacer(Modifier.height(8.dp))
         Text(if (hasUsers) "Masuk ke akun petugas" else "Penyiapan awal • Buat akun Admin")
         Spacer(Modifier.height(20.dp))
-        if (loading || busy) CircularProgressIndicator()
+        if (loading || busy) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Memproses autentikasi…")
+            }
+        }
         else {
             if (!hasUsers) {
                 OutlinedTextField(displayName, { displayName = it }, label = { Text("Nama Admin") }, modifier = Modifier.fillMaxWidth(), singleLine = true)

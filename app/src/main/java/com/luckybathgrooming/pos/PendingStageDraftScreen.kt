@@ -1,8 +1,6 @@
 package com.luckybathgrooming.pos
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -39,7 +37,7 @@ fun PendingStageDraftScreen(stage: Int, onBack: () -> Unit) {
         else -> "Rancangan Modul"
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack) { Text("← Kembali ke spesifikasi modul") }
         Text(title, color = DraftInk, fontSize = 21.sp)
         Surface(color = Color(0xFFFFF5E5), shape = MaterialTheme.shapes.medium) {
