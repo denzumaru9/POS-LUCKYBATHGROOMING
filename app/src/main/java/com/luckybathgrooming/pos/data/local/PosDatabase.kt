@@ -496,6 +496,16 @@ abstract class PosDatabase : RoomDatabase() {
                 )
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_refunds_transactionId ON transaction_refunds(transactionId)")
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_refunds_occurredAtEpochMillis ON transaction_refunds(occurredAtEpochMillis)")
+                database.execSQL("""
+                    UPDATE business_profile
+                    SET businessName = 'Lucky Cat Care',
+                        address = 'Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong',
+                        phone = '083820592907',
+                        email = 'Luckybathgrooming@gmail.com'
+                    WHERE profileId = 1
+                      AND businessName = 'Luckybath Grooming'
+                      AND address = '' AND phone = '' AND email = ''
+                """)
             }
         }
 
