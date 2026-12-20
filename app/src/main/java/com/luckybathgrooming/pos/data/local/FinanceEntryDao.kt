@@ -40,7 +40,7 @@ interface FinanceEntryDao {
         require(activeActorCount(entry.createdByUserId, actorRole) == 1) { "Akun tidak aktif atau role tidak valid." }
         require(audit.actorUserId == entry.createdByUserId) { "Aktor audit tidak sesuai." }
         require(entry.amountRupiah > 0L) { "Nominal harus lebih dari nol." }
-        require(entry.entryType in setOf("EXPENSE", "CAPITAL_IN", "CAPITAL_OUT")) { "Jenis catatan keuangan tidak valid." }
+        require(entry.entryType in setOf("EXPENSE", "CAPITAL_IN", "CAPITAL_OUT", "STOCK_WRITEOFF")) { "Jenis catatan keuangan tidak valid." }
         require(entry.paymentMethod in setOf("TUNAI", "TRANSFER", "QRIS", "HASIL_TRANSAKSI")) { "Metode pembayaran tidak valid." }
         require(entry.status == if (actorRole == "KASIR") "PENDING" else "POSTED") {
             "Status catatan tidak sesuai dengan kewenangan petugas."
