@@ -68,9 +68,9 @@ private val pendingUiModules = listOf(
         "Check-in dan tagihan" to listOf("Timestamp check-in menjadi awal hitung durasi", "Setiap 24 jam penuh dihitung satu hari", "Sisa minimal 6 jam menambah satu hari", "Estimasi tagihan berjalan dan DP/pembayaran"),
         "Checkout" to listOf("Rincian biaya final dan layanan tambahan", "Riwayat pembayaran dan sisa tagihan", "Pratinjau nota, cetak ulang, dan PDF")
     )),
-    PendingUiModule(7, "Keuangan & kas", "Penerimaan, pengeluaran, modal, alokasi, dan persetujuan", Icons.Default.Payments, listOf(
+    PendingUiModule(7, "Keuangan & kas", "Ledger pengeluaran/modal, persetujuan atau penolakan pengajuan Kasir, dan laporan penerimaan dasar sudah terhubung; rekonsiliasi lengkap masih tersisa.", Icons.Default.Payments, listOf(
         "Penerimaan dan saldo" to listOf("Penerimaan dicatat berdasarkan tanggal uang diterima", "Pisahkan tunai dan transfer", "Tagihan belum dibayar ditampilkan terpisah"),
-        "Pengeluaran dan modal" to listOf("Pengeluaran dengan kategori, bukti, metode, dan pencatat", "Setoran/penarikan modal terpisah dari pendapatan/beban", "Kasir mengajukan; Admin memeriksa dan memutuskan"),
+        "Pengeluaran dan modal" to listOf("Pengeluaran Kasir masuk status pending; Admin/Creator dapat menyetujui atau menolak dengan alasan dan audit", "Setoran/penarikan modal dicatat terpisah dari pendapatan/beban", "Lampiran bukti file lokal dan rekonsiliasi kas masih perlu dilengkapi"),
         "Kontrol dan rekonsiliasi" to listOf("Alokasi dana Kasir dan sisa yang dapat digunakan", "Realisasi wajib memiliki bukti", "Koreksi menggunakan reversal dan audit trail")
     )),
     PendingUiModule(8, "Kalender & okupansi", "Kalender bulanan dan okupansi aktif sudah membaca data stay/kamar dari Room; reservasi terjadwal dan deteksi bentrok lintas tanggal masih perlu dilengkapi.", Icons.Default.CalendarMonth, listOf(
