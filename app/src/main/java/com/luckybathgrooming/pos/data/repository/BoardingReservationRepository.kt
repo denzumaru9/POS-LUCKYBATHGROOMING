@@ -1,0 +1,115 @@
+package com.luckybathgrooming.pos.data.repository
+
+import androidx.room.withTransaction
+import com.luckybathgrooming.pos.data.local.AuditEventEntity
+import com.luckybathgrooming.pos.data.local.BoardingRateSettingsDao
+import com.luckybathgrooming.pos.data.local.BoardingReservationDao
+import com.luckybathgrooming.pos.data.local.BoardingReservationEntity
+import com.luckybathgrooming.pos.data.local.CustomerCatDao
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Offline reservation workflow. Room transaction serializes conflict/capacity
+ * checks with insertion so two local bookings cannot claim the same final slot.
+ */
+class BoardingReservationRepository(
+    private val dao: BoardingReservationDao,
+    private val customerDao: CustomerCatDao,
+    private val ratesDao: BoardingRateSettingsDao,
+    private val database: PosDatabase,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean
+) {
+    fun observeReservations(): Flow<List<BoardingReservationEntity>> = dao.observeAll()
+
+    suspend fun create(
+        actor: AuthenticatedUser,
+        customerId: Long,
+        catId: Long,
+        roomId: Long,
+        boardingClass: BoardingClass,
+        startAtEpochMillis: Long,
+        endAtEpochMillis: Long,
+        nowEpochMillis: Long
+    ): Long = database.withTransaction {
+        requireOperator(actor)
+        require(customerId > 0 && catId > 0 && roomId > 0) { "Customer, kucing, dan kamar wajib dipilih." }
+        require(startAtEpochMillis >= 0 && endAtEpochMillis > startAtEpochMillis) {
+            "Tanggal selesai reservasi harus setelah tanggal mulai."
+        }
+        require(startAtEpochMillis >= nowEpochMillis - 60_000L) {
+            "Tanggal mulai reservasi tidak boleh berada di masa lalu."
+        }
+        val customer = customerDao.getCustomer(customerId)
+            ?: throw IllegalArgumentException("Customer tidak ditemukan.")
+        val cat = customerDao.getCat(catId)
+            ?: throw IllegalArgumentException("Kucing tidak ditemukan.")
+        require(cat.customerId == customer.customerId) { "Kucing bukan milik customer yang dipilih." }
+        val setting = ratesDao.getCurrent()
+        val rate = when (boardingClass) {
+            BoardingClass.VIP -> setting?.vipRateRupiahPerDay ?: 0L
+            BoardingClass.NORMAL -> setting?.normalRateRupiahPerDay ?: 0L
+        }
+        require(rate > 0L) { "Tarif kelas penitipan belum diatur Admin/Creator." }
+        val id = dao.createAuthorized(
+            actorId = actor.userId,
+            expectedRole = actor.role.name,
+            reservation = BoardingReservationEntity(
+                customerId = customerId,
+                catId = catId,
+                roomId = roomId,
+                boardingClass = boardingClass.storedValue,
+                startAtEpochMillis = startAtEpochMillis,
+                endAtEpochMillis = endAtEpochMillis,
+                dailyRateSnapshotRupiah = rate,
+                createdByUserId = actor.userId,
+                createdAtEpochMillis = nowEpochMillis
+            ),
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = null,
+                eventType = "BOARDING_RESERVATION_CREATED",
+                details = "reservation request",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        require(id > 0L) {
+            "Reservasi ditolak: kamar penuh pada rentang tanggal tersebut atau kucing memiliki jadwal yang bentrok."
+        }
+        id
+    }
+
+    suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
+        requireCurrentSession(actor)
+        require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) {
+            "Hanya Admin/Creator yang dapat membatalkan reservasi."
+        }
+        require(reservationId > 0L) { "ID reservasi tidak valid." }
+        val cancelled = dao.cancelAuthorized(
+            actor.userId,
+            actor.role.name,
+            reservationId,
+            AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = reservationId,
+                eventType = "BOARDING_RESERVATION_CANCELLED",
+                details = "cancellation request",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        require(cancelled) { "Pembatalan ditolak: reservasi tidak aktif atau sesi tidak valid." }
+    }
+
+    private fun requireOperator(actor: AuthenticatedUser) {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR, StaffRole.KASIR)) {
+            "Role Karyawan tidak diizinkan membuat reservasi."
+        }
+    }
+
+    private fun requireCurrentSession(actor: AuthenticatedUser) {
+        require(isCurrentSession(actor)) { "Sesi tidak valid atau sudah berakhir. Silakan login kembali." }
+    }
+}
