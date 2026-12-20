@@ -81,14 +81,18 @@ class BackupWorkbookRestorer(
         password: CharArray,
         nowEpochMillis: Long
     ): Int {
-        require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
-            "Hanya Admin/Creator yang dapat memulihkan backup."
+        try {
+            require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+                "Hanya Admin/Creator yang dapat memulihkan backup."
+            }
+            require(sourceUri != preRestoreBackupUri) {
+                "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
+            }
+            require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
+            authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
+        } finally {
+            password.fill('\\u0000')
         }
-        require(sourceUri != preRestoreBackupUri) {
-            "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
-        }
-        require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
-        authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
 
         val sourceCopy = File(context.cacheDir, "luckypet-restore-source-${UUID.randomUUID()}.xlsx")
         try {
