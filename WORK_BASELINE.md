@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `d0610a5a97a577820b79b0acbf7502e1697c4b06`
-- Commit dokumentasi roadmap terakhir: `d0610a5a97a577820b79b0acbf7502e1697c4b06`
+- HEAD implementasi terakhir saat baseline diperbarui: `b8f8293395b7e91dc7ee6e7edbb4bbb0c8f32a8a`
+- Commit dokumentasi roadmap terakhir: `b8f8293395b7e91dc7ee6e7edbb4bbb0c8f32a8a`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -76,7 +76,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - File baru `BackupManagementScreen.kt` terhubung di `MainActivity.kt`; hanya menu Admin/Creator yang menampilkan kontrol pemilihan workbook, ekspor manual, status dan retry.
 - Hook backup pasca-mutasi ditambahkan ke `TransactionRepository.kt` (bill, pembayaran, append item), `CustomerCatRepository.kt` (customer/kucing), `FinanceEntryRepository.kt` (buku kas/approval), `PayrollRepository.kt`, `BoardingStayRepository.kt`, dan `BoardingReservationRepository.kt`. `PosAppContainer.kt` memasang callback. Jika tidak ada tujuan, job disimpan WAITING_DESTINATION; memilih tujuan memicu retry.
 - `BackupJobDao.kt` menyediakan job pending/recent. `app/build.gradle.kts` menambahkan WorkManager 2.10.1.
-- Batasan: restore tervalidasi belum diimplementasikan; belum ada backup-before-restore, pemetaan ulang identitas staf, rollback, atau verifikasi uninstall/reinstall. Tahap 11 tetap parsial, bukan selesai.
+- Restore sudah diimplementasikan melalui `BackupWorkbookReader.kt` + `BackupWorkbookRestorer.kt`: validasi format v1/schema database 18/kolom identik, batas ukuran arsip dan rasio ekspansi, parse XML dengan DTD nonaktif, mapping user ID ke akun lokal berdasarkan username, autentikasi ulang kata sandi Admin/Creator, backup kondisi saat ini ke URI terpisah, restore atomik dalam Room transaction, foreign-key check, dan rollback otomatis saat gagal.
+- Restore tidak mengimpor `staff_users`/hash/salt. Akun lokal dipertahankan; referensi aktor yang wajib harus cocok dengan username lokal. Audit append-only tidak dihapus; event backup digabung dengan deduplikasi berdasarkan event type/details/timestamp/actor/subject, lalu event `BACKUP_RESTORED` dicatat.
+- UI restore mewajibkan file sumber dan file pre-restore terpisah serta kata sandi ulang. Setelah restore berhasil, pilihan customer/kucing aktif di UI direset.
+- Risiko belum terverifikasi: workbook dibuka oleh Excel/Sheets, restore data nyata dan foreign-key integrity, provider SAF, worker retry saat proses dihentikan, serta restore lintas perangkat dengan akun yang berbeda. Tahap 11 tetap belum acceptance sampai pengujian diizinkan.
 - Risiko yang belum diuji: kompatibilitas workbook dengan aplikasi spreadsheet, izin SAF setelah restart/reinstall, retry provider yang gagal, dan performa workbook saat data membesar. Seluruh tes/build tetap ditunda.
 
 ### Hasil operasional terukur (implementasi baru)
@@ -106,7 +109,7 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 5. Reservasi penitipan: implementasi dasar dan reschedule Admin/Creator sudah masuk (konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); DP khusus reservasi dan audit integrasi masih tersisa.
 6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
 7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
-8. Backup/restore offline: ekspor XLSX otomatis, antrean, SAF, WorkManager, status, dan hook mutasi sudah masuk parsial. Lanjutkan restore XLSX tervalidasi, backup-before-restore, pemetaan ID akun/staf, transaksi rollback, audit, dan verifikasi uninstall/reinstall.
+8. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan pada kode; lakukan review statis lebih lanjut dan tunggu otorisasi pengujian untuk verifikasi workbook/restore, SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
 9. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
 10. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
 11. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
