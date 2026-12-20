@@ -158,6 +158,7 @@ Perubahan ruang lingkup harus dicatat; jangan menghapus kebutuhan lama tanpa per
 - Durasi penitipan dimulai dari timestamp check-in; setiap 24 jam penuh dihitung satu hari tagihan. Sisa durasi 6 jam atau lebih (termasuk tepat 6 jam) menambah satu hari tagihan; sisa kurang dari 6 jam tidak menambah hari.
 - Metode pembayaran yang dapat diaktifkan/dikonfigurasi Admin: cash, transfer, QRIS. Satu transaksi mendukung DP, pelunasan bertahap, dan kombinasi metode; sistem menghitung jumlah dibayar, sisa, dan status.
 - Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin; catat pemohon/pelaksana, approver, alasan, nominal, waktu, metode/referensi.
+- Implementasi refund saat ini: Admin/Creator dapat mencatat refund sebagian/penuh dengan alasan, metode/referensi, audit, dan pembaruan status pembayaran bersih; pembatalan bill PARTIAL/PAID mengembalikan seluruh pembayaran bersih dan memulihkan stok dalam satu transaksi. Riwayat refund masuk invoice PDF, laporan kas/laba-rugi terukur, dashboard net omzet, serta backup/restore. Kasir request queue dan pemisahan pemohon-approver belum tersedia; sementara akses Kasir ditutup (fail-closed).
 - Perubahan tanggal penitipan setelah DP: sistem menghitung ulang biaya; perlakuan atas kelebihan pembayaran sepenuhnya diputuskan Admin berdasarkan kondisi transaksi, tanpa kredit/refund otomatis; keputusan wajib diaudit.
 
 
