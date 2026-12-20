@@ -977,6 +977,7 @@ private fun TransactionScreen(
                         com.luckybathgrooming.pos.security.StaffRole.ADMIN,
                         com.luckybathgrooming.pos.security.StaffRole.CREATOR
                     )
+                    val hasPendingRefundRequest = detailRefundRequests.any { it.status == "PENDING" }
                     if (detailRefundRequests.isNotEmpty()) {
                         Text("Riwayat permintaan refund", color = Muted, fontSize = 12.sp)
                         detailRefundRequests.forEach { request ->
@@ -1096,7 +1097,7 @@ private fun TransactionScreen(
                     }
 
                     if (actor.role == com.luckybathgrooming.pos.security.StaffRole.KASIR &&
-                        selectedTransaction.status != "CANCELLED" && paidForDetail > 0L
+                        selectedTransaction.status != "CANCELLED" && paidForDetail > 0L && !hasPendingRefundRequest
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -1121,7 +1122,7 @@ private fun TransactionScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Ajukan pembatalan bill + refund penuh") }
                     }
-                    if (canApproveRefund && selectedTransaction.status != "CANCELLED" && paidForDetail > 0L) {
+                    if (canApproveRefund && !hasPendingRefundRequest && selectedTransaction.status != "CANCELLED" && paidForDetail > 0L) {
                         OutlinedButton(
                             onClick = { showRefundDialog = true },
                             enabled = !detailLoading,
@@ -1132,7 +1133,7 @@ private fun TransactionScreen(
                             Text("Setujui refund sebagian / penuh")
                         }
                     }
-                    if (canApproveRefund && selectedTransaction.status != "CANCELLED" &&
+                    if (canApproveRefund && !hasPendingRefundRequest && selectedTransaction.status != "CANCELLED" &&
                         (grossPaidForDetail > 0L || detailRefunds.isNotEmpty())
                     ) {
                         OutlinedButton(
