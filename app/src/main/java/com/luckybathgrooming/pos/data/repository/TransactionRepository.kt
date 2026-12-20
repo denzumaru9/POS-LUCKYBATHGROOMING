@@ -333,6 +333,7 @@ class TransactionRepository(
                 ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
             require(request.status == "PENDING") { "Permintaan refund sudah diproses." }
             require(request.requestedByUserId != actor.userId) { "Pemohon tidak boleh menyetujui permintaannya sendiri." }
+
             if (request.cancelBillAfterApproval) {
                 val lines = transactionDao.getLines(request.transactionId)
                 val refundedAmount = transactionDao.cancelTransactionWithRefundAuthorized(
@@ -343,14 +344,14 @@ class TransactionRepository(
                     actorUserId = actor.userId,
                     actorRole = actor.role.name,
                     nowEpochMillis = nowEpochMillis,
-                    refundRequestId = requestId,
                     audit = AuditEventEntity(
                         actorUserId = actor.userId,
                         subjectUserId = request.transactionId,
                         eventType = "POS_BILL_CANCELLED_WITH_REFUND",
                         details = "refundRequestId=$requestId; reason=${request.reason}",
                         occurredAtEpochMillis = nowEpochMillis
-                    )
+                    ),
+                    refundRequestId = requestId
                 )
                 require(refundedAmount == request.requestedAmountRupiah) {
                     "Pembayaran bersih berubah sejak permintaan dibuat. Permintaan harus diajukan ulang."
@@ -382,7 +383,6 @@ class TransactionRepository(
                         )
                     )
                 }
-                // The refund record and stock reversal are committed with the request decision.
             } else {
                 transactionDao.refundTransactionAuthorized(
                     transactionId = request.transactionId,
@@ -403,6 +403,7 @@ class TransactionRepository(
                     refundRequestId = requestId
                 )
             }
+
             transactionDao.decideRefundRequestAuthorized(
                 requestId = requestId,
                 status = "APPROVED",
@@ -414,23 +415,7 @@ class TransactionRepository(
                     actorUserId = actor.userId,
                     subjectUserId = request.transactionId,
                     eventType = "POS_REFUND_REQUEST_APPROVED",
-                        details = "refundRequestId=$requestId",
-                        occurredAtEpochMillis = nowEpochMillis
-                    )
-                )
-            }
-            transactionDao.decideRefundRequestAuthorized(
-                requestId = requestId,
-                status = "APPROVED",
-                actorUserId = actor.userId,
-                actorRole = actor.role.name,
-                nowEpochMillis = nowEpochMillis,
-                decisionReason = decisionReason,
-                audit = AuditEventEntity(
-                    actorUserId = actor.userId,
-                    subjectUserId = request.transactionId,
-                    eventType = "POS_REFUND_REQUEST_APPROVED",
-                    details = "requestId=$requestId; status=APPROVED",
+                    details = "requestId=$requestId; decision=${decisionReason.trim()}",
                     occurredAtEpochMillis = nowEpochMillis
                 )
             )
