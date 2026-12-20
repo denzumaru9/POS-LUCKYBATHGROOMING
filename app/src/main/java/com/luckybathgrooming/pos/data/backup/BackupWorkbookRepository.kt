@@ -19,6 +19,7 @@ class BackupWorkbookRepository(
     private val writer = BackupWorkbookWriter(context, database)
 
     fun observePending(): Flow<List<BackupJobEntity>> = jobs.observePending()
+    fun observeRecent(): Flow<List<BackupJobEntity>> = jobs.observeRecent()
 
     fun destinationUri(): Uri? = preferences.getString(KEY_DESTINATION, null)?.let(Uri::parse)
 
