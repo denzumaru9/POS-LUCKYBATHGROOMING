@@ -100,11 +100,12 @@ private fun PosApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStaffManagement by remember { mutableStateOf(false) }
     var showPayroll by remember { mutableStateOf(false) }
+    var showFinanceReport by remember { mutableStateOf(false) }
     var showServiceCatalog by remember { mutableStateOf(false) }
     var showHppSettings by remember { mutableStateOf(false) }
     var showBoardingRates by remember { mutableStateOf(false) }
     var showBoardingStays by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -196,7 +197,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showPayroll) {
+                        if (showFinanceReport) {
+                            FinanceReportScreen(modifier = Modifier.padding(padding), actor = currentUser!!, dao = appContainer.financeReportDao, onBack = { showFinanceReport = false })
+                        } else if (showPayroll) {
                             PayrollManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.payrollRepository, onBack = { showPayroll = false })
                         } else if (showBoardingStays) {
                             BoardingStayScreen(
@@ -261,6 +264,11 @@ private fun PosApp() {
                                     "Upah harian, komponen upah, pembayaran, kasbon dan cicilan",
                                     Icons.Default.Payments
                                 ) { showPayroll = true }
+                                CompactAction(
+                                    "Laporan kas & penerimaan",
+                                    "Ringkasan harian, bulanan, tahunan; akses Admin/Creator",
+                                    Icons.Default.Assessment
+                                ) { showFinanceReport = true }
                                 PendingStagesScreen()
                             }
                         }
