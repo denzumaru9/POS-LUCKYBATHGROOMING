@@ -500,6 +500,9 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - BackupExportWorker.kt: retry ekspor lokal persisten melalui WorkManager saat aplikasi tidak berada di foreground.
 - BackupManagementScreen.kt dan MainActivity.kt: kontrol Admin/Creator untuk memilih workbook, ekspor manual, melihat status, dan retry. Repository juga memeriksa sesi Admin/Creator untuk pengaturan tujuan dan ekspor manual.
 - Hook pasca-mutasi terhubung ke transaksi, pembayaran, update bill, customer/kucing, buku kas, payroll, stay penitipan, dan reservasi. Jika tujuan belum dipilih, perubahan masuk antrean WAITING_DESTINATION dan diproses setelah Admin memilih workbook.
-- Batasan belum selesai: restore tervalidasi, backup-before-restore, rollback, rekonsiliasi anti-duplikasi saat import, dan uji uninstall/reinstall belum diimplementasikan. Tahap 11 tetap parsial dan belum acceptance.
+- BackupWorkbookReader.kt + BackupWorkbookRestorer.kt: restore hanya menerima workbook format LuckyPet yang versinya cocok dan kolomnya identik; membatasi ukuran/ekspansi ZIP, memetakan referensi akun berdasarkan username tanpa mengekspor hash/salt, mewajibkan autentikasi ulang Admin/Creator, membuat file pre-restore terpisah, lalu mengganti data bisnis dalam transaksi Room dengan foreign-key check. Audit lama dipertahankan dan event impor dideduplikasi karena tabel audit bersifat append-only.
+- AuthRepository.kt menambahkan verifikasi kata sandi Admin/Creator untuk operasi restore dan membersihkan buffer password.
+- Restore rollback otomatis jika validasi relasi atau insert gagal; akun lokal dan kredensial tidak ditimpa. Jika akun historis yang diwajibkan tidak ada, restore dibatalkan sebelum perubahan database.
+- Batasan tersisa: belum ada bukti uji buka workbook, restore lintas perangkat, kegagalan provider SAF, pemulihan setelah proses dihentikan, dan acceptance perangkat. Tahap 11 tetap parsial sampai pengujian diizinkan.
 
 Tidak ada test, build, CI, atau APK yang dijalankan untuk batch ini sesuai instruksi pemilik.
