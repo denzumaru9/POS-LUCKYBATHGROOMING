@@ -92,6 +92,7 @@ fun FinanceReportScreen(
     val pendingExpense = entries.filter { it.entryType == "EXPENSE" && it.status == "PENDING" }.sumOf { it.amount }
     val capitalIn = entries.filter { it.entryType == "CAPITAL_IN" && it.status == "POSTED" }.sumOf { it.amount }
     val capitalOut = entries.filter { it.entryType == "CAPITAL_OUT" && it.status == "POSTED" }.sumOf { it.amount }
+    val netCashMovement = totalReceipt + capitalIn - postedExpense - capitalOut
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -112,13 +113,14 @@ fun FinanceReportScreen(
         SummaryCard("Pengajuan pengeluaran menunggu", rupiah.format(pendingExpense))
         SummaryCard("Modal masuk", rupiah.format(capitalIn))
         SummaryCard("Modal keluar", rupiah.format(capitalOut))
+        SummaryCard("Perubahan kas bersih periode", rupiah.format(netCashMovement))
         Text("Penerimaan berdasarkan metode", fontWeight = FontWeight.Bold)
         if (receipts.isEmpty()) Text("Belum ada penerimaan pada periode ini.")
         receipts.forEach { Text("${it.method}: ${rupiah.format(it.receivedAmount)} • ${it.paymentCount} pembayaran") }
         Text("Catatan keuangan berdasarkan jenis dan status", fontWeight = FontWeight.Bold)
         if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
         entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
-        Text("Catatan: laporan ini adalah ringkasan penerimaan dan buku kas, bukan laporan laba-rugi. Modal tidak dijumlahkan sebagai pendapatan dan pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
+        Text("Catatan: perubahan kas bersih = penerimaan POS + modal masuk − pengeluaran terposting − modal keluar. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
     }
 }
 
