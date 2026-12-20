@@ -506,3 +506,16 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 - Batasan tersisa: belum ada bukti uji buka workbook, restore lintas perangkat, kegagalan provider SAF, pemulihan setelah proses dihentikan, dan acceptance perangkat. Tahap 11 tetap parsial sampai pengujian diizinkan.
 
 Tidak ada test, build, CI, atau APK yang dijalankan untuk batch ini sesuai instruksi pemilik.
+
+
+## Implementasi persediaan dan product lot (mendukung Tahap 10) — 2026-12-21
+
+- PosDatabase schema v19 menambahkan inventory_products, inventory_movements, serta inventoryProductId dan inventoryUnitCostSnapshotRupiah pada transaction_lines melalui MIGRATION_18_19.
+- Satu product ID memiliki satu harga modal tetap, harga jual, dan stok sendiri. Nama + satuan + modal yang sama diarahkan untuk menambah stok ke ID lama; nama sama dengan modal berbeda wajib menjadi ID baru. Harga modal tidak dapat diedit pada lot lama.
+- Admin/Creator dapat membuat lot, menerima stok, mengubah harga jual, menonaktifkan/mengaktifkan lot, dan melihat histori mutasi. Penerimaan dari kas/rekening menjadi finance entry EXPENSE kategori PEMBELIAN_PERSEDIAAN; kategori ini dikecualikan dari beban operasional agar tidak dihitung sebagai biaya periode sebelum barang terjual.
+- Penerimaan yang didanai hasil transaksi wajib memilih bill sumber yang masih aktif dan memiliki penerimaan pembayaran yang belum dialokasikan. Total pembelian tidak boleh melebihi sisa penerimaan yang tercatat; movement dan finance entry tersimpan atomik.
+- Kasir dapat memilih product ID saat menyusun bill campuran. Harga jual diambil dari master, stok dikurangi dalam transaksi Room yang sama dengan penyimpanan bill, dan unit cost per ID disimpan sebagai snapshot pada transaction line serta movement. Pilihan Kasir tidak mengekspos harga modal.
+- Laporan menampilkan modal stok terjual dari snapshot product ID secara terpisah dan tidak memasukkannya ke hasil operasional terukur. Kebijakan pengakuan HPP persediaan final belum disahkan; jangan menyebut angka terpisah ini sebagai laba-rugi final.
+- Backup/restore workbook memasukkan inventory_products dan inventory_movements serta memulihkan foreign-key references sesuai schema v19.
+- Belum diimplementasikan: reversal stok untuk pembatalan/refund bill yang sudah mengurangi stok, stock adjustment/write-off/retur pembelian, dan acceptance inventory. Jangan melakukan pembatalan langsung pada database; reversal harus ditambahkan sebagai alur berotorisasi dan atomik sebelum fitur pembatalan bill diaktifkan.
+- Tidak ada test/build/CI dijalankan untuk batch ini sesuai instruksi pemilik.
