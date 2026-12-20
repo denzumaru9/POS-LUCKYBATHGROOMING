@@ -53,7 +53,7 @@ fun BackupManagementScreen(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     ) { uri ->
         if (uri != null) {
-            repository.setDestination(uri)
+            repository.setDestination(actor, uri)
             destinationName = repository.destinationName()
             scope.launch {
                 busy = true
@@ -107,7 +107,7 @@ fun BackupManagementScreen(
         }
         Button(
             enabled = manager && !busy && repository.destinationUri() != null,
-            onClick = { runBackup { repository.exportNow() } },
+            onClick = { runBackup { repository.exportNow(actor) } },
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (busy) "Memproses…" else "Ekspor workbook sekarang") }
         OutlinedButton(
