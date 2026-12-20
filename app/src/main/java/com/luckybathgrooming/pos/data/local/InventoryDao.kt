@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+data class InventoryFundingTransaction(val transactionId: Long, val transactionCode: String, val totalAmount: Long, val receivedAmount: Long, val unallocatedAmount: Long)
+
 @Dao
 interface InventoryDao {
     @Query("SELECT * FROM inventory_products WHERE active = 1 AND stockQuantity > 0 ORDER BY displayName COLLATE NOCASE, productId")
@@ -17,6 +19,23 @@ interface InventoryDao {
 
     @Query("SELECT * FROM inventory_movements ORDER BY occurredAtEpochMillis DESC, movementId DESC LIMIT 500")
     fun observeRecentMovements(): Flow<List<InventoryMovementEntity>>
+
+    @Query("""
+        SELECT t.transactionId AS transactionId, t.transactionCode AS transactionCode,
+               t.totalAmount AS totalAmount, COALESCE(SUM(p.amount), 0) AS receivedAmount,
+               COALESCE(SUM(p.amount), 0) - COALESCE((
+                   SELECT SUM(m.totalCostSnapshotRupiah) FROM inventory_movements m
+                   WHERE m.sourceTransactionId = t.transactionId
+                     AND m.sourceType = 'TRANSACTION_PROCEEDS' AND m.movementType = 'PURCHASE_IN'
+               ), 0) AS unallocatedAmount
+        FROM pos_transactions t
+        LEFT JOIN transaction_payments p ON p.transactionId = t.transactionId
+        WHERE t.status != 'CANCELLED'
+        GROUP BY t.transactionId
+        HAVING unallocatedAmount > 0
+        ORDER BY t.createdAtEpochMillis DESC
+    """)
+    fun observeFundingTransactions(): Flow<List<InventoryFundingTransaction>>
 
     @Query("SELECT * FROM inventory_products WHERE productId = :productId LIMIT 1")
     suspend fun getProduct(productId: Long): InventoryProductEntity?
