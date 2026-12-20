@@ -18,12 +18,13 @@ data class BackupWorkbookSnapshot(
 )
 
 class BackupWorkbookReader {
-    private val sheetOrder = listOf(
+    private val sheetOrderCurrent = listOf(
         "BackupInfo", "StaffDirectory", "BusinessProfile", "Customers", "Cats", "Transactions",
         "TransactionItems", "Payments", "Refunds", "FinanceEntries", "AuditTrail", "Services",
         "HppSettings", "BoardingRates", "BoardingRooms", "BoardingStays",
         "Reservations", "InventoryProducts", "InventoryMovements", "Employees", "Advances", "AdvanceRepayments", "WageLedger", "WagePayouts"
     )
+    private val sheetOrderV21 = sheetOrderCurrent.filterNot { it == "Refunds" }
 
     fun read(file: File): BackupWorkbookSnapshot {
         require(file.length() in 1..MAX_ARCHIVE_BYTES) { "Ukuran file backup tidak valid atau terlalu besar." }
@@ -32,20 +33,36 @@ class BackupWorkbookReader {
             require(zip.getEntry("[Content_Types].xml") != null && zip.getEntry("xl/workbook.xml") != null) {
                 "File bukan workbook Excel LuckyPet POS yang valid."
             }
-            val parsed = linkedMapOf<String, BackupSheet>()
-            sheetOrder.forEachIndexed { index, name ->
-                val entry = zip.getEntry("xl/worksheets/sheet${index + 1}.xml")
-                    ?: throw IllegalArgumentException("Sheet $name tidak ditemukan.")
-                zip.getInputStream(entry).use { parsed[name] = parseSheet(it) }
-            }
-            val info = parsed["BackupInfo"]?.rows?.firstOrNull()
+            val infoEntry = zip.getEntry("xl/worksheets/sheet1.xml")
+                ?: throw IllegalArgumentException("Sheet BackupInfo tidak ditemukan.")
+            val infoSheet = zip.getInputStream(infoEntry).use { parseSheet(it) }
+            val info = infoSheet.rows.firstOrNull()
                 ?: throw IllegalArgumentException("Metadata backup tidak ditemukan.")
             val formatVersion = info["formatVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi format backup tidak valid.")
             val databaseVersion = info["databaseVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi database backup tidak valid.")
             require(formatVersion == 1) { "Versi format backup tidak didukung." }
-            require(databaseVersion == POS_DATABASE_VERSION) { "Versi skema database backup tidak cocok." }
+            require(databaseVersion in (POS_DATABASE_VERSION - 1)..POS_DATABASE_VERSION) {
+                "Versi skema database backup tidak didukung."
+            }
+            val order = if (databaseVersion == 21) sheetOrderV21 else sheetOrderCurrent
+            val parsed = linkedMapOf<String, BackupSheet>()
+            parsed["BackupInfo"] = infoSheet
+            order.drop(1).forEachIndexed { index, name ->
+                val entry = zip.getEntry("xl/worksheets/sheet${index + 2}.xml")
+                    ?: throw IllegalArgumentException("Sheet $name tidak ditemukan.")
+                zip.getInputStream(entry).use { parsed[name] = parseSheet(it) }
+            }
+            if (databaseVersion == 21) {
+                parsed["Refunds"] = BackupSheet(
+                    columns = listOf(
+                        "refundId", "transactionId", "amountRupiah", "method",
+                        "reference", "reason", "approvedByUserId", "occurredAtEpochMillis"
+                    ),
+                    rows = emptyList()
+                )
+            }
             return BackupWorkbookSnapshot(formatVersion, databaseVersion, parsed)
         }
     }
