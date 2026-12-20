@@ -102,11 +102,12 @@ private fun PosApp() {
     var showPayroll by remember { mutableStateOf(false) }
     var showFinanceReport by remember { mutableStateOf(false) }
     var showFinanceManagement by remember { mutableStateOf(false) }
+    var showBoardingCalendar by remember { mutableStateOf(false) }
     var showServiceCatalog by remember { mutableStateOf(false) }
     var showHppSettings by remember { mutableStateOf(false) }
     var showBoardingRates by remember { mutableStateOf(false) }
     var showBoardingStays by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -198,7 +199,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showFinanceManagement) {
+                        if (showBoardingCalendar) {
+                            BoardingCalendarScreen(modifier = Modifier.padding(padding), dao = appContainer.calendarOccupancyDao, onBack = { showBoardingCalendar = false })
+                        } else if (showFinanceManagement) {
                             FinanceManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.financeEntryRepository, onBack = { showFinanceManagement = false })
                         } else if (showFinanceReport) {
                             FinanceReportScreen(modifier = Modifier.padding(padding), actor = currentUser!!, dao = appContainer.financeReportDao, onBack = { showFinanceReport = false })
@@ -217,6 +220,7 @@ private fun PosApp() {
                         } else if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.KASIR) {
                             Column(Modifier.padding(padding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompactAction("Penitipan / Boarding", "Check-in, lihat stay aktif, checkout dan buat bill", Icons.Default.Pets) { showBoardingStays = true }
+                                CompactAction("Kalender penitipan", "Jadwal stay dan okupansi kamar bulanan", Icons.Default.DateRange) { showBoardingCalendar = true }
                                 CompactAction("Catat pengeluaran", "Ajukan pengeluaran operasional untuk persetujuan Admin", Icons.Default.ReceiptLong) { showFinanceManagement = true }
                             }
                         } else if (showBoardingRates) {
@@ -248,6 +252,11 @@ private fun PosApp() {
                                     "Check-in, kelola stay aktif, checkout dan buat bill POS",
                                     Icons.Default.Settings
                                 ) { showBoardingStays = true }
+                                CompactAction(
+                                    "Kalender penitipan",
+                                    "Jadwal stay dan okupansi kamar bulanan",
+                                    Icons.Default.DateRange
+                                ) { showBoardingCalendar = true }
                                 CompactAction(
                                     "Tarif Penitipan VIP/Normal",
                                     "Atur tarif harian VIP/Normal lokal (Admin/Creator)",
