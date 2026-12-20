@@ -61,7 +61,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
  suspend fun recordWageComponent(actor: AuthenticatedUser, employeeId: Long, sourceTransactionId: Long?,
   componentType: String, amountRupiah: Long, description: String, now: Long): Long {
   requireAdmin(actor); require(employeeId>0L && (sourceTransactionId==null || sourceTransactionId>0L) && amountRupiah>0L && now>=0L)
-  require(componentType in setOf("UPAH_HARIAN","HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN"))
+  require(componentType in setOf("HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN"))
   require(description.length<=300)
   val id=dao.recordWageAuthorized(actor.userId,WageLedgerEntity(employeeId=employeeId,sourceTransactionId=sourceTransactionId,
    componentType=componentType,amountRupiah=amountRupiah,description=description.trim(),occurredAtEpochMillis=now,recordedByUserId=actor.userId),
