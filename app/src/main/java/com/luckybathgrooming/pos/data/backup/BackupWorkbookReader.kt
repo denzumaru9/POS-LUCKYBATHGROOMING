@@ -26,7 +26,9 @@ class BackupWorkbookReader {
     )
 
     fun read(file: File): BackupWorkbookSnapshot {
+        require(file.length() in 1..MAX_ARCHIVE_BYTES) { "Ukuran file backup tidak valid atau terlalu besar." }
         ZipFile(file).use { zip ->
+            validateArchive(zip)
             require(zip.getEntry("[Content_Types].xml") != null && zip.getEntry("xl/workbook.xml") != null) {
                 "File bukan workbook Excel LuckyPet POS yang valid."
             }
@@ -44,6 +46,24 @@ class BackupWorkbookReader {
                 ?: throw IllegalArgumentException("Versi database backup tidak valid.")
             require(formatVersion == 1) { "Versi format backup tidak didukung." }
             return BackupWorkbookSnapshot(formatVersion, databaseVersion, parsed)
+        }
+    }
+
+    private fun validateArchive(zip: ZipFile) {
+        var totalUncompressed = 0L
+        val entries = zip.entries()
+        while (entries.hasMoreElements()) {
+            val entry = entries.nextElement()
+            require(!entry.isDirectory && entry.size >= 0L && entry.size <= MAX_SHEET_BYTES) {
+                "Arsip backup berisi entri tidak valid atau terlalu besar."
+            }
+            totalUncompressed += entry.size
+            require(totalUncompressed <= MAX_TOTAL_UNCOMPRESSED_BYTES) { "Ukuran data hasil ekstraksi backup terlalu besar." }
+            if (entry.compressedSize > 0L) {
+                require(entry.size / entry.compressedSize <= MAX_COMPRESSION_RATIO) {
+                    "Rasio kompresi arsip backup tidak aman."
+                }
+            }
         }
     }
 
@@ -80,6 +100,7 @@ class BackupWorkbookReader {
                         val row = currentRow.orEmpty()
                         val maxColumn = row.keys.maxOrNull() ?: -1
                         rows += (0..maxColumn).map { row[it] }
+                        require(rows.size <= MAX_ROWS_PER_SHEET) { "Jumlah baris pada sheet backup melebihi batas." }
                         currentRow = null
                     }
                 }
@@ -95,6 +116,14 @@ class BackupWorkbookReader {
             }.toMap()
         }
         return BackupSheet(columns, dataRows)
+    }
+
+    companion object {
+        private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
+        private const val MAX_SHEET_BYTES = 40L * 1024L * 1024L
+        private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 150L * 1024L * 1024L
+        private const val MAX_COMPRESSION_RATIO = 100L
+        private const val MAX_ROWS_PER_SHEET = 250_000
     }
 
     private fun columnIndex(reference: String): Int {
