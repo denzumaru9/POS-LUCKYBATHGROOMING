@@ -203,7 +203,7 @@ private fun PosApp() {
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
                         if (showBackupManagement) {
-                            BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, onBack = { showBackupManagement = false })
+                            BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false })
                         } else if (showBoardingReservations) {
                             BoardingReservationScreen(
                                 modifier = Modifier.padding(padding),
