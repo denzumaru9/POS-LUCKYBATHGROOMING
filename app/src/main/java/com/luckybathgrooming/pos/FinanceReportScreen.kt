@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
@@ -22,6 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.luckybathgrooming.pos.data.local.DailyBillingSummary
 import com.luckybathgrooming.pos.data.local.DailyExpenseSummary
 import com.luckybathgrooming.pos.data.local.DailyReceiptSummary
@@ -127,6 +135,19 @@ fun FinanceReportScreen(
         if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
         entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
         Text("Catatan: tagihan dikelompokkan menurut tanggal transaksi dibuat, sedangkan penerimaan dikelompokkan menurut tanggal pembayaran diterima. Perubahan kas bersih = penerimaan POS + modal masuk − pengeluaran terposting − modal keluar. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
+        FinanceCsvExportButton(
+            periodLabel = rangeLabel,
+            billing = billing,
+            receipts = receipts,
+            entries = entries,
+            totalReceipt = totalReceipt,
+            postedExpense = postedExpense,
+            pendingExpense = pendingExpense,
+            capitalIn = capitalIn,
+            capitalOut = capitalOut,
+            netCashMovement = netCashMovement,
+            enabled = !loading
+        )
     }
 }
 
@@ -138,4 +159,69 @@ private fun SummaryCard(label: String, value: String) {
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
+}
+
+
+@Composable
+private fun FinanceCsvExportButton(
+    periodLabel: String,
+    billing: DailyBillingSummary,
+    receipts: List<DailyReceiptSummary>,
+    entries: List<DailyExpenseSummary>,
+    totalReceipt: Long,
+    postedExpense: Long,
+    pendingExpense: Long,
+    capitalIn: Long,
+    capitalOut: Long,
+    netCashMovement: Long,
+    enabled: Boolean
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf("") }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                message = "Mengekspor laporan…"
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val rows = buildList {
+                            add(listOf("Kategori", "Rincian", "Nominal Rupiah", "Jumlah"))
+                            add(listOf("Periode", periodLabel, "", ""))
+                            add(listOf("Tagihan dibuat", "Total", billing.billedAmount.toString(), billing.transactionCount.toString()))
+                            add(listOf("Piutang", "Sisa tagihan dari transaksi periode", billing.outstandingAmount.toString(), ""))
+                            add(listOf("Penerimaan POS", "Total", totalReceipt.toString(), ""))
+                            add(listOf("Pengeluaran", "Terposting", postedExpense.toString(), ""))
+                            add(listOf("Pengeluaran", "Menunggu persetujuan", pendingExpense.toString(), ""))
+                            add(listOf("Modal", "Masuk", capitalIn.toString(), ""))
+                            add(listOf("Modal", "Keluar", capitalOut.toString(), ""))
+                            add(listOf("Kas", "Perubahan bersih periode", netCashMovement.toString(), ""))
+                            receipts.forEach { add(listOf("Penerimaan per metode", it.method, it.receivedAmount.toString(), it.paymentCount.toString())) }
+                            entries.forEach { add(listOf("Buku kas", "${it.entryType} • ${it.status}", it.amount.toString(), it.entryCount.toString())) }
+                        }
+                        val csv = rows.joinToString("\n") { row ->
+                            row.joinToString(";") { value -> "\"${value.replace("\"", "\"\"")}\"" }
+                        }
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: throw IllegalStateException("Lokasi file CSV tidak dapat dibuka.")
+                        output.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
+                    }
+                }
+                message = result.fold(
+                    onSuccess = { "Laporan CSV berhasil disimpan." },
+                    onFailure = { it.message ?: "Ekspor CSV gagal." }
+                )
+            }
+        } else {
+            message = "Ekspor CSV dibatalkan."
+        }
+    }
+    Button(
+        enabled = enabled,
+        onClick = { launcher.launch("luckypet-laporan-${periodLabel.replace(' ', '-')}.csv") },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Ekspor laporan CSV") }
+    if (message.isNotBlank()) Text(message, fontSize = 12.sp)
 }
