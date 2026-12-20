@@ -26,20 +26,20 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 | 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `ServiceCatalogScreen.kt` (katalog layanan/item) + `PendingStagesScreen.kt` (modul lain) | CRUD katalog layanan/item lokal terhubung Room; modul master lainnya masih kerangka | Integrasi pemilihan item ke transaksi, kategori resmi, HPP/tarif, master kamar/pekerja, profil usaha, printer, dan acceptance/migration test |
 | 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
-| 7 | Keuangan, kas, pengeluaran, modal, alokasi | `PendingStagesScreen.kt` → Tahap 7 | Kerangka UI dan daftar bagian | Ledger, approval Admin, bukti lokal, rekonsiliasi, audit |
+| 7 | Keuangan, kas, pengeluaran, modal, alokasi | `FinanceManagementScreen.kt`, `FinanceReportScreen.kt`, `FinanceEntryRepository.kt` | Input pengeluaran/modal dan approval Kasir→Admin terhubung ke Room; laporan penerimaan/kas harian-bulanan-tahunan tersedia | Rekonsiliasi lengkap, bukti/attachment lokal, ekspor, laporan laba-rugi, dan alokasi biaya/pendapatan berbasis keputusan bisnis |
 | 8 | Kalender dan okupansi | `PendingStagesScreen.kt` → Tahap 8 | Kerangka UI dan daftar bagian | Query kalender, status kamar/reservasi real-time lokal, bentrok |
-| 9 | Upah dan absensi | `PendingStagesScreen.kt` → Tahap 9 | Kerangka UI dan daftar bagian | Ledger upah, absensi, pengambilan, saldo kekurangan/carry-forward |
-| 10 | Dashboard laporan dan ekspor | `PendingStagesScreen.kt` → Tahap 10 | Kerangka UI dan daftar bagian | Query laporan, rekonsiliasi, PDF/spreadsheet, gate role |
+| 9 | Upah dan absensi | `PayrollManagementScreen.kt`, `PayrollRepository.kt`, `PayrollDao.kt` | Data karyawan, upah harian tetap, komponen ledger, pembayaran, kasbon, cicilan/potongan kasbon, dan audit terhubung ke Room | Absensi, impor HPP/ongkos dari transaksi sumber, saldo kekurangan omzet carry-forward, dan rekap periode masih belum lengkap |
+| 10 | Dashboard laporan dan ekspor | `MainActivity.kt`, `FinanceReportScreen.kt`, `TransactionDao.kt`, `FinanceReportDao.kt` | Ringkasan dashboard harian dan laporan penerimaan/kas per periode terhubung ke query Room; laporan dibatasi Admin/Creator | Laba-rugi, laporan operasional rinci, ekspor PDF/spreadsheet, dan rekonsiliasi penuh masih belum lengkap |
 | 11 | Backup, restore, ketahanan offline | `PendingStagesScreen.kt` → Tahap 11 | Kerangka UI dan daftar bagian | SAF, ekspor workbook, antrean retry, anti-duplikasi, restore tervalidasi |
 | 12 | Acceptance test dan rilis | `PendingStagesScreen.kt` → Tahap 12 | Kerangka checklist UI | Eksekusi test, bukti vivo Y16, release APK, checksum |
 
 ## Navigasi saat ini
 
 - Bottom navigation tetap: Beranda, Transaksi, Customer, Lainnya (menu sesuai role).
-- Tab Lainnya membuka `PendingStagesScreen()`.
+- Tab Lainnya membuka `PendingStagesScreen()`; Admin/Creator melihat pengaturan dan laporan, sedangkan Kasir mendapat akses terbatas ke pengajuan pengeluaran miliknya.
 - Hub menampilkan Tahap 4 dan Tahap 6–12. Tahap 5 tetap menggunakan layar transaksi yang sudah ada.
 - Memilih kartu membuka ringkasan bagian UI tahap terkait; tombol kembali mengembalikan daftar modul.
-- Akses tab Lainnya tetap dibatasi pada Admin/Creator sesuai aturan navigasi yang sudah ada.
+- Tab Lainnya tersedia untuk Admin/Creator/Kasir; modul sensitif tetap dibatasi di repository/UI. Kasir hanya melihat pengajuan pengeluarannya sendiri.
 
 ## Batas implementasi yang sudah dibuat
 
@@ -226,3 +226,13 @@ Status saat ini: **BLOCKED — belum ada APK yang dibangun dari head branch terb
 7. Jika ada perbedaan, cocokkan resource/theme/manifest dengan APK terpasang terlebih dahulu; perbaiki asset/layout hanya setelah masalah dapat direproduksi.
 
 Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK penuh tetap checkpoint khusus, tidak dijalankan untuk setiap perubahan kecil.
+
+
+## Integrasi keuangan, pengupahan, dan laporan — 2026-12-21
+
+- `FinanceManagementScreen.kt` menjadi layar operasional buku kas: Admin/Creator dapat mencatat pengeluaran/modal dan menyetujui pengajuan Kasir; Kasir hanya dapat mengajukan pengeluaran.
+- `FinanceEntryRepository.observeEntries(actor)` menerapkan pembatasan pembacaan: Admin/Creator melihat ledger keseluruhan, Kasir hanya melihat catatan yang dibuat oleh akunnya sendiri.
+- Semua pencatatan tetap memakai repository/DAO Room yang sudah ada, termasuk validasi role, status pending untuk Kasir, persetujuan Admin/Creator, dan audit atomik.
+- `PayrollManagementScreen.kt` menghubungkan data karyawan, tarif upah harian, ledger komponen, pembayaran, kasbon, dan cicilan ke repository/DAO yang sudah tersedia. Upah harian dicatat maksimal satu kali per karyawan per hari lokal; potongan kasbon dari upah mengurangi saldo upah melalui payout tercatat.
+- `FinanceReportScreen.kt` menampilkan penerimaan pembayaran POS serta catatan pengeluaran/modal per periode. Laporan ini bukan laporan laba-rugi.
+- Implementasi dan integrasi di atas belum diuji/di-build karena mode implementasi-terlebih-dahulu yang sedang berlaku. Status acceptance tetap tertunda; jangan menyimpulkan runtime berhasil hanya dari source.
