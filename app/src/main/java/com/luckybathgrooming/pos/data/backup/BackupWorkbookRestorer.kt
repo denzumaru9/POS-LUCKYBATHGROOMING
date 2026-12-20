@@ -61,8 +61,7 @@ class BackupWorkbookRestorer(
     )
 
     private val requiredUserReferences = mapOf(
-        "boarding_stays" to setOf("createdByUserId"),
-        "boarding_reservations" to setOf("createdByUserId"),
+                "boarding_reservations" to setOf("createdByUserId"),
         "finance_entries" to setOf("createdByUserId"),
         "employee_advances" to setOf("createdByUserId", "approvedByUserId"),
         "employee_advance_repayments" to setOf("recordedByUserId"),
@@ -72,7 +71,7 @@ class BackupWorkbookRestorer(
 
     private val userReferenceColumns = setOf(
         "actorUserId", "createdByUserId", "approvedByUserId",
-        "recordedByUserId", "updatedByUserId"
+        "recordedByUserId", "updatedByUserId", "checkedOutByUserId"
     )
 
     suspend fun restore(
