@@ -13,6 +13,7 @@ import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
 import com.luckybathgrooming.pos.data.repository.InventoryTransactionLine
 import com.luckybathgrooming.pos.data.repository.InventoryRepository
+import com.luckybathgrooming.pos.data.repository.BusinessProfileRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -112,8 +113,9 @@ private fun PosApp() {
     var showBoardingReservations by remember { mutableStateOf(false) }
     var showBackupManagement by remember { mutableStateOf(false) }
     var showInventoryManagement by remember { mutableStateOf(false) }
+    var showBusinessProfile by remember { mutableStateOf(false) }
     LaunchedEffect(currentUser?.userId) { if (currentUser != null) runCatching { appContainer.backupWorkbookRepository.retryPending() } }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false; showInventoryManagement = false }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false; showInventoryManagement = false; showBusinessProfile = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -189,6 +191,7 @@ private fun PosApp() {
                             repository,
                             transactionRepository,
                             appContainer.inventoryRepository,
+                            appContainer.businessProfileRepository,
                             selectedCustomerId,
                             { selectedCustomerId = it; selectedCatId = 0L },
                             selectedCatId,
@@ -206,7 +209,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showInventoryManagement) {
+                        if (showBusinessProfile) {
+                            BusinessProfileScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.businessProfileRepository, onBack = { showBusinessProfile = false })
+                        } else if (showInventoryManagement) {
                             InventoryManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, inventoryRepository = appContainer.inventoryRepository, onBack = { showInventoryManagement = false })
                         } else if (showBackupManagement) {
                             BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false }, onRestoreCompleted = { selectedCustomerId = 0L; selectedCatId = 0L; selectedTab = 0; showBackupManagement = false })
@@ -298,6 +303,11 @@ private fun PosApp() {
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
                                     Icons.Default.People
                                 ) { showStaffManagement = true }
+                                CompactAction(
+                                    "Profil usaha & struk",
+                                    "Nama, alamat, kontak, rekening dan catatan pada faktur",
+                                    Icons.Default.Business
+                                ) { showBusinessProfile = true }
                                 CompactAction(
                                     "Stok & persediaan",
                                     "Product lot per harga modal, pembelian, sumber dana, stok dan mutasi",
@@ -421,6 +431,7 @@ private fun TransactionScreen(
     repository: CustomerCatRepository,
     transactionRepository: TransactionRepository,
     inventoryRepository: InventoryRepository,
+    businessProfileRepository: BusinessProfileRepository,
     selectedCustomerId: Long,
     onCustomerSelected: (Long) -> Unit,
     selectedCatId: Long,
@@ -431,6 +442,7 @@ private fun TransactionScreen(
     val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val catalogItems by transactionRepository.observeCatalogActive().collectAsState(initial = emptyList())
     val inventoryProducts by inventoryRepository.observeAvailableProducts(actor).collectAsState(initial = emptyList())
+    val businessProfile by businessProfileRepository.observeProfile(actor).collectAsState(initial = null)
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
         else flowOf(emptyList<CatEntity>())
@@ -888,7 +900,7 @@ private fun TransactionScreen(
                     CircularProgressIndicator(color = Green)
                 } else {
                     Text("Customer: ${selectedTransaction.customerNameSnapshot}", color = Ink, fontWeight = FontWeight.SemiBold)
-                    InvoicePdfExportButton(transaction = selectedTransaction, lines = detailLines, payments = detailPayments)
+                    InvoicePdfExportButton(transaction = selectedTransaction, lines = detailLines, payments = detailPayments, profile = businessProfile)
                     Text("Rincian item", color = Muted, fontSize = 12.sp)
                     detailLines.forEach { line ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
