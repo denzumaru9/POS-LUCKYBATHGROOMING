@@ -33,6 +33,7 @@ class BackupWorkbookWriter(
         "TransactionItems" to "SELECT * FROM transaction_lines",
         "Payments" to "SELECT * FROM transaction_payments",
         "Refunds" to "SELECT * FROM transaction_refunds",
+        "RefundRequests" to "SELECT * FROM transaction_refund_requests",
         "FinanceEntries" to "SELECT * FROM finance_entries",
         "AuditTrail" to "SELECT * FROM audit_events",
         "Services" to "SELECT * FROM service_catalog",
