@@ -1,6 +1,7 @@
 package com.luckybathgrooming.pos.data.repository
 
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
+import com.luckybathgrooming.pos.data.local.InventoryDao
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogDao
 import com.luckybathgrooming.pos.data.local.ServiceCatalogEntity
@@ -18,6 +19,7 @@ import java.util.UUID
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 
 data class CatalogTransactionLine(val itemId: Long, val quantity: Int, val catId: Long? = null)
+data class InventoryTransactionLine(val productId: Long, val quantity: Int)
 
 data class NewTransactionLine(
     val category: String,
@@ -29,7 +31,9 @@ data class NewTransactionLine(
     val hppEligibleSnapshot: Boolean = false,
     val hppRateSnapshot: Int = 0,
     val hppBasisSnapshot: Long = 0L,
-    val hppAmountNumeratorSnapshot: Long = 0L
+    val hppAmountNumeratorSnapshot: Long = 0L,
+    val inventoryProductId: Long? = null,
+    val inventoryUnitCostSnapshotRupiah: Long = 0L
 ) {
     val lineTotal: Long get() = Math.multiplyExact(quantity.toLong(), unitPrice)
 }
@@ -41,7 +45,8 @@ class TransactionRepository(
     private val database: PosDatabase,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
     private val enforceCurrentSession: Boolean = false,
-    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> },
+    private val inventoryDao: InventoryDao? = null
 ) {
     /** Resolves bill lines from active catalog records so transaction prices are sourced
      * from local master data and copied into immutable transaction snapshots. */
@@ -53,19 +58,16 @@ class TransactionRepository(
         nowEpochMillis: Long,
         paymentReference: String = "",
         actor: AuthenticatedUser? = null,
-        actorUserId: Long? = null
+        actorUserId: Long? = null,
+        inventoryItems: List<InventoryTransactionLine> = emptyList()
     ): Long {
         requireCurrentSession(actor)
-        val catalog = serviceCatalogDao
-        require(catalogItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
-        // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
-        // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
-        // between resolving the master item and committing the bill.
+        require(catalogItems.isNotEmpty() || inventoryItems.isNotEmpty()) { "Bill minimal harus memiliki satu item." }
         val transactionId = database.withTransaction {
             val hppRate = database.hppSettingsDao().getCurrent()?.ratePercent ?: 0
-            val resolvedLines = catalogItems.map { requested ->
+            val resolvedCatalogLines = catalogItems.map { requested ->
                 require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
-                val item = catalog.findById(requested.itemId)
+                val item = serviceCatalogDao.findById(requested.itemId)
                     ?: throw IllegalArgumentException("Item katalog tidak ditemukan.")
                 require(item.active) { "Item katalog sudah nonaktif dan tidak dapat dipakai pada transaksi baru." }
                 val normalizedCategory = ServiceCatalogCategory.normalize(item.category)
@@ -84,7 +86,31 @@ class TransactionRepository(
                     hppAmountNumeratorSnapshot = if (hppEligible) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
-            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actor, actorUserId, triggerBackup = false)
+            val stockDao = inventoryDao
+            val resolvedInventoryLines = inventoryItems.map { requested ->
+                require(requested.quantity > 0) { "Kuantitas barang harus lebih dari nol." }
+                val product = stockDao?.getProduct(requested.productId)
+                    ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+                require(product.active) { "Product lot sudah nonaktif." }
+                NewTransactionLine(
+                    category = "Lainnya",
+                    itemName = product.displayName,
+                    quantity = requested.quantity,
+                    unitPrice = product.salePriceRupiah,
+                    inventoryProductId = product.productId
+                )
+            }
+            createBill(
+                customerId,
+                resolvedCatalogLines + resolvedInventoryLines,
+                paymentAmount,
+                paymentMethod,
+                nowEpochMillis,
+                paymentReference,
+                actor,
+                actorUserId,
+                triggerBackup = false
+            )
         }
         runCatching { onLocalMutation("BILL_CREATED", transactionId) }
         return transactionId
@@ -250,60 +276,96 @@ class TransactionRepository(
                 }
             }
         }
-        val subtotal = normalizedLines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
-        require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
-        require(paymentAmount in 0L..subtotal) {
-            "Pembayaran awal tidak boleh melebihi total bill."
-        }
-        val status = paymentStatus(subtotal, paymentAmount)
-        val code = "POS-" + UUID.randomUUID().toString().uppercase()
-        val header = PosTransactionEntity(
-            transactionCode = code,
-            customerId = customerId,
-            customerNameSnapshot = customer.name,
-            customerPhoneSnapshot = customer.phone,
-            createdAtEpochMillis = nowEpochMillis,
-            subtotal = subtotal,
-            totalAmount = subtotal,
-            status = status
-        )
-        val lineEntities = normalizedLines.map { line ->
-            TransactionLineEntity(
-                transactionId = 0L,
-                category = line.category,
-                itemNameSnapshot = line.itemName.trim(),
-                quantity = line.quantity,
-                unitPriceSnapshot = line.unitPrice,
-                lineTotalSnapshot = line.lineTotal,
-                catId = line.catId,
-                catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
-                catalogItemId = line.catalogItemId,
-                hppEligibleSnapshot = line.hppEligibleSnapshot,
-                hppRateSnapshot = line.hppRateSnapshot,
-                hppBasisSnapshot = line.hppBasisSnapshot,
-                hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot
-            )
-        }
-        val payment = if (paymentAmount > 0L) {
-            TransactionPaymentEntity(
-                transactionId = 0L,
-                amount = paymentAmount,
-                method = paymentMethod,
-                receivedAtEpochMillis = nowEpochMillis,
-                reference = paymentReference.trim(),
-                recordedByUserId = actor?.userId ?: actorUserId
-            )
-        } else null
         val effectiveActorId = actor?.userId ?: actorUserId
-        val transactionId = transactionDao.insertCompleteBill(
-            transaction = header,
-            lines = lineEntities,
-            payment = payment,
-            audit = AuditEventEntity(actorUserId = effectiveActorId, subjectUserId = null, eventType = "POS_BILL_CREATED", details = "customerId=$customerId; total=$subtotal; initialPayment=$paymentAmount", occurredAtEpochMillis = nowEpochMillis),
-            actorUserId = effectiveActorId,
-            actorRole = actor?.role?.name
-        )
+        val transactionId = database.withTransaction {
+            val enrichedLines = normalizedLines.map { line ->
+                val productId = line.inventoryProductId
+                if (productId == null) line else {
+                    val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                    val product = stockDao.getProduct(productId)
+                        ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+                    require(actor != null) { "Penjualan barang stok memerlukan sesi petugas aktif." }
+                    require(product.active && product.salePriceRupiah == line.unitPrice) {
+                        "Harga produk berubah atau product lot sudah nonaktif. Muat ulang pilihan barang."
+                    }
+                    require(product.stockQuantity >= line.quantity.toLong()) { "Stok ${product.displayName} tidak mencukupi." }
+                    line.copy(inventoryUnitCostSnapshotRupiah = product.unitCostRupiah)
+                }
+            }
+            val subtotal = enrichedLines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
+            require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+            require(paymentAmount in 0L..subtotal) { "Pembayaran awal tidak boleh melebihi total bill." }
+            val header = PosTransactionEntity(
+                transactionCode = "POS-" + UUID.randomUUID().toString().uppercase(),
+                customerId = customerId,
+                customerNameSnapshot = customer.name,
+                customerPhoneSnapshot = customer.phone,
+                createdAtEpochMillis = nowEpochMillis,
+                subtotal = subtotal,
+                totalAmount = subtotal,
+                status = paymentStatus(subtotal, paymentAmount)
+            )
+            val lineEntities = enrichedLines.map { line ->
+                TransactionLineEntity(
+                    transactionId = 0L,
+                    category = line.category,
+                    itemNameSnapshot = line.itemName.trim(),
+                    quantity = line.quantity,
+                    unitPriceSnapshot = line.unitPrice,
+                    lineTotalSnapshot = line.lineTotal,
+                    catId = line.catId,
+                    catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
+                    catalogItemId = line.catalogItemId,
+                    hppEligibleSnapshot = line.hppEligibleSnapshot,
+                    hppRateSnapshot = line.hppRateSnapshot,
+                    hppBasisSnapshot = line.hppBasisSnapshot,
+                    hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot,
+                    inventoryProductId = line.inventoryProductId,
+                    inventoryUnitCostSnapshotRupiah = line.inventoryUnitCostSnapshotRupiah
+                )
+            }
+            val payment = if (paymentAmount > 0L) {
+                TransactionPaymentEntity(
+                    transactionId = 0L,
+                    amount = paymentAmount,
+                    method = paymentMethod,
+                    receivedAtEpochMillis = nowEpochMillis,
+                    reference = paymentReference.trim(),
+                    recordedByUserId = effectiveActorId
+                )
+            } else null
+            val id = transactionDao.insertCompleteBill(
+                transaction = header,
+                lines = lineEntities,
+                payment = payment,
+                audit = AuditEventEntity(actorUserId = effectiveActorId, subjectUserId = null,
+                    eventType = "POS_BILL_CREATED",
+                    details = "customerId=$customerId; total=$subtotal; initialPayment=$paymentAmount",
+                    occurredAtEpochMillis = nowEpochMillis),
+                actorUserId = effectiveActorId,
+                actorRole = actor?.role?.name
+            )
+            enrichedLines.filter { it.inventoryProductId != null }.forEach { line ->
+                val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                val activeActor = actor ?: throw IllegalArgumentException("Sesi petugas wajib untuk penjualan stok.")
+                stockDao.consumeForSaleAuthorized(
+                    actorId = activeActor.userId,
+                    actorRole = activeActor.role.name,
+                    productId = line.inventoryProductId!!,
+                    quantity = line.quantity.toLong(),
+                    salePriceSnapshot = line.unitPrice,
+                    transactionId = id,
+                    now = nowEpochMillis,
+                    audit = AuditEventEntity(actorUserId = activeActor.userId, subjectUserId = id,
+                        eventType = "INVENTORY_STOCK_SOLD",
+                        details = "inventoryProductId=${line.inventoryProductId}; qty=${line.quantity}",
+                        occurredAtEpochMillis = nowEpochMillis)
+                )
+            }
+            id
+        }
         if (triggerBackup) runCatching { onLocalMutation("BILL_CREATED", transactionId) }
         return transactionId
     }
+
 }
