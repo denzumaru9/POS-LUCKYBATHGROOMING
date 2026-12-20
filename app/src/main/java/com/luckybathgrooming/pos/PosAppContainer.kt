@@ -22,7 +22,7 @@ class PosAppContainer(context: Context) {
     val database: PosDatabase = PosDatabase.getInstance(context.applicationContext)
     val backupWorkbookRepository: BackupWorkbookRepository = BackupWorkbookRepository(context.applicationContext, database, database.backupJobDao())
     val customerCatRepository: CustomerCatRepository =
-        CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database)
+        CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
     val transactionRepository: TransactionRepository =
         TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database, { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
     val authRepository: AuthRepository =
@@ -37,7 +37,7 @@ class PosAppContainer(context: Context) {
     val financeReportDao = database.financeReportDao()
     val backupJobDao = database.backupJobDao()
     val financeEntryRepository: FinanceEntryRepository =
-        FinanceEntryRepository(database.financeEntryDao()) { authRepository.isCurrentSession(it) }
+        FinanceEntryRepository(database.financeEntryDao(), { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
     val boardingStayRepository: BoardingStayRepository =
         BoardingStayRepository(database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(), transactionRepository, database) { authRepository.isCurrentSession(it) }
     val boardingReservationRepository: BoardingReservationRepository =
