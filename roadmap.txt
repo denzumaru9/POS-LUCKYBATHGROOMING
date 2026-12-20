@@ -1,7 +1,7 @@
 LUCKYPET POS — ROADMAP RINGKAS
 Repo: denzumaru9/POS-LUCKYBATHGROOMING
 Branch kerja saat audit 2026-12-18: feature/android-ui-foundation
-HEAD saat audit: 8f12533573901f5ed253b24a8e590f3106b9e2c6
+HEAD saat baseline kerja dibuat: 2cfaacc66bbd8c5c331a14f82a9633ef3c013d30
 
 ACUAN
 - ROADMAP.md = roadmap terperinci, aturan bisnis, dependency dan acceptance gate.
@@ -38,3 +38,10 @@ LANGKAH KERJA
 Audit branch/CI terbaru → audit fondasi Android dan migrasi → perbaikan blocker dalam batch → compile + full JVM checkpoint → debug APK → device acceptance vivo Y16 → selesaikan Tahap 2 → lanjut Tahap 4. Tahap 7/9 tetap tertunda.
 
 Detail bisnis, persyaratan, status historis dan acceptance lengkap: ROADMAP.md.
+
+
+PATOKAN KERJA WAJIB
+- Baca WORK_BASELINE.md sebelum setiap sesi pengerjaan/perintah P.
+- Perbarui WORK_BASELINE.md setelah perubahan kode yang benar-benar masuk ke branch.
+- HEAD terakhir saat pencatatan: 2cfaacc66bbd8c5c331a14f82a9633ef3c013d30.
+- Mode implementasi tanpa tes/build/CI tetap berlaku sampai instruksi pemilik.
