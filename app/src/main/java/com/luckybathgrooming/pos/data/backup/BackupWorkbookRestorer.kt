@@ -201,7 +201,7 @@ class BackupWorkbookRestorer(
                 require(column !in required) {
                     "Akun dengan ID lama $oldId tidak ditemukan pada perangkat ini. Buat akun dengan username yang sama sebelum restore."
                 }
-                row[column] = ""
+                row.remove(column)
             } else {
                 row[column] = mapped.toString()
             }
