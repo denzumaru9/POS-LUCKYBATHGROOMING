@@ -20,11 +20,12 @@ data class BackupWorkbookSnapshot(
 class BackupWorkbookReader {
     private val sheetOrderCurrent = listOf(
         "BackupInfo", "StaffDirectory", "BusinessProfile", "Customers", "Cats", "Transactions",
-        "TransactionItems", "Payments", "Refunds", "FinanceEntries", "AuditTrail", "Services",
+        "TransactionItems", "Payments", "Refunds", "RefundRequests", "FinanceEntries", "AuditTrail", "Services",
         "HppSettings", "BoardingRates", "BoardingRooms", "BoardingStays",
         "Reservations", "InventoryProducts", "InventoryMovements", "Employees", "Advances", "AdvanceRepayments", "WageLedger", "WagePayouts"
     )
-    private val sheetOrderV21 = sheetOrderCurrent.filterNot { it == "Refunds" }
+    private val sheetOrderV22 = sheetOrderCurrent.filterNot { it == "RefundRequests" }
+    private val sheetOrderV21 = sheetOrderCurrent.filterNot { it in setOf("Refunds", "RefundRequests") }
 
     fun read(file: File): BackupWorkbookSnapshot {
         require(file.length() in 1..MAX_ARCHIVE_BYTES) { "Ukuran file backup tidak valid atau terlalu besar." }
@@ -43,10 +44,10 @@ class BackupWorkbookReader {
             val databaseVersion = info["databaseVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi database backup tidak valid.")
             require(formatVersion == 1) { "Versi format backup tidak didukung." }
-            require(databaseVersion in (POS_DATABASE_VERSION - 1)..POS_DATABASE_VERSION) {
+            require(databaseVersion in 21..POS_DATABASE_VERSION) {
                 "Versi skema database backup tidak didukung."
             }
-            val order = if (databaseVersion == 21) sheetOrderV21 else sheetOrderCurrent
+            val order = when (databaseVersion) { 21 -> sheetOrderV21; 22 -> sheetOrderV22; else -> sheetOrderCurrent }
             val parsed = linkedMapOf<String, BackupSheet>()
             parsed["BackupInfo"] = infoSheet
             order.drop(1).forEachIndexed { index, name ->
@@ -59,6 +60,17 @@ class BackupWorkbookReader {
                     columns = listOf(
                         "refundId", "transactionId", "amountRupiah", "method",
                         "reference", "reason", "approvedByUserId", "occurredAtEpochMillis"
+                    ),
+                    rows = emptyList()
+                )
+            }
+            if (databaseVersion < 23) {
+                parsed["RefundRequests"] = BackupSheet(
+                    columns = listOf(
+                        "requestId", "transactionId", "requestedAmountRupiah", "method",
+                        "reference", "reason", "cancelBillAfterApproval", "requestedByUserId",
+                        "status", "requestedAtEpochMillis", "decidedByUserId",
+                        "decidedAtEpochMillis", "decisionReason"
                     ),
                     rows = emptyList()
                 )
