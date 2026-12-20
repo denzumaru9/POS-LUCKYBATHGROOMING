@@ -49,6 +49,12 @@ interface InventoryDao {
     @Query("SELECT COUNT(*) FROM pos_transactions WHERE transactionId = :transactionId AND status != 'CANCELLED'")
     suspend fun activeTransactionCount(transactionId: Long): Int
 
+    @Query("SELECT COUNT(*) FROM pos_transactions WHERE transactionId = :transactionId AND status = 'CANCELLED'")
+    suspend fun cancelledTransactionCount(transactionId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM inventory_movements WHERE transactionId = :transactionId AND productId = :productId AND movementType = 'SALE_REVERSAL_IN'")
+    suspend fun reversalMovementCount(transactionId: Long, productId: Long): Int
+
     @Query("SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transactionId = :transactionId")
     suspend fun receivedAmountForTransaction(transactionId: Long): Long
 
@@ -66,6 +72,9 @@ interface InventoryDao {
 
     @Query("UPDATE inventory_products SET stockQuantity = :newQuantity, updatedAtEpochMillis = :now WHERE productId = :productId AND active = 1")
     suspend fun setStock(productId: Long, newQuantity: Long, now: Long): Int
+
+    @Query("UPDATE inventory_products SET stockQuantity = :newQuantity, updatedAtEpochMillis = :now WHERE productId = :productId")
+    suspend fun restoreStockQuantity(productId: Long, newQuantity: Long, now: Long): Int
 
     @Query("UPDATE inventory_products SET salePriceRupiah = :price, updatedAtEpochMillis = :now WHERE productId = :productId AND active = 1")
     suspend fun updateSalePrice(productId: Long, price: Long, now: Long): Int
@@ -205,6 +214,54 @@ interface InventoryDao {
         insertAudit(audit.copy(subjectUserId = transactionId,
             details = "productId=$productId; qty=$quantity; unitCost=${product.unitCostRupiah}; totalCost=$totalCost"))
         totalCost
+    }
+
+    @Transaction
+    suspend fun restoreCancelledSaleAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        quantity: Long,
+        unitCostSnapshotRupiah: Long,
+        transactionId: Long,
+        now: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat memulihkan stok bill batal." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(cancelledTransactionCount(transactionId) == 1) { "Bill belum berstatus batal." }
+        require(quantity > 0L && unitCostSnapshotRupiah > 0L && now >= 0L) { "Rincian reversal stok tidak valid." }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
+        require(reversalMovementCount(transactionId, productId) == 0) {
+            "Reversal stok untuk product ID ini pada bill tersebut sudah pernah dicatat."
+        }
+        val product = getProduct(productId) ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+        require(product.unitCostRupiah == unitCostSnapshotRupiah) {
+            "Snapshot modal product lot tidak cocok dengan master."
+        }
+        val newStock = Math.addExact(product.stockQuantity, quantity)
+        val totalCost = Math.multiplyExact(unitCostSnapshotRupiah, quantity)
+        require(restoreStockQuantity(productId, newStock, now) == 1) { "Stok gagal dipulihkan." }
+        val movementId = insertMovement(
+            InventoryMovementEntity(
+                productId = productId,
+                movementType = "SALE_REVERSAL_IN",
+                quantityDelta = quantity,
+                unitCostSnapshotRupiah = unitCostSnapshotRupiah,
+                totalCostSnapshotRupiah = totalCost,
+                sourceType = "CANCELLED_POS_SALE",
+                transactionId = transactionId,
+                sourceReference = "cancelled_transaction:$transactionId",
+                notes = "Pemulihan stok bill tanpa pembayaran",
+                actorUserId = actorId,
+                occurredAtEpochMillis = now
+            )
+        )
+        insertAudit(audit.copy(
+            subjectUserId = transactionId,
+            details = "reversalMovement=$movementId; productId=$productId; qty=$quantity; totalCost=$totalCost"
+        ))
+        movementId
     }
 
     @Transaction
