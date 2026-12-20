@@ -207,7 +207,7 @@ private fun PosApp() {
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
                         if (showInventoryManagement) {
-                            InventoryManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, inventoryRepository = appContainer.inventoryRepository, transactionRepository = transactionRepository, onBack = { showInventoryManagement = false })
+                            InventoryManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, inventoryRepository = appContainer.inventoryRepository, onBack = { showInventoryManagement = false })
                         } else if (showBackupManagement) {
                             BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false }, onRestoreCompleted = { selectedCustomerId = 0L; selectedCatId = 0L; selectedTab = 0; showBackupManagement = false })
                         } else if (showBoardingReservations) {
