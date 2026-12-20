@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.luckybathgrooming.pos.data.local.BusinessProfileEntity
 import com.luckybathgrooming.pos.data.printer.AndroidPrintFrameworkPrinter
+import com.luckybathgrooming.pos.data.printer.InvoicePrinter
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
@@ -49,7 +50,8 @@ fun InvoicePdfExportButton(
     transaction: PosTransactionEntity,
     lines: List<TransactionLineEntity>,
     payments: List<TransactionPaymentEntity>,
-    profile: BusinessProfileEntity? = null
+    profile: BusinessProfileEntity? = null,
+    printer: InvoicePrinter = AndroidPrintFrameworkPrinter()
 ) {
     val context = LocalContext.current
     var message by remember(transaction.transactionId) { mutableStateOf("") }
@@ -82,7 +84,7 @@ fun InvoicePdfExportButton(
         OutlinedButton(
             onClick = {
                 runCatching {
-                    AndroidPrintFrameworkPrinter().print(
+                    printer.print(
                         context = context,
                         jobName = "LuckyPet-${transaction.transactionCode}",
                         adapter = InvoicePrintAdapter(context, transaction, lines, payments, profile)
