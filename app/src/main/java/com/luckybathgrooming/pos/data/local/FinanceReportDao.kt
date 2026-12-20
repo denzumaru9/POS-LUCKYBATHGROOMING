@@ -7,6 +7,46 @@ data class DailyReceiptSummary(val method: String, val receivedAmount: Long, val
 data class DailyExpenseSummary(val entryType: String, val status: String, val amount: Long, val entryCount: Int)
 data class DailyBillingSummary(val billedAmount: Long, val transactionCount: Int, val outstandingAmount: Long)
 
+
+data class ProfitLossSummary(
+ val groomingRevenue: Long,
+ val boardingRevenue: Long,
+ val otherRevenue: Long,
+ val groomingHpp: Long,
+ val boardingHpp: Long,
+ val postedOperatingExpense: Long,
+ val transactionCount: Int
+) {
+ val totalRevenue: Long get() = groomingRevenue + boardingRevenue + otherRevenue
+ val totalHpp: Long get() = groomingHpp + boardingHpp
+ val measuredOperatingResult: Long get() = totalRevenue - totalHpp - postedOperatingExpense
+ @Query("""
+  SELECT
+   COALESCE(SUM(CASE WHEN l.category = 'Grooming' THEN l.lineTotalSnapshot ELSE 0 END), 0) AS groomingRevenue,
+   COALESCE(SUM(CASE WHEN l.category = 'Penitipan' THEN l.lineTotalSnapshot ELSE 0 END), 0) AS boardingRevenue,
+   COALESCE(SUM(CASE WHEN l.category = 'Lainnya' THEN l.lineTotalSnapshot ELSE 0 END), 0) AS otherRevenue,
+   COALESCE(SUM(CASE WHEN l.category = 'Grooming' AND l.hppEligibleSnapshot = 1
+      THEN (l.hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0) AS groomingHpp,
+   COALESCE(SUM(CASE WHEN l.category = 'Penitipan' AND l.hppEligibleSnapshot = 1
+      THEN (l.hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0) AS boardingHpp,
+   COUNT(DISTINCT t.transactionId) AS transactionCount
+  FROM pos_transactions t
+  INNER JOIN transaction_lines l ON l.transactionId = t.transactionId
+  WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
+    AND t.status != 'CANCELLED'
+ """)
+ suspend fun revenueAndHpp(startInclusive: Long, endExclusive: Long): ProfitLossSummary
+
+ @Query("""
+  SELECT COALESCE(SUM(amountRupiah), 0)
+  FROM finance_entries
+  WHERE entryType = 'EXPENSE' AND status = 'POSTED'
+    AND createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive
+ """)
+ suspend fun postedOperatingExpense(startInclusive: Long, endExclusive: Long): Long
+
+}
+
 @Dao
 interface FinanceReportDao {
  @Query("""
