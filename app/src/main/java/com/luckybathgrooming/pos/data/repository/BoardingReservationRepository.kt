@@ -21,7 +21,8 @@ class BoardingReservationRepository(
     private val ratesDao: BoardingRateSettingsDao,
     private val database: PosDatabase,
     private val stayRepository: BoardingStayRepository,
-    private val isCurrentSession: (AuthenticatedUser) -> Boolean
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean,
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     fun observeReservations(): Flow<List<BoardingReservationEntity>> = dao.observeAll()
 
@@ -79,6 +80,7 @@ class BoardingReservationRepository(
         require(id > 0L) {
             "Reservasi ditolak: kamar penuh pada rentang tanggal tersebut atau kucing memiliki jadwal yang bentrok."
         }
+        runCatching { onLocalMutation("RESERVATION_CREATED", id) }
         return id
     }
 
@@ -86,7 +88,8 @@ class BoardingReservationRepository(
         actor: AuthenticatedUser,
         reservationId: Long,
         nowEpochMillis: Long
-    ): Long = database.withTransaction {
+    ): Long {
+        val stayId = database.withTransaction {
         requireOperator(actor)
         val reservation = dao.getById(reservationId)
             ?: throw IllegalArgumentException("Reservasi tidak ditemukan.")
@@ -116,6 +119,9 @@ class BoardingReservationRepository(
             occurredAtEpochMillis = nowEpochMillis
         ))
         stayId
+        }
+        runCatching { onLocalMutation("RESERVATION_CHECKIN", reservationId) }
+        return stayId
     }
 
     suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
@@ -137,6 +143,7 @@ class BoardingReservationRepository(
             )
         )
         require(cancelled) { "Pembatalan ditolak: reservasi tidak aktif atau sesi tidak valid." }
+        runCatching { onLocalMutation("RESERVATION_CANCELLED", reservationId) }
     }
 
     private fun requireOperator(actor: AuthenticatedUser) {
