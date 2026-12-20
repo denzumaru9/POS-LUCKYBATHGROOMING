@@ -164,55 +164,88 @@ class TransactionRepository(
         nowEpochMillis: Long
     ): Long {
         requireCurrentSession(actor)
-        require(transactionId > 0L) { "ID transaksi tidak valid." }
-        require(nowEpochMillis >= 0L) { "Waktu transaksi tidak valid." }
+        require(transactionId > 0L && nowEpochMillis >= 0L) { "ID transaksi atau waktu tidak valid." }
         require(lines.isNotEmpty()) { "Minimal satu item harus ditambahkan ke bill." }
-        val transaction = transactionDao.getTransaction(transactionId)
-            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
-        val normalized = lines.map { line ->
-            val category = ServiceCatalogCategory.normalize(line.category)
-                ?: throw IllegalArgumentException("Kategori item tidak valid.")
-            require(line.itemName.isNotBlank() && line.quantity > 0 && line.unitPrice >= 0L) {
-                "Rincian item tidak valid."
-            }
-            if (ServiceCatalogCategory.requiresCat(category)) {
-                require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
-            }
-            val cat = line.catId?.let { customerCatDao.getCat(it) }
-            if (line.catId != null) {
-                require(cat != null && cat.customerId == transaction.customerId) {
-                    "Kucing tidak terdaftar pada customer transaksi ini."
+        val updatedTransactionId = database.withTransaction {
+            val transaction = transactionDao.getTransaction(transactionId)
+                ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+            val enriched = lines.map { line ->
+                val category = ServiceCatalogCategory.normalize(line.category)
+                    ?: throw IllegalArgumentException("Kategori item tidak valid.")
+                require(line.itemName.isNotBlank() && line.quantity > 0 && line.unitPrice >= 0L) {
+                    "Rincian item tidak valid."
                 }
+                if (ServiceCatalogCategory.requiresCat(category)) {
+                    require(line.catId != null) { "Item Grooming/Penitipan harus terhubung ke kucing." }
+                }
+                val cat = line.catId?.let { customerCatDao.getCat(it) }
+                if (line.catId != null) {
+                    require(cat != null && cat.customerId == transaction.customerId) {
+                        "Kucing tidak terdaftar pada customer transaksi ini."
+                    }
+                }
+                val inventoryCost = line.inventoryProductId?.let { productId ->
+                    val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                    val product = stockDao.getProduct(productId)
+                        ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+                    require(product.active && product.salePriceRupiah == line.unitPrice) {
+                        "Harga produk berubah atau product lot sudah nonaktif. Muat ulang pilihan barang."
+                    }
+                    require(product.stockQuantity >= line.quantity.toLong()) { "Stok ${product.displayName} tidak mencukupi." }
+                    product.unitCostRupiah
+                } ?: line.inventoryUnitCostSnapshotRupiah
+                line.copy(category = category, inventoryUnitCostSnapshotRupiah = inventoryCost)
             }
-            TransactionLineEntity(
+            val entities = enriched.map { line ->
+                TransactionLineEntity(
+                    transactionId = transactionId,
+                    category = line.category,
+                    itemNameSnapshot = line.itemName.trim(),
+                    quantity = line.quantity,
+                    unitPriceSnapshot = line.unitPrice,
+                    lineTotalSnapshot = line.lineTotal,
+                    catId = line.catId,
+                    catNameSnapshot = line.catId?.let { customerCatDao.getCat(it)?.name },
+                    catalogItemId = line.catalogItemId,
+                    hppEligibleSnapshot = line.hppEligibleSnapshot,
+                    hppRateSnapshot = line.hppRateSnapshot,
+                    hppBasisSnapshot = line.hppBasisSnapshot,
+                    hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot,
+                    inventoryProductId = line.inventoryProductId,
+                    inventoryUnitCostSnapshotRupiah = line.inventoryUnitCostSnapshotRupiah
+                )
+            }
+            val updatedId = transactionDao.appendLinesToBill(
                 transactionId = transactionId,
-                category = category,
-                itemNameSnapshot = line.itemName.trim(),
-                quantity = line.quantity,
-                unitPriceSnapshot = line.unitPrice,
-                lineTotalSnapshot = line.lineTotal,
-                catId = line.catId,
-                catNameSnapshot = cat?.name,
-                catalogItemId = line.catalogItemId,
-                hppEligibleSnapshot = line.hppEligibleSnapshot,
-                hppRateSnapshot = line.hppRateSnapshot,
-                hppBasisSnapshot = line.hppBasisSnapshot,
-                hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot
-            )
-        }
-        val updatedTransactionId = transactionDao.appendLinesToBill(
-            transactionId = transactionId,
-            lines = normalized,
-            actorUserId = actor.userId,
-            actorRole = actor.role.name,
-            audit = AuditEventEntity(
+                lines = entities,
                 actorUserId = actor.userId,
-                subjectUserId = transactionId,
-                eventType = "POS_BILL_LINES_APPENDED",
-                details = "addedLines=${normalized.size}; addedTotal=${normalized.fold(0L) { total, line -> Math.addExact(total, line.lineTotalSnapshot) }}",
-                occurredAtEpochMillis = nowEpochMillis
+                actorRole = actor.role.name,
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = transactionId,
+                    eventType = "POS_BILL_LINES_APPENDED",
+                    details = "addedLines=${entities.size}; addedTotal=${entities.fold(0L) { total, line -> Math.addExact(total, line.lineTotalSnapshot) }}",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
             )
-        )
+            enriched.filter { it.inventoryProductId != null }.forEach { line ->
+                val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                stockDao.consumeForSaleAuthorized(
+                    actorId = actor.userId,
+                    actorRole = actor.role.name,
+                    productId = line.inventoryProductId!!,
+                    quantity = line.quantity.toLong(),
+                    salePriceSnapshot = line.unitPrice,
+                    transactionId = transactionId,
+                    now = nowEpochMillis,
+                    audit = AuditEventEntity(actorUserId = actor.userId, subjectUserId = transactionId,
+                        eventType = "INVENTORY_STOCK_SOLD",
+                        details = "inventoryProductId=${line.inventoryProductId}; qty=${line.quantity}",
+                        occurredAtEpochMillis = nowEpochMillis)
+                )
+            }
+            updatedId
+        }
         runCatching { onLocalMutation("BILL_UPDATED", updatedTransactionId) }
         return updatedTransactionId
     }
