@@ -34,7 +34,7 @@ class BoardingReservationRepository(
         startAtEpochMillis: Long,
         endAtEpochMillis: Long,
         nowEpochMillis: Long
-    ): Long = database.withTransaction {
+    ): Long {
         requireOperator(actor)
         require(customerId > 0 && catId > 0 && roomId > 0) { "Customer, kucing, dan kamar wajib dipilih." }
         require(startAtEpochMillis >= 0 && endAtEpochMillis > startAtEpochMillis) {
@@ -79,7 +79,7 @@ class BoardingReservationRepository(
         require(id > 0L) {
             "Reservasi ditolak: kamar penuh pada rentang tanggal tersebut atau kucing memiliki jadwal yang bentrok."
         }
-        id
+        return id
     }
 
     suspend fun checkInReservation(
