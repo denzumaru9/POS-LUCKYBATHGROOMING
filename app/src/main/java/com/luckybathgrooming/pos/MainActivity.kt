@@ -986,7 +986,7 @@ private fun TransactionScreen(
                                     Text("Nominal: ${Rupiah.format(request.requestedAmountRupiah)} • ${request.method}", color = Muted, fontSize = 11.sp)
                                     Text(if (request.cancelBillAfterApproval) "Permintaan pembatalan bill + refund penuh" else "Permintaan refund sebagian/penuh", color = Muted, fontSize = 11.sp)
                                     Text("Alasan: ${request.reason}", color = Muted, fontSize = 11.sp)
-                                    if (request.status == "PENDING" && canApproveRefund) {
+                                    if (request.status == "PENDING" && canApproveRefund && request.requestedByUserId != actor.userId) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Button(
                                                 onClick = {
@@ -1156,6 +1156,140 @@ private fun TransactionScreen(
                     }
                 }
             }
+        }
+
+        if (showRefundRequestDialog && selectedTransaction != null) {
+            val netPaidForRequest = (detailPayments.sumOf { it.amount } - detailRefunds.sumOf { it.amountRupiah }).coerceAtLeast(0L)
+            AlertDialog(
+                onDismissRequest = { if (!detailLoading) showRefundRequestDialog = false },
+                title = { Text(if (refundRequestCancelBill) "Ajukan pembatalan bill" else "Ajukan refund") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Permintaan akan masuk ke antrean Admin/Creator. Kasir tidak dapat menyetujui permintaannya sendiri.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Tunai", "Transfer", "QRIS").forEach { method ->
+                                FilterChip(selected = refundRequestMethod == method, onClick = { refundRequestMethod = method }, label = { Text(method, fontSize = 11.sp) })
+                            }
+                        }
+                        OutlinedTextField(
+                            value = refundRequestAmount,
+                            onValueChange = { refundRequestAmount = it.filter(Char::isDigit) },
+                            label = { Text("Nominal refund (Rp)") },
+                            enabled = !detailLoading && !refundRequestCancelBill,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (refundRequestCancelBill) Text("Nominal otomatis mengikuti seluruh pembayaran bersih: ${Rupiah.format(netPaidForRequest)}.")
+                        OutlinedTextField(
+                            value = refundRequestReference,
+                            onValueChange = { refundRequestReference = it },
+                            label = { Text("Referensi (opsional)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = refundRequestReason,
+                            onValueChange = { refundRequestReason = it },
+                            label = { Text("Alasan permintaan (wajib)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !detailLoading &&
+                            refundRequestAmount.toLongOrNull()?.let {
+                                it > 0L && it <= netPaidForRequest &&
+                                    (!refundRequestCancelBill || it == netPaidForRequest)
+                            } == true && refundRequestReason.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                detailLoading = true
+                                try {
+                                    val requestId = transactionRepository.requestRefund(
+                                        transactionId = selectedTransaction.transactionId,
+                                        actor = actor,
+                                        amountRupiah = refundRequestAmount.toLong(),
+                                        method = refundRequestMethod,
+                                        reference = refundRequestReference,
+                                        reason = refundRequestReason,
+                                        cancelBillAfterApproval = refundRequestCancelBill,
+                                        nowEpochMillis = System.currentTimeMillis()
+                                    )
+                                    detailRefundRequests = transactionRepository.getRefundRequests(selectedTransaction.transactionId)
+                                    detailMessage = "Permintaan refund #$requestId menunggu persetujuan Admin/Creator."
+                                    showRefundRequestDialog = false
+                                    refundRequestAmount = ""
+                                    refundRequestReference = ""
+                                    refundRequestReason = ""
+                                } catch (error: Exception) {
+                                    detailMessage = error.message ?: "Permintaan refund gagal diajukan."
+                                } finally { detailLoading = false }
+                            }
+                        }
+                    ) { Text("Kirim permintaan") }
+                },
+                dismissButton = { TextButton(onClick = { if (!detailLoading) showRefundRequestDialog = false }) { Text("Tutup") } }
+            )
+        }
+        val selectedRefundRequest = detailRefundRequests.firstOrNull { it.requestId == selectedRefundRequestId }
+        if (showRefundDecisionDialog && selectedTransaction != null && selectedRefundRequest != null) {
+            AlertDialog(
+                onDismissRequest = { if (!detailLoading) showRefundDecisionDialog = false },
+                title = { Text(if (refundDecisionAction == "APPROVED") "Setujui permintaan refund?" else "Tolak permintaan refund?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Pemohon: Kasir #${selectedRefundRequest.requestedByUserId}")
+                        Text("Nominal: ${Rupiah.format(selectedRefundRequest.requestedAmountRupiah)} • ${selectedRefundRequest.method}")
+                        Text(selectedRefundRequest.reason)
+                        OutlinedTextField(
+                            value = refundDecisionReason,
+                            onValueChange = { refundDecisionReason = it },
+                            label = { Text(if (refundDecisionAction == "APPROVED") "Catatan persetujuan (wajib)" else "Alasan penolakan (wajib)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !detailLoading && refundDecisionReason.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                detailLoading = true
+                                try {
+                                    if (refundDecisionAction == "APPROVED") {
+                                        transactionRepository.approveRefundRequest(
+                                            requestId = selectedRefundRequest.requestId,
+                                            actor = actor,
+                                            decisionReason = refundDecisionReason,
+                                            nowEpochMillis = System.currentTimeMillis()
+                                        )
+                                        detailMessage = "Permintaan refund #${selectedRefundRequest.requestId} disetujui."
+                                    } else {
+                                        transactionRepository.rejectRefundRequest(
+                                            requestId = selectedRefundRequest.requestId,
+                                            actor = actor,
+                                            decisionReason = refundDecisionReason,
+                                            nowEpochMillis = System.currentTimeMillis()
+                                        )
+                                        detailMessage = "Permintaan refund #${selectedRefundRequest.requestId} ditolak."
+                                    }
+                                    detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
+                                    detailRefunds = transactionRepository.getRefunds(selectedTransaction.transactionId)
+                                    detailRefundRequests = transactionRepository.getRefundRequests(selectedTransaction.transactionId)
+                                    showRefundDecisionDialog = false
+                                    selectedRefundRequestId = null
+                                    refundDecisionReason = ""
+                                } catch (error: Exception) {
+                                    detailMessage = error.message ?: "Keputusan permintaan refund gagal."
+                                } finally { detailLoading = false }
+                            }
+                        }
+                    ) { Text(if (refundDecisionAction == "APPROVED") "Setujui" else "Tolak") }
+                },
+                dismissButton = { TextButton(onClick = { if (!detailLoading) showRefundDecisionDialog = false }) { Text("Tutup") } }
+            )
         }
         if (showRefundDialog && selectedTransaction != null) {
             AlertDialog(
