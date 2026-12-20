@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-const val POS_DATABASE_VERSION = 21
+const val POS_DATABASE_VERSION = 22
 
 @Database(
     entities = [
@@ -16,6 +16,7 @@ const val POS_DATABASE_VERSION = 21
         PosTransactionEntity::class,
         TransactionLineEntity::class,
         TransactionPaymentEntity::class,
+        TransactionRefundEntity::class,
         StaffUserEntity::class,
         AuditEventEntity::class,
         ServiceCatalogEntity::class,
@@ -477,6 +478,27 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS transaction_refunds (
+                        refundId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        transactionId INTEGER NOT NULL,
+                        amountRupiah INTEGER NOT NULL,
+                        method TEXT NOT NULL,
+                        reference TEXT NOT NULL,
+                        reason TEXT NOT NULL,
+                        approvedByUserId INTEGER NOT NULL,
+                        occurredAtEpochMillis INTEGER NOT NULL,
+                        FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )"""
+                )
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_refunds_transactionId ON transaction_refunds(transactionId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_refunds_occurredAtEpochMillis ON transaction_refunds(occurredAtEpochMillis)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL("""INSERT OR IGNORE INTO business_profile
@@ -509,7 +531,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
