@@ -102,7 +102,7 @@ class BackupWorkbookRestorer(
                 input.use { source -> sourceCopy.outputStream().use { target -> source.copyTo(target) } }
             }
 
-            val snapshot = reader.read(sourceCopy)
+            val snapshot = withContext(Dispatchers.IO) { reader.read(sourceCopy) }
             require(snapshot.formatVersion == 1 && snapshot.databaseVersion == 18) {
                 "Versi backup tidak cocok dengan skema aplikasi saat ini. Restore dibatalkan."
             }
@@ -172,15 +172,15 @@ class BackupWorkbookRestorer(
         }
     }
 
-    private suspend fun loadStaffIdMap(directory: BackupSheet): Map<Long, Long> {
-        val oldIdColumn = directory.columns.indexOf("userId")
-        val usernameColumn = directory.columns.indexOf("username")
-        require(oldIdColumn >= 0 && usernameColumn >= 0) { "Sheet StaffDirectory tidak lengkap." }
+    private suspend fun loadStaffIdMap(directory: BackupSheet): Map<Long, Long> = withContext(Dispatchers.IO) {
+        require(directory.columns.contains("userId") && directory.columns.contains("username")) {
+            "Sheet StaffDirectory tidak lengkap."
+        }
         val current = mutableMapOf<String, Long>()
         database.openHelper.readableDatabase.query("SELECT userId, username FROM staff_users").use { cursor ->
             while (cursor.moveToNext()) current[cursor.getString(1)] = cursor.getLong(0)
         }
-        return directory.rows.mapNotNull { row ->
+        directory.rows.mapNotNull { row ->
             val oldId = row["userId"]?.toLongOrNull() ?: return@mapNotNull null
             val username = row["username"] ?: return@mapNotNull null
             val newId = current[username]
@@ -188,7 +188,7 @@ class BackupWorkbookRestorer(
         }.toMap()
     }
 
-    private suspend fun validateColumns(snapshot: BackupWorkbookSnapshot) {
+    private suspend fun validateColumns(snapshot: BackupWorkbookSnapshot) = withContext(Dispatchers.IO) {
         val sqlite = database.openHelper.readableDatabase
         sheetToTable.forEach { (sheetName, table) ->
             val actual = mutableSetOf<String>()
