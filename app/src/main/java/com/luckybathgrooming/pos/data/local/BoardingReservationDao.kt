@@ -84,13 +84,19 @@ interface BoardingReservationDao {
             countOtherOverlappingBookings(it.roomId, reservationId, newStartAt, newEndAt) +
                 countOverlappingActiveStays(it.roomId, newStartAt, newEndAt)
         } ?: 0
+        val catBookingConflict = reservation?.let {
+            countOtherCatBookingConflicts(it.catId, reservationId, newStartAt, newEndAt) > 0
+        } ?: true
+        val catStayConflict = reservation?.let {
+            countCatStayConflicts(it.catId, newStartAt, newEndAt) > 0
+        } ?: true
         val denied = expectedRole !in setOf("ADMIN", "CREATOR") ||
             countActiveOperator(actorId, expectedRole) != 1 ||
             reservation?.status != "BOOKED" ||
             room == null ||
             occupied >= (room?.capacity ?: 0) ||
-            reservation?.let { countOtherCatBookingConflicts(it.catId, reservationId, newStartAt, newEndAt) > 0 } != false ||
-            reservation?.let { countCatStayConflicts(it.catId, newStartAt, newEndAt) > 0 } != false
+            catBookingConflict ||
+            catStayConflict
         if (denied || updateReservationDates(reservationId, newStartAt, newEndAt) != 1) {
             insertAudit(audit.copy(actorUserId = actorId, eventType = "BOARDING_RESCHEDULE_DENIED",
                 details = "reservationId=$reservationId; start=$newStartAt; end=$newEndAt".take(240)))
