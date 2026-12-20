@@ -1,0 +1,211 @@
+package com.luckybathgrooming.pos.data.backup
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.database.sqlite.SQLiteDatabase
+import com.luckybathgrooming.pos.data.local.AuditEventEntity
+import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.security.AuthRepository
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
+import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+class BackupWorkbookRestorer(
+    private val context: Context,
+    private val database: PosDatabase,
+    private val authRepository: AuthRepository
+) {
+    private val writer = BackupWorkbookWriter(context, database)
+    private val reader = BackupWorkbookReader()
+
+    private val sheetToTable = linkedMapOf(
+        "Customers" to "customers",
+        "Cats" to "cats",
+        "Transactions" to "pos_transactions",
+        "TransactionItems" to "transaction_lines",
+        "Payments" to "transaction_payments",
+        "FinanceEntries" to "finance_entries",
+        "AuditTrail" to "audit_events",
+        "Services" to "service_catalog",
+        "HppSettings" to "hpp_settings",
+        "BoardingRates" to "boarding_rate_settings",
+        "BoardingRooms" to "boarding_rooms",
+        "BoardingStays" to "boarding_stays",
+        "Reservations" to "boarding_reservations",
+        "Employees" to "employees",
+        "Advances" to "employee_advances",
+        "AdvanceRepayments" to "employee_advance_repayments",
+        "WageLedger" to "wage_ledger",
+        "WagePayouts" to "wage_payouts"
+    )
+
+    private val deleteOrder = listOf(
+        "boarding_reservations", "boarding_stays", "employee_advance_repayments",
+        "employee_advances", "wage_payouts", "wage_ledger", "transaction_payments",
+        "transaction_lines", "pos_transactions", "finance_entries", "audit_events",
+        "cats", "customers", "service_catalog", "hpp_settings", "boarding_rate_settings",
+        "boarding_rooms", "employees"
+    )
+
+    private val insertOrder = listOf(
+        "customers", "cats", "service_catalog", "hpp_settings", "boarding_rate_settings",
+        "boarding_rooms", "employees", "pos_transactions", "transaction_lines",
+        "transaction_payments", "finance_entries", "boarding_stays", "boarding_reservations",
+        "employee_advances", "employee_advance_repayments", "wage_ledger", "wage_payouts",
+        "audit_events"
+    )
+
+    private val requiredUserReferences = mapOf(
+        "boarding_stays" to setOf("createdByUserId"),
+        "boarding_reservations" to setOf("createdByUserId"),
+        "finance_entries" to setOf("createdByUserId"),
+        "employee_advances" to setOf("createdByUserId", "approvedByUserId"),
+        "employee_advance_repayments" to setOf("recordedByUserId"),
+        "wage_ledger" to setOf("recordedByUserId"),
+        "wage_payouts" to setOf("recordedByUserId")
+    )
+
+    private val userReferenceColumns = setOf(
+        "actorUserId", "createdByUserId", "approvedByUserId",
+        "recordedByUserId", "updatedByUserId"
+    )
+
+    suspend fun restore(
+        actor: AuthenticatedUser,
+        sourceUri: Uri,
+        preRestoreBackupUri: Uri,
+        password: CharArray,
+        nowEpochMillis: Long
+    ): Int {
+        require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat memulihkan backup."
+        }
+        require(sourceUri != preRestoreBackupUri) {
+            "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
+        }
+        require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
+        authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
+
+        val sourceCopy = File(context.cacheDir, "luckypet-restore-source-${UUID.randomUUID()}.xlsx")
+        try {
+            withContext(Dispatchers.IO) {
+                val input = context.contentResolver.openInputStream(sourceUri)
+                    ?: throw IllegalArgumentException("File sumber backup tidak dapat dibaca.")
+                input.use { source -> sourceCopy.outputStream().use { target -> source.copyTo(target) } }
+            }
+
+            val snapshot = reader.read(sourceCopy)
+            require(snapshot.formatVersion == 1 && snapshot.databaseVersion == 18) {
+                "Versi backup tidak cocok dengan skema aplikasi saat ini. Restore dibatalkan."
+            }
+            require(snapshot.sheets.keys.containsAll(listOf("BackupInfo", "StaffDirectory") + sheetToTable.keys)) {
+                "Workbook tidak memiliki seluruh sheet data yang diwajibkan."
+            }
+            val staffIdMap = loadStaffIdMap(snapshot.sheets.getValue("StaffDirectory"))
+            validateColumns(snapshot)
+
+            // The current database is preserved to a separate user-selected workbook first.
+            writer.write(preRestoreBackupUri)
+
+            require(authRepository.isCurrentSession(actor)) {
+                "Sesi Admin berakhir sebelum restore dimulai. Silakan login kembali."
+            }
+            return database.withTransaction {
+                val sqlite = database.openHelper.writableDatabase
+                deleteOrder.forEach { table -> sqlite.execSQL("DELETE FROM $table") }
+
+                var restoredRows = 0
+                insertOrder.forEach { table ->
+                    val sheetName = sheetToTable.entries.first { it.value == table }.key
+                    val sheet = snapshot.sheets.getValue(sheetName)
+                    sheet.rows.forEach { original ->
+                        val row = remapUserReferences(table, original, staffIdMap)
+                        val values = ContentValues()
+                        row.forEach { (column, value) -> values.put(column, value) }
+                        val id = sqlite.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
+                        require(id != -1L) { "Gagal memulihkan data tabel $table." }
+                        restoredRows++
+                    }
+                }
+
+                sqlite.query("PRAGMA foreign_key_check").use { violations ->
+                    require(!violations.moveToFirst()) {
+                        "Restore ditolak karena ditemukan relasi data yang tidak valid."
+                    }
+                }
+                database.auditEventDao().insert(
+                    AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = null,
+                        eventType = "BACKUP_RESTORED",
+                        details = "restoredRows=$restoredRows; sourceFormat=1; sourceDatabaseVersion=18",
+                        occurredAtEpochMillis = nowEpochMillis
+                    )
+                )
+                restoredRows
+            }
+        } finally {
+            sourceCopy.delete()
+        }
+    }
+
+    private suspend fun loadStaffIdMap(directory: BackupSheet): Map<Long, Long> {
+        val oldIdColumn = directory.columns.indexOf("userId")
+        val usernameColumn = directory.columns.indexOf("username")
+        require(oldIdColumn >= 0 && usernameColumn >= 0) { "Sheet StaffDirectory tidak lengkap." }
+        val current = mutableMapOf<String, Long>()
+        database.openHelper.readableDatabase.query("SELECT userId, username FROM staff_users").use { cursor ->
+            while (cursor.moveToNext()) current[cursor.getString(1)] = cursor.getLong(0)
+        }
+        return directory.rows.mapNotNull { row ->
+            val oldId = row["userId"]?.toLongOrNull() ?: return@mapNotNull null
+            val username = row["username"] ?: return@mapNotNull null
+            val newId = current[username]
+            if (newId == null) null else oldId to newId
+        }.toMap()
+    }
+
+    private suspend fun validateColumns(snapshot: BackupWorkbookSnapshot) {
+        val sqlite = database.openHelper.readableDatabase
+        sheetToTable.forEach { (sheetName, table) ->
+            val actual = mutableSetOf<String>()
+            sqlite.query("PRAGMA table_info($table)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) actual += cursor.getString(nameIndex)
+            }
+            val backup = snapshot.sheets.getValue(sheetName).columns.toSet()
+            require(actual == backup) {
+                "Struktur tabel $table berbeda dari backup. Restore lintas versi tidak diizinkan."
+            }
+        }
+    }
+
+    private fun remapUserReferences(
+        table: String,
+        original: Map<String, String>,
+        staffIdMap: Map<Long, Long>
+    ): Map<String, String> {
+        val row = original.toMutableMap()
+        val required = requiredUserReferences[table].orEmpty()
+        userReferenceColumns.forEach { column ->
+            val oldValue = row[column] ?: return@forEach
+            val oldId = oldValue.toLongOrNull()
+                ?: throw IllegalArgumentException("Referensi akun pada $table.$column tidak valid.")
+            val mapped = staffIdMap[oldId]
+            if (mapped == null) {
+                require(column !in required) {
+                    "Akun dengan ID lama $oldId tidak ditemukan pada perangkat ini. Buat akun dengan username yang sama sebelum restore."
+                }
+                row[column] = ""
+            } else {
+                row[column] = mapped.toString()
+            }
+        }
+        return row
+    }
+}
