@@ -12,6 +12,9 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class BackupWorkbookRepository(
     private val context: Context,
@@ -97,12 +100,16 @@ class BackupWorkbookRepository(
         }
     }
 
-    private suspend fun process(job: BackupJobEntity, uri: Uri): Boolean {
+    private suspend fun process(job: BackupJobEntity, uri: Uri): Boolean = exportMutex.withLock {
+        val latest = jobs.getById(job.stableJobId) ?: return@withLock false
+        if (latest.status == "COMPLETED") return@withLock true
         val now = System.currentTimeMillis()
         try {
             writer.write(uri)
             jobs.updateStatus(job.stableJobId, "COMPLETED", "", now, now)
             true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             jobs.updateStatus(
                 job.stableJobId,
@@ -127,5 +134,6 @@ class BackupWorkbookRepository(
     companion object {
         private const val KEY_DESTINATION = "workbook_uri"
         private const val WORK_NAME = "luckypet-local-workbook-backup"
+        private val exportMutex = Mutex()
     }
 }
