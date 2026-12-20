@@ -55,6 +55,11 @@ fun InventoryManagementScreen(
     var salePrice by remember { mutableStateOf("") }
     var selectedProductId by remember { mutableStateOf<Long?>(null) }
     var productMenu by remember { mutableStateOf(false) }
+    var adjustmentProductId by remember { mutableStateOf<Long?>(null) }
+    var adjustmentProductMenu by remember { mutableStateOf(false) }
+    var adjustmentDirection by remember { mutableStateOf("IN") }
+    var adjustmentQuantity by remember { mutableStateOf("1") }
+    var adjustmentReason by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
     var sourceType by remember { mutableStateOf("CASH") }
     var paymentMethod by remember { mutableStateOf("TUNAI") }
@@ -65,6 +70,7 @@ fun InventoryManagementScreen(
     var busy by remember { mutableStateOf(false) }
 
     val selectedProduct = products.firstOrNull { it.productId == selectedProductId }
+    val adjustmentProduct = products.firstOrNull { it.productId == adjustmentProductId }
     val selectedSourceTransaction = fundingTransactions.firstOrNull { it.transactionId == sourceTransactionId }
 
     fun runAction(action: suspend () -> Unit) {
@@ -182,6 +188,62 @@ fun InventoryManagementScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Simpan penerimaan stok") }
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Penyesuaian stok / stok opname", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Gunakan untuk koreksi hasil hitung fisik, barang rusak/hilang, atau selisih stok. Setiap perubahan wajib beralasan dan tercatat di audit.")
+                    OutlinedButton(onClick = { adjustmentProductMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(adjustmentProduct?.let { "#${it.productId} • ${it.displayName} • stok ${it.stockQuantity} ${it.unit}" } ?: "Pilih product lot untuk penyesuaian")
+                    }
+                    DropdownMenu(expanded = adjustmentProductMenu, onDismissRequest = { adjustmentProductMenu = false }) {
+                        products.filter { it.active }.forEach { product ->
+                            DropdownMenuItem(
+                                text = { Text("#${product.productId} • ${product.displayName} • stok ${product.stockQuantity} ${product.unit}") },
+                                onClick = { adjustmentProductId = product.productId; adjustmentProductMenu = false }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = adjustmentDirection == "IN", onClick = { adjustmentDirection = "IN" }, label = { Text("Tambah stok") })
+                        FilterChip(selected = adjustmentDirection == "OUT", onClick = { adjustmentDirection = "OUT" }, label = { Text("Kurangi stok") })
+                    }
+                    OutlinedTextField(
+                        value = adjustmentQuantity,
+                        onValueChange = { adjustmentQuantity = it.filter(Char::isDigit) },
+                        label = { Text("Jumlah satuan") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = adjustmentReason,
+                        onValueChange = { adjustmentReason = it },
+                        label = { Text("Alasan penyesuaian (wajib)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = false
+                    )
+                    Button(
+                        enabled = !busy && adjustmentProduct?.active == true &&
+                            (adjustmentQuantity.toLongOrNull() ?: 0L) > 0L && adjustmentReason.isNotBlank(),
+                        onClick = {
+                            runAction {
+                                val quantityValue = adjustmentQuantity.toLong()
+                                val delta = if (adjustmentDirection == "IN") quantityValue else -quantityValue
+                                val movementId = inventoryRepository.adjustStock(
+                                    actor = actor,
+                                    productId = adjustmentProduct!!.productId,
+                                    quantityDelta = delta,
+                                    reason = adjustmentReason,
+                                    nowEpochMillis = System.currentTimeMillis()
+                                )
+                                message = "Penyesuaian stok berhasil. Mutasi #$movementId."
+                                adjustmentQuantity = "1"
+                                adjustmentReason = ""
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (adjustmentDirection == "IN") "Simpan penambahan stok" else "Simpan pengurangan stok") }
                 }
             }
         }
