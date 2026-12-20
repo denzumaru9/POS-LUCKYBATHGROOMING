@@ -27,7 +27,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 | 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
 | 7 | Keuangan, kas, pengeluaran, modal, alokasi | `FinanceManagementScreen.kt`, `FinanceReportScreen.kt`, `FinanceEntryRepository.kt` | Input pengeluaran/modal dan approval Kasir→Admin terhubung ke Room; laporan penerimaan/kas harian-bulanan-tahunan tersedia | Rekonsiliasi lengkap, bukti/attachment lokal, ekspor, laporan laba-rugi, dan alokasi biaya/pendapatan berbasis keputusan bisnis |
-| 8 | Kalender dan okupansi | `PendingStagesScreen.kt` → Tahap 8 | Kerangka UI dan daftar bagian | Query kalender, status kamar/reservasi real-time lokal, bentrok |
+| 8 | Kalender dan okupansi | `BoardingCalendarScreen.kt`, `CalendarOccupancyDao.kt`, `BoardingStayScreen.kt` | Jadwal stay bulanan dan okupansi kamar aktif terhubung ke Room; nama customer/kucing, kamar, kelas, waktu, tarif snapshot tampil | Reservasi masa depan, deteksi bentrok reservasi, pembatalan, dan kalender grid per tanggal masih belum tersedia |
 | 9 | Upah dan absensi | `PayrollManagementScreen.kt`, `PayrollRepository.kt`, `PayrollDao.kt` | Data karyawan, upah harian tetap, komponen ledger, pembayaran, kasbon, cicilan/potongan kasbon, dan audit terhubung ke Room | Absensi, impor HPP/ongkos dari transaksi sumber, saldo kekurangan omzet carry-forward, dan rekap periode masih belum lengkap |
 | 10 | Dashboard laporan dan ekspor | `MainActivity.kt`, `FinanceReportScreen.kt`, `TransactionDao.kt`, `FinanceReportDao.kt` | Ringkasan dashboard harian dan laporan penerimaan/kas per periode terhubung ke query Room; laporan dibatasi Admin/Creator | Laba-rugi, laporan operasional rinci, ekspor PDF/spreadsheet, dan rekonsiliasi penuh masih belum lengkap |
 | 11 | Backup, restore, ketahanan offline | `PendingStagesScreen.kt` → Tahap 11 | Kerangka UI dan daftar bagian | SAF, ekspor workbook, antrean retry, anti-duplikasi, restore tervalidasi |
@@ -236,3 +236,12 @@ Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK pen
 - `PayrollManagementScreen.kt` menghubungkan data karyawan, tarif upah harian, ledger komponen, pembayaran, kasbon, dan cicilan ke repository/DAO yang sudah tersedia. Upah harian dicatat maksimal satu kali per karyawan per hari lokal; potongan kasbon dari upah mengurangi saldo upah melalui payout tercatat.
 - `FinanceReportScreen.kt` menampilkan penerimaan pembayaran POS serta catatan pengeluaran/modal per periode. Laporan ini bukan laporan laba-rugi.
 - Implementasi dan integrasi di atas belum diuji/di-build karena mode implementasi-terlebih-dahulu yang sedang berlaku. Status acceptance tetap tertunda; jangan menyimpulkan runtime berhasil hanya dari source.
+
+
+## Kalender penitipan terhubung ke Room — 2026-12-21
+
+- `BoardingCalendarScreen.kt` memakai `CalendarOccupancyDao` yang sama dengan composition root; tidak membuat database/repository duplikat.
+- Query kalender menggabungkan stay dengan customer, kucing, dan kamar serta memfilter stay yang beririsan dengan rentang bulan yang dipilih.
+- Okupansi aktif dihitung dari stay berstatus `ACTIVE` terhadap kapasitas kamar aktif.
+- Layar ini merupakan jadwal stay aktual, bukan sistem reservasi masa depan. Reservasi, konflik tanggal sebelum check-in, dan pembatalan masih menjadi pekerjaan tersisa.
+- Implementasi belum di-build atau diuji karena instruksi pemilik untuk menunda seluruh pengujian.
