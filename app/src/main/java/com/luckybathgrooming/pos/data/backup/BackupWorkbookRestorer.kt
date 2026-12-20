@@ -38,6 +38,8 @@ class BackupWorkbookRestorer(
         "BoardingRooms" to "boarding_rooms",
         "BoardingStays" to "boarding_stays",
         "Reservations" to "boarding_reservations",
+        "InventoryProducts" to "inventory_products",
+        "InventoryMovements" to "inventory_movements",
         "Employees" to "employees",
         "Advances" to "employee_advances",
         "AdvanceRepayments" to "employee_advance_repayments",
@@ -55,8 +57,8 @@ class BackupWorkbookRestorer(
 
     private val insertOrder = listOf(
         "customers", "cats", "service_catalog", "hpp_settings", "boarding_rate_settings",
-        "boarding_rooms", "employees", "pos_transactions", "transaction_lines",
-        "transaction_payments", "finance_entries", "boarding_stays", "boarding_reservations",
+        "boarding_rooms", "employees", "inventory_products", "pos_transactions", "transaction_lines",
+        "transaction_payments", "inventory_movements", "finance_entries", "boarding_stays", "boarding_reservations",
         "employee_advances", "employee_advance_repayments", "wage_ledger", "wage_payouts",
         "audit_events"
     )
@@ -67,7 +69,8 @@ class BackupWorkbookRestorer(
         "employee_advances" to setOf("createdByUserId", "approvedByUserId"),
         "employee_advance_repayments" to setOf("recordedByUserId"),
         "wage_ledger" to setOf("recordedByUserId"),
-        "wage_payouts" to setOf("recordedByUserId")
+        "wage_payouts" to setOf("recordedByUserId"),
+        "inventory_movements" to setOf("actorUserId")
     )
 
     private val userReferenceColumns = setOf(
