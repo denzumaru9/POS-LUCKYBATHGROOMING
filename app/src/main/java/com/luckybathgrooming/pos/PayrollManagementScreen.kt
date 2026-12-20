@@ -71,12 +71,16 @@ fun PayrollManagementScreen(
     var menu by remember { mutableStateOf("") }
     var wageBalance by remember { mutableStateOf(0L) }
     var advanceBalance by remember { mutableStateOf(0L) }
+    var advanceBalances by remember { mutableStateOf<Map<Long, Long>>(emptyMap()) }
     val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
 
     LaunchedEffect(selectedEmployee?.employeeId, wageLedger, payouts, advances, repayments) {
         selectedEmployee?.let {
             wageBalance = repository.wageBalance(it.employeeId)
             advanceBalance = repository.outstandingAdvanceBalance(it.employeeId)
+            advanceBalances = advances.associate { advance ->
+                advance.advanceId to repository.outstandingForAdvance(it.employeeId, advance.advanceId)
+            }
         } ?: run { wageBalance = 0L; advanceBalance = 0L }
     }
 
@@ -199,13 +203,28 @@ fun PayrollManagementScreen(
                 Card(colors = CardDefaults.cardColors()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Cicilan / pelunasan kasbon", fontWeight = FontWeight.Bold)
-                        OutlinedTextField(repaymentAdvanceId, { repaymentAdvanceId = it.filter(Char::isDigit) }, label = { Text("ID kasbon") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(onClick = { menu = "repaymentAdvance" }, modifier = Modifier.fillMaxWidth()) {
+                            val selectedAdvance = advances.firstOrNull { it.advanceId.toString() == repaymentAdvanceId }
+                            Text(selectedAdvance?.let { "Kasbon #${it.advanceId} • sisa ${rupiah.format(advanceBalances[it.advanceId] ?: 0L)}" }
+                                ?: "Pilih kasbon yang akan dicicil")
+                        }
+                        DropdownMenu(expanded = menu == "repaymentAdvance", onDismissRequest = { menu = "" }) {
+                            advances.filter { (advanceBalances[it.advanceId] ?: 0L) > 0L }.forEach { advance ->
+                                DropdownMenuItem(
+                                    text = { Text("Kasbon #${advance.advanceId} • sisa ${rupiah.format(advanceBalances[advance.advanceId] ?: 0L)}") },
+                                    onClick = { repaymentAdvanceId = advance.advanceId.toString(); menu = "" }
+                                )
+                            }
+                        }
+                        if (advances.none { (advanceBalances[it.advanceId] ?: 0L) > 0L }) {
+                            Text("Tidak ada kasbon dengan saldo tersisa.")
+                        }
                         OutlinedTextField(repaymentAmount, { repaymentAmount = it.filter(Char::isDigit) }, label = { Text("Nominal cicilan (Rp)") }, modifier = Modifier.fillMaxWidth())
                         OutlinedButton(onClick = { menu = "repayment" }) { Text("Metode: $repaymentMethod") }
                         DropdownMenu(expanded = menu == "repayment", onDismissRequest = { menu = "" }) {
                             listOf("TUNAI", "TRANSFER", "POTONGAN_UPAH").forEach { DropdownMenuItem(text = { Text(it) }, onClick = { repaymentMethod = it; menu = "" }) }
                         }
-                        Button(enabled = repaymentAdvanceId.isNotBlank() && repaymentAmount.isNotBlank(), onClick = {
+                        Button(enabled = repaymentAdvanceId.isNotBlank() && repaymentAmount.isNotBlank() && (advanceBalances[repaymentAdvanceId.toLongOrNull()] ?: 0L) > 0L, onClick = {
                             submit {
                                 repository.recordAdvanceRepayment(actor, repaymentAdvanceId.toLong(), employee.employeeId,
                                     repaymentAmount.toLong(), repaymentMethod,
@@ -222,7 +241,7 @@ fun PayrollManagementScreen(
                 Text("Riwayat pembayaran upah", fontWeight = FontWeight.Bold)
                 payouts.forEach { Text("${rupiah.format(it.amountRupiah)} • ${it.paymentMethod} • ${it.reference}", fontSize = 12.sp) }
                 Text("Riwayat kasbon", fontWeight = FontWeight.Bold)
-                advances.forEach { Text("ID ${it.advanceId} • ${rupiah.format(it.amountRupiah)} • ${it.description}", fontSize = 12.sp) }
+                advances.forEach { advance -> Text("ID ${advance.advanceId} • ${rupiah.format(advance.amountRupiah)} • sisa ${rupiah.format(advanceBalances[advance.advanceId] ?: 0L)} • ${advance.description}", fontSize = 12.sp) }
                 repayments.forEach { Text("Cicilan kasbon #${it.advanceId} • ${rupiah.format(it.amountRupiah)} • ${it.paymentMethod}", fontSize = 12.sp) }
             }
         } else {
