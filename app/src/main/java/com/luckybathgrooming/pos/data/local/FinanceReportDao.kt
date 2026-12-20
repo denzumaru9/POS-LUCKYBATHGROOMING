@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 
 data class DailyReceiptSummary(val method: String, val receivedAmount: Long, val paymentCount: Int)
+data class DailyRefundSummary(val method: String, val refundedAmount: Long, val refundCount: Int)
 data class DailyExpenseSummary(val entryType: String, val status: String, val amount: Long, val entryCount: Int)
 data class DailyBillingSummary(val billedAmount: Long, val transactionCount: Int, val outstandingAmount: Long)
 
@@ -15,12 +16,13 @@ data class ProfitLossSummary(
  val groomingHpp: Long,
  val boardingHpp: Long,
  val inventoryHppSnapshot: Long,
+ val refundAmount: Long,
  val postedOperatingExpense: Long,
  val transactionCount: Int
 ) {
  val totalRevenue: Long get() = groomingRevenue + boardingRevenue + otherRevenue
  val totalHpp: Long get() = groomingHpp + boardingHpp
- val measuredOperatingResult: Long get() = totalRevenue - totalHpp - postedOperatingExpense
+ val measuredOperatingResult: Long get() = totalRevenue - refundAmount - totalHpp - postedOperatingExpense
 }
 
 @Dao
@@ -35,14 +37,26 @@ interface FinanceReportDao {
 
 
  @Query("""
+  SELECT method, SUM(amountRupiah) AS refundedAmount, COUNT(*) AS refundCount
+  FROM transaction_refunds
+  WHERE occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive
+  GROUP BY method ORDER BY method
+ """)
+ suspend fun refundsIssued(startInclusive: Long, endExclusive: Long): List<DailyRefundSummary>
+
+ @Query("""
   SELECT COALESCE(SUM(t.totalAmount), 0) AS billedAmount,
          COUNT(t.transactionId) AS transactionCount,
-         COALESCE(SUM(t.totalAmount - COALESCE(p.paidAmount, 0)), 0) AS outstandingAmount
+         COALESCE(SUM(t.totalAmount - COALESCE(p.paidAmount, 0) + COALESCE(r.refundAmount, 0)), 0) AS outstandingAmount
   FROM pos_transactions t
   LEFT JOIN (
     SELECT transactionId, SUM(amount) AS paidAmount
     FROM transaction_payments GROUP BY transactionId
   ) p ON p.transactionId = t.transactionId
+  LEFT JOIN (
+    SELECT transactionId, SUM(amountRupiah) AS refundAmount
+    FROM transaction_refunds GROUP BY transactionId
+  ) r ON r.transactionId = t.transactionId
   WHERE t.createdAtEpochMillis >= :startInclusive
     AND t.createdAtEpochMillis < :endExclusive
  """)
@@ -66,6 +80,8 @@ interface FinanceReportDao {
       THEN (l.hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0) AS boardingHpp,
    COALESCE(SUM(CASE WHEN l.inventoryProductId IS NOT NULL
       THEN l.quantity * l.inventoryUnitCostSnapshotRupiah ELSE 0 END), 0) AS inventoryHppSnapshot,
+   (SELECT COALESCE(SUM(r.amountRupiah), 0) FROM transaction_refunds r
+      WHERE r.occurredAtEpochMillis >= :startInclusive AND r.occurredAtEpochMillis < :endExclusive) AS refundAmount,
    COUNT(DISTINCT t.transactionId) AS transactionCount,
    (SELECT COALESCE(SUM(e.amountRupiah), 0) FROM finance_entries e
       WHERE e.entryType = 'EXPENSE' AND e.status = 'POSTED' AND e.category != 'PEMBELIAN_PERSEDIAAN'
