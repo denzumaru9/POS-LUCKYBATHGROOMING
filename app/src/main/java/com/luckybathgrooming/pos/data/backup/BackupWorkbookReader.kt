@@ -91,6 +91,7 @@ class BackupWorkbookReader {
                 XmlPullParser.END_TAG -> when (parser.name) {
                     "v", "t" -> captureValue = false
                     "c" -> {
+                        require(currentColumn >= 0 && currentRow?.containsKey(currentColumn) != true) { "Sel workbook duplikat atau tidak valid." }
                         currentRow?.set(currentColumn, currentValue.toString())
                         currentColumn = -1
                     }
@@ -107,8 +108,9 @@ class BackupWorkbookReader {
         }
         require(rows.isNotEmpty()) { "Sheet backup tidak memiliki header." }
         val columns = rows.first().map { it.orEmpty() }
-        require(columns.isNotEmpty() && columns.all { it.isNotBlank() }) { "Header kolom backup tidak valid." }
+        require(columns.isNotEmpty() && columns.all { it.isNotBlank() } && columns.distinct().size == columns.size) { "Header kolom backup tidak valid." }
         val dataRows = rows.drop(1).map { values ->
+            require(values.size <= columns.size) { "Jumlah kolom data melebihi header workbook." }
             columns.mapIndexedNotNull { index, column ->
                 values.getOrNull(index)?.let { column to it }
             }.toMap()
