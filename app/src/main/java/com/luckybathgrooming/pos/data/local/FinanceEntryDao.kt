@@ -24,6 +24,9 @@ interface FinanceEntryDao {
     @Query("SELECT * FROM finance_entries ORDER BY createdAtEpochMillis DESC, entryId DESC")
     fun observeAll(): Flow<List<FinanceEntryEntity>>
 
+    @Query("SELECT * FROM finance_entries WHERE createdByUserId = :actorId ORDER BY createdAtEpochMillis DESC, entryId DESC")
+    fun observeByCreator(actorId: Long): Flow<List<FinanceEntryEntity>>
+
     @Query("UPDATE finance_entries SET status = 'POSTED', approvedByUserId = :approverId, approvedAtEpochMillis = :approvedAt WHERE entryId = :entryId AND status = 'PENDING'")
     suspend fun markPosted(entryId: Long, approverId: Long, approvedAt: Long): Int
 
