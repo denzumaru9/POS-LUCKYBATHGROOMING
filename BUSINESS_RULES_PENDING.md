@@ -28,6 +28,7 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Transaksi mendukung DP, pembayaran lanjutan/pelunasan, dan kombinasi beberapa metode pembayaran.
 - Setiap pembayaran dicatat terpisah dengan nominal, metode, waktu, referensi/detail, dan pengguna pencatat.
 - Kasir hanya boleh memproses pembatalan/refund setelah persetujuan Admin.
+- Implementasi saat ini membatasi tindakan refund/pembatalan bill berbayar kepada Admin/Creator: refund sebagian/penuh, alasan wajib, metode/referensi, audit, saldo pembayaran bersih, invoice, laporan, dan backup. Kasir belum memiliki layar antrean permintaan; akses Kasir ditutup sampai pemohon/approver terpisah tersedia. Jangan membuka akses Kasir sebelum alur request dan konflik pemohon-approver dibuat.
 - Catat pemohon/pelaksana, Admin pemberi persetujuan, alasan, nominal, waktu, dan metode/referensi. Pembayaran awal tidak boleh dihapus; refund adalah catatan terpisah.
 - Jika tanggal penitipan diubah setelah DP/pembayaran, sistem menghitung ulang biaya. Seluruh perlakuan atas kelebihan pembayaran ditentukan Admin berdasarkan kondisi transaksi. Tidak ada konversi otomatis menjadi kredit atau refund. Keputusan dan alasannya harus memiliki jejak audit.
 
