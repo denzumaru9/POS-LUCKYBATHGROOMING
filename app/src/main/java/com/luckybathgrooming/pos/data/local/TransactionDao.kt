@@ -12,8 +12,11 @@ data class DashboardDailySummary(
     val omzetRupiah: Long,
     val transactionCount: Int,
     val groomingRupiah: Long,
-    val boardingRupiah: Long
-)
+    val boardingRupiah: Long,
+    val refundRupiah: Long = 0L
+) {
+    val netOmzetRupiah: Long get() = omzetRupiah - refundRupiah
+}
 
 @Dao
 interface TransactionDao {
@@ -356,17 +359,21 @@ interface TransactionDao {
     @Query("""
         SELECT
             COALESCE((SELECT SUM(totalAmount) FROM pos_transactions
-                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive), 0) AS omzetRupiah,
+                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive AND status != 'CANCELLED'), 0) AS omzetRupiah,
             (SELECT COUNT(*) FROM pos_transactions
-                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive) AS transactionCount,
+                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive AND status != 'CANCELLED') AS transactionCount,
             COALESCE((SELECT SUM(l.lineTotalSnapshot) FROM transaction_lines l
                 INNER JOIN pos_transactions t ON t.transactionId = l.transactionId
                 WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
-                  AND UPPER(l.category) = 'GROOMING'), 0) AS groomingRupiah,
+                  AND UPPER(l.category) = 'GROOMING' AND t.status != 'CANCELLED'), 0) AS groomingRupiah,
             COALESCE((SELECT SUM(l.lineTotalSnapshot) FROM transaction_lines l
                 INNER JOIN pos_transactions t ON t.transactionId = l.transactionId
                 WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
-                  AND UPPER(l.category) = 'PENITIPAN'), 0) AS boardingRupiah
+                  AND UPPER(l.category) = 'PENITIPAN' AND t.status != 'CANCELLED'), 0) AS boardingRupiah,
+            COALESCE((SELECT SUM(r.amountRupiah) FROM transaction_refunds r
+                INNER JOIN pos_transactions rt ON rt.transactionId = r.transactionId
+                WHERE r.occurredAtEpochMillis >= :startInclusive AND r.occurredAtEpochMillis < :endExclusive
+                  AND rt.status != 'CANCELLED'), 0) AS refundRupiah
     """)
     fun observeDashboardDailySummary(startInclusive: Long, endExclusive: Long): Flow<DashboardDailySummary>
 
