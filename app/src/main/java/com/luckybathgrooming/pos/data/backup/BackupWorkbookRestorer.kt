@@ -31,6 +31,7 @@ class BackupWorkbookRestorer(
         "TransactionItems" to "transaction_lines",
         "Payments" to "transaction_payments",
         "FinanceEntries" to "finance_entries",
+        "BusinessProfile" to "business_profile",
         "AuditTrail" to "audit_events",
         "Services" to "service_catalog",
         "HppSettings" to "hpp_settings",
@@ -59,7 +60,7 @@ class BackupWorkbookRestorer(
     private val insertOrder = listOf(
         "customers", "cats", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees", "inventory_products", "pos_transactions", "transaction_lines",
-        "transaction_payments", "inventory_movements", "finance_entries", "boarding_stays", "boarding_reservations",
+        "transaction_payments", "inventory_movements", "finance_entries", "business_profile", "boarding_stays", "boarding_reservations",
         "employee_advances", "employee_advance_repayments", "wage_ledger", "wage_payouts",
         "audit_events"
     )
