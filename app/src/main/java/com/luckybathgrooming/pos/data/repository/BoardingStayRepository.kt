@@ -36,7 +36,8 @@ class BoardingStayRepository(
     private val rateDao: BoardingRateSettingsDao,
     private val transactionRepository: TransactionRepository,
     private val database: PosDatabase,
-    private val isCurrentSession: (AuthenticatedUser) -> Boolean
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean,
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     fun observeStays(): Flow<List<BoardingStayEntity>> = stayDao.observeAll()
 
@@ -95,6 +96,7 @@ class BoardingStayRepository(
         require(id > 0L) {
             "Check-in ditolak: sesi tidak aktif, kucing sudah memiliki stay aktif, atau kamar penuh/tidak aktif."
         }
+        runCatching { onLocalMutation("BOARDING_CHECKIN", id) }
         return id
     }
 
@@ -127,6 +129,7 @@ class BoardingStayRepository(
             )
         )
         require(saved) { "Checkout ditolak: sesi tidak aktif atau stay sudah diproses." }
+        runCatching { onLocalMutation("BOARDING_CHECKOUT", stayId) }
         return BoardingCheckoutQuote(
             stayId = stayId,
             checkOutEpochMillis = checkOutEpochMillis,
@@ -142,7 +145,8 @@ class BoardingStayRepository(
         actor: AuthenticatedUser,
         stayId: Long,
         checkOutEpochMillis: Long
-    ): Pair<BoardingCheckoutQuote, Long> = database.withTransaction {
+    ): Pair<BoardingCheckoutQuote, Long> {
+        val result = database.withTransaction {
         val stay = stayDao.getById(stayId)
             ?: throw IllegalArgumentException("Data penitipan tidak ditemukan.")
         require(stay.status == "ACTIVE" && stay.transactionId == null) {
@@ -174,6 +178,9 @@ class BoardingStayRepository(
             "Stay gagal ditautkan ke bill; transaksi dibatalkan."
         }
         quote to transactionId
+        }
+        runCatching { onLocalMutation("BOARDING_CHECKOUT_BILL", stayId) }
+        return result
     }
 
     /** Check out a stay and append its charge to an existing bill for the same customer. */
@@ -182,7 +189,8 @@ class BoardingStayRepository(
         stayId: Long,
         transactionId: Long,
         checkOutEpochMillis: Long
-    ): BoardingCheckoutQuote = database.withTransaction {
+    ): BoardingCheckoutQuote {
+        val quote = database.withTransaction {
         requireCurrentSession(actor)
         require(stayId > 0L && transactionId > 0L) { "ID penitipan atau transaksi tidak valid." }
         val stay = stayDao.getById(stayId)
@@ -231,6 +239,9 @@ class BoardingStayRepository(
             )
         )
         quote
+        }
+        runCatching { onLocalMutation("BOARDING_CHECKOUT_APPEND", stayId) }
+        return quote
     }
 
     private fun requireCurrentSession(actor: AuthenticatedUser) {
