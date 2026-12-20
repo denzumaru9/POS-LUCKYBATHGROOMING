@@ -18,7 +18,7 @@ class BackupExportWorker(
                 database,
                 database.backupJobDao()
             )
-            if (repository.retryPending()) Result.success() else Result.retry()
+            if (repository.retryPending(scheduleOnFailure = false)) Result.success() else Result.retry()
         } catch (_: Exception) {
             Result.retry()
         }
