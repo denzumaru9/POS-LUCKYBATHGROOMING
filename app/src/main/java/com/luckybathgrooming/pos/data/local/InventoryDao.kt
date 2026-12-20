@@ -40,6 +40,9 @@ interface InventoryDao {
     @Query("SELECT * FROM inventory_products WHERE productId = :productId LIMIT 1")
     suspend fun getProduct(productId: Long): InventoryProductEntity?
 
+    @Query("SELECT productId FROM inventory_products WHERE active = 1 AND displayName = :displayName COLLATE NOCASE AND unit = :unit COLLATE NOCASE AND unitCostRupiah = :unitCost LIMIT 1")
+    suspend fun findMatchingActiveLot(displayName: String, unit: String, unitCost: Long): Long?
+
     @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :userId AND active = 1 AND role = :role")
     suspend fun activeActorCount(userId: Long, role: String): Int
 
@@ -85,6 +88,9 @@ interface InventoryDao {
             "Harga modal/harga jual tidak valid atau stok awal harus masuk melalui penerimaan stok."
         }
         require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
+        require(findMatchingActiveLot(product.displayName.trim(), product.unit.trim(), product.unitCostRupiah) == null) {
+            "Product lot dengan nama, satuan, dan harga modal sama sudah ada. Tambahkan stok ke product ID tersebut; harga modal berbeda harus memakai ID baru."
+        }
         val id = insertProduct(product.copy(displayName = product.displayName.trim(), unit = product.unit.trim()))
         insertAudit(audit.copy(subjectUserId = id, details = "productId=$id; unitCost=${product.unitCostRupiah}; salePrice=${product.salePriceRupiah}"))
         return id
