@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-const val POS_DATABASE_VERSION = 18
+const val POS_DATABASE_VERSION = 19
 
 @Database(
     entities = [
@@ -30,7 +30,9 @@ const val POS_DATABASE_VERSION = 18
         EmployeeAdvanceRepaymentEntity::class,
         WageLedgerEntity::class,
         WagePayoutEntity::class,
-        BackupJobEntity::class
+        BackupJobEntity::class,
+        InventoryProductEntity::class,
+        InventoryMovementEntity::class
     ],
     version = POS_DATABASE_VERSION,
     exportSchema = true
@@ -51,6 +53,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun payrollDao(): PayrollDao
     abstract fun financeReportDao(): FinanceReportDao
     abstract fun backupJobDao(): BackupJobDao
+    abstract fun inventoryDao(): InventoryDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -398,6 +401,52 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""CREATE TABLE IF NOT EXISTS inventory_products (
+                    productId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    displayName TEXT NOT NULL,
+                    unit TEXT NOT NULL,
+                    unitCostRupiah INTEGER NOT NULL,
+                    salePriceRupiah INTEGER NOT NULL,
+                    stockQuantity INTEGER NOT NULL,
+                    active INTEGER NOT NULL,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    updatedAtEpochMillis INTEGER NOT NULL
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_products_displayName ON inventory_products(displayName)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_products_active ON inventory_products(active)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_products_unitCostRupiah ON inventory_products(unitCostRupiah)")
+                database.execSQL("""CREATE TABLE IF NOT EXISTS inventory_movements (
+                    movementId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    productId INTEGER NOT NULL,
+                    movementType TEXT NOT NULL,
+                    quantityDelta INTEGER NOT NULL,
+                    unitCostSnapshotRupiah INTEGER NOT NULL,
+                    totalCostSnapshotRupiah INTEGER NOT NULL,
+                    sourceType TEXT NOT NULL,
+                    sourceTransactionId INTEGER,
+                    transactionId INTEGER,
+                    paymentMethod TEXT NOT NULL,
+                    sourceReference TEXT NOT NULL,
+                    notes TEXT NOT NULL,
+                    actorUserId INTEGER NOT NULL,
+                    occurredAtEpochMillis INTEGER NOT NULL,
+                    FOREIGN KEY(productId) REFERENCES inventory_products(productId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(sourceTransactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_productId ON inventory_movements(productId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_transactionId ON inventory_movements(transactionId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_sourceTransactionId ON inventory_movements(sourceTransactionId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_occurredAtEpochMillis ON inventory_movements(occurredAtEpochMillis)")
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN inventoryProductId INTEGER REFERENCES inventory_products(productId) ON UPDATE NO ACTION ON DELETE RESTRICT")
+                database.execSQL("ALTER TABLE transaction_lines ADD COLUMN inventoryUnitCostSnapshotRupiah INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_transaction_lines_inventoryProductId ON transaction_lines(inventoryProductId)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -427,7 +476,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
