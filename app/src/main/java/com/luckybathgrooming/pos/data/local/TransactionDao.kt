@@ -144,8 +144,8 @@ interface TransactionDao {
             "Hanya Admin/Creator yang dapat membatalkan bill dengan refund."
         }
         require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
-        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
-            "Waktu atau alasan pembatalan tidak valid."
+        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300 && refundReference.length <= 120 && refundMethod.length <= 40) {
+            "Waktu, metode, referensi, atau alasan pembatalan tidak valid."
         }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
@@ -154,6 +154,7 @@ interface TransactionDao {
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val refunded = getRefundTotal(transactionId)
         val netPaid = Math.subtractExact(received, refunded)
+        require(received > 0L || refunded > 0L) { "Bill tanpa riwayat pembayaran gunakan alur pembatalan tanpa pembayaran." }
         require(netPaid >= 0L) { "Total refund melebihi pembayaran yang diterima." }
         if (netPaid > 0L) {
             require(refundMethod.isNotBlank()) { "Metode pengembalian dana wajib dipilih." }
@@ -223,7 +224,7 @@ interface TransactionDao {
     ): Long {
         require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menyetujui refund." }
         require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
-        require(amountRupiah > 0L && method.isNotBlank()) { "Nominal dan metode refund wajib valid." }
+        require(amountRupiah > 0L && method.isNotBlank() && method.length <= 40 && reference.length <= 120) { "Nominal, metode, atau referensi refund tidak valid." }
         require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
             "Waktu atau alasan refund tidak valid."
         }
