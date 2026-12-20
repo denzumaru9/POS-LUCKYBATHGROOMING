@@ -12,6 +12,19 @@ data class RoomOccupancyRow(
  val occupiedCount: Int
 )
 
+data class CalendarStayRow(
+ val stayId: Long,
+ val customerName: String,
+ val catName: String,
+ val roomCode: String?,
+ val boardingClass: String,
+ val checkInEpochMillis: Long,
+ val checkOutEpochMillis: Long?,
+ val status: String,
+ val dailyRateSnapshotRupiah: Long,
+ val totalAmountSnapshotRupiah: Long?
+)
+
 @Dao
 interface CalendarOccupancyDao {
  @Query("""
@@ -29,4 +42,21 @@ interface CalendarOccupancyDao {
   ORDER BY checkInEpochMillis
  """)
  fun observeStaysOverlapping(rangeStart: Long, rangeEnd: Long): Flow<List<BoardingStayEntity>>
+
+ @Query("""
+  SELECT s.stayId AS stayId, cu.name AS customerName, c.name AS catName,
+         r.roomCode AS roomCode, s.boardingClass AS boardingClass,
+         s.checkInEpochMillis AS checkInEpochMillis,
+         s.checkOutEpochMillis AS checkOutEpochMillis, s.status AS status,
+         s.dailyRateSnapshotRupiah AS dailyRateSnapshotRupiah,
+         s.totalAmountSnapshotRupiah AS totalAmountSnapshotRupiah
+  FROM boarding_stays s
+  INNER JOIN customers cu ON cu.customerId = s.customerId
+  INNER JOIN cats c ON c.catId = s.catId
+  LEFT JOIN boarding_rooms r ON r.roomId = s.roomId
+  WHERE s.checkInEpochMillis < :rangeEnd
+    AND (s.checkOutEpochMillis IS NULL OR s.checkOutEpochMillis >= :rangeStart)
+  ORDER BY s.checkInEpochMillis, s.stayId
+ """)
+ fun observeCalendarStays(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarStayRow>>
 }
