@@ -90,7 +90,7 @@
 5. Jangan klaim implementasi, pengujian, commit, atau push berhasil tanpa bukti.
 6. Laporkan blocker, dampak, dan langkah yang diperlukan.
 7. Hindari perluasan scope dan kosmetik yang tidak mendukung tahap aktif.
-8. Perubahan kode disertai pengujian relevan.
+8. Dalam mode implementasi-terlebih-dahulu pada Bagian 13, pengujian ditunda; di luar mode tersebut, perubahan kode disertai pengujian relevan.
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
@@ -372,3 +372,13 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 - Potongan kasbon harus bernilai nol atau positif, tidak boleh melebihi upah kotor yang tersedia, dan tidak boleh melebihi saldo kasbon yang masih terutang.
 - Setelah potongan dicatat, saldo kasbon berkurang sebesar potongan tersebut dan saldo upah yang dibayarkan berkurang pada jumlah yang sama.
 - Jika kasbon masih tersisa, saldo tersebut tetap tampil pada riwayat karyawan untuk periode berikutnya. Tidak ada pembayaran upah negatif.
+
+
+## 13. Mode implementasi terlebih dahulu (instruksi pemilik sementara)
+1. Sampai pemilik memberi instruksi untuk mulai menguji, lewati seluruh tes: unit, integrasi, UI, acceptance, perangkat, dan build APK yang hanya bertujuan menguji.
+2. Prioritaskan penyelesaian struktur dan implementasi kode seluruh tahap roadmap, termasuk integrasi antarmodul, dependensi, hak akses, persistensi, serta aturan bisnis.
+3. Jangan menyatakan tahap selesai hanya karena file, entity, atau kerangka UI sudah dibuat; alur domain dan penyimpanan yang diperlukan harus benar-benar terhubung.
+4. Pemeriksaan sumber secara statis boleh dilakukan untuk memahami dan memperbaiki kode, tetapi jangan menjalankan test task, benchmark, emulator, atau APK build sebelum instruksi pengujian diberikan.
+5. Setelah implementasi semua tahap selesai, berhenti pada checkpoint implementasi dan tunggu instruksi pemilik untuk memulai rangkaian pengujian.
+6. Jangan mengirim laporan kemajuan sementara. Laporan operasional disampaikan setelah pengujian diizinkan dan APK terbukti siap dioperasikan.
+7. Aturan ini bersifat sementara dan hanya dapat diakhiri oleh instruksi pemilik.
