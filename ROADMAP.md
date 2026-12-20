@@ -64,7 +64,9 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Hasil: transaksi grooming end-to-end dan uji hitung/cetak.
 
 ## Tahap 6 — Modul item penitipan
-- Reservasi, check-in, perubahan jadwal, checkout, dan pembatalan.
+- Reservasi masa depan telah memiliki entity Room, DAO, repository, dan layar lokal; validasi bentrok tanggal per kucing, kapasitas kamar per rentang waktu, snapshot tarif, audit, pembatalan Admin/Creator, dan konversi reservasi ke check-in telah dihubungkan.
+- Reservasi aktif ditampilkan pada kalender bulanan bersama jadwal stay. Perubahan jadwal/reschedule, deposit/DP reservasi, dan verifikasi acceptance masih tersisa.
+- Check-in, perubahan jadwal, checkout, dan pembatalan stay.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
 - Hitung durasi sejak timestamp check-in: setiap 24 jam penuh adalah satu hari tagihan; sisa 6 jam atau lebih menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari. Validasi kapasitas kamar yang dapat diatur Admin.
 - Tambahan makanan, vitamin/obat, grooming, transport; pembayaran bertahap.
@@ -85,7 +87,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Hasil: saldo, pengeluaran, modal, dan rekap keuangan dapat direkonsiliasi.
 
 ## Tahap 8 — Kalender dan okupansi
-- Kalender bulanan dan tampilan per kamar.
+- Kalender bulanan menampilkan stay dan reservasi mendatang yang beririsan dengan periode; okupansi kamar aktif tetap dihitung dari stay aktif.
 - Status reservasi, terisi, checkout, dan batal.
 - Peringatan bentrok dan kapasitas penuh.
 - Hasil: kalender konsisten dengan transaksi penitipan.
