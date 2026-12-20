@@ -801,6 +801,7 @@ private fun TransactionScreen(
                     CircularProgressIndicator(color = Green)
                 } else {
                     Text("Customer: ${selectedTransaction.customerNameSnapshot}", color = Ink, fontWeight = FontWeight.SemiBold)
+                    InvoicePdfExportButton(transaction = selectedTransaction, lines = detailLines, payments = detailPayments)
                     Text("Rincian item", color = Muted, fontSize = 12.sp)
                     detailLines.forEach { line ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
