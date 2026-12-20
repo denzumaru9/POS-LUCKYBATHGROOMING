@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD/checkpoint terbaru setelah implementasi profil usaha dan faktur: `9f34a1363a9a2d14573f78ce32bdb74bb0139aeb`
-- Commit dokumentasi roadmap terbaru: `9f34a1363a9a2d14573f78ce32bdb74bb0139aeb`
+- HEAD/checkpoint terbaru setelah refund dan integrasi laporan: `a8e88e42d1def06c49db9649a2e72ecd0eddd236`
+- Commit dokumentasi roadmap terbaru: `a8e88e42d1def06c49db9649a2e72ecd0eddd236`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -109,6 +109,19 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Batasan tersisa: header logo PDF adalah ilustrasi vektor sederhana, belum artwork final yang dapat diunggah/dikelola; belum ada pratinjau khusus, field biaya antar-jemput terpisah di header transaksi, pilihan lebar thermal 58/80 mm, jumlah salinan, auto/manual print, atau ESC/POS Bluetooth/USB. Android Print Framework A4 tidak membuktikan printer thermal kompatibel.
 - `ROADMAP.md`, `roadmap.txt`, dan `BUSINESS_RULES_PENDING.md` diperbarui untuk mencatat implementasi dan batasannya.
 
+### Refund dan pembatalan bill PARTIAL/PAID (implementasi baru, schema v22)
+- `TransactionRefundEntity.kt`: catatan refund terpisah dari pembayaran awal, tertaut ke bill, nominal, metode, referensi, alasan, approver Admin/Creator, dan waktu refund.
+- `TransactionDao.kt`: refund sebagian/penuh dibatasi oleh pembayaran bersih yang masih diterima; status bill dihitung ulang berdasarkan pembayaran setelah refund. Pembatalan bill PARTIAL/PAID mengembalikan seluruh pembayaran bersih, menandai bill CANCELLED, dan menulis audit.
+- `TransactionRepository.kt`: `refundPayment`, `cancelBillWithFullRefund`, `getRefunds`, dan `getNetPaidAmount`. Pembatalan + refund + pemulihan product lot stok dilakukan dalam transaksi Room yang sama; kegagalan pemulihan stok me-rollback operasi.
+- `MainActivity.kt`: Admin/Creator dapat menyetujui refund sebagian/penuh atau membatalkan bill dengan refund penuh; alasan wajib, metode/referensi, riwayat refund, dan pembayaran bersih ditampilkan. Kasir belum memiliki antrean permintaan refund; akses Kasir ditutup sampai pemohon/approver berbeda tersedia.
+- `InvoicePdfExport.kt`: invoice menyertakan pembayaran masuk, refund, pembayaran bersih, dan sisa tagihan.
+- `FinanceReportDao.kt` / `FinanceReportScreen.kt`: refund dicatat sebagai arus kas keluar; outstanding dihitung setelah refund; laporan operasional mengurangi refund pada tanggal persetujuan dan mengecualikan bill CANCELLED.
+- `TransactionDao.kt` dashboard: omzet bersih harian menampilkan gross omzet dikurangi refund aktif, serta refund harian terpisah.
+- `InventoryDao.kt`: hasil transaksi yang dapat dialokasikan untuk pembelian stok dihitung setelah refund; bill CANCELLED dikecualikan.
+- `BackupWorkbookWriter.kt`, `BackupWorkbookReader.kt`, `BackupWorkbookRestorer.kt`: sheet Refunds ikut backup/restore; reader/restorer menerima workbook schema v21 tanpa sheet Refunds dengan sheet kosong sintetis untuk kompatibilitas.
+- `PosDatabase.kt`: schema v22 dan `MIGRATION_21_22` membuat tabel refund serta indeks tanpa destructive migration.
+- Batasan bisnis tersisa: Kasir belum dapat mengajukan permintaan refund/cancel untuk persetujuan Admin; belum ada pemisahan requestor/approver dalam UI. Jangan buka hak Kasir sampai alur tersebut tersedia. Kebijakan barang retur fisik/stock adjustment/write-off masih perlu modul terpisah.
+
 ### Laporan keuangan
 - `FinanceReportDao.kt`: query pembayaran diterima per metode, ringkasan tagihan/piutang berdasarkan tanggal transaksi dibuat, dan entri kas per jenis/status.
 - `FinanceReportScreen.kt`: laporan harian/bulanan/tahunan, penerimaan, pengeluaran terposting/pending, modal masuk/keluar, perubahan kas bersih, serta ekspor CSV melalui Storage Access Framework.
@@ -128,13 +141,14 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
 4. Laporan: hasil operasional terukur sudah ditambahkan dari pendapatan kategori, HPP snapshot Grooming/Penitipan, dan beban terposting; lanjutkan HPP persediaan, pajak, penyusutan, alokasi payroll, dan rekonsiliasi sebelum menyebutnya laba-rugi final.
 5. Reservasi penitipan: implementasi dasar dan reschedule Admin/Creator sudah masuk (konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); DP khusus reservasi dan audit integrasi masih tersisa.
-6. Persediaan: product lot dengan modal tetap per ID, penerimaan dana, pengurangan stok atomik pada bill, snapshot modal, dan backup sudah masuk. Tambahkan reversal stok untuk pembatalan/refund sebelum alur pembatalan bill diaktifkan; stock adjustment/retur pembelian masih tersisa.
-6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
-7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
-8. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan pada kode, termasuk sheet product lot dan inventory movement; tunggu otorisasi pengujian untuk verifikasi workbook/restore, SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
-9. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
-10. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
-11. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
+6. Persediaan: product lot dengan modal tetap per ID, penerimaan dana, pengurangan stok atomik pada bill, snapshot modal, backup, dan reversal stok pada pembatalan/refund sudah masuk. Stock adjustment, write-off, dan retur pembelian masih tersisa.
+7. Master data/profil usaha: profil usaha dan PDF faktur sudah terhubung; lengkapi konfigurasi layanan/tarif/kapasitas/metode pembayaran serta artwork logo final dan field biaya antar-jemput.
+8. Printer: abstraksi Android Print Framework A4 sudah masuk; lengkapi preferensi printer, 58/80 mm, salinan, auto/manual, dan ESC/POS Bluetooth/USB.
+9. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan, termasuk refund, profil usaha, product lot, dan inventory movement; reader mendukung backup schema v21/v22. Tunggu otorisasi pengujian SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
+10. Refund: buat antrean permintaan Kasir, approval oleh Admin/Creator yang berbeda dari pemohon, autentikasi ulang, dan penolakan dengan alasan; saat ini refund hanya dapat langsung dilakukan Admin/Creator.
+11. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
+12. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
+13. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
 
 ## Aturan bisnis yang tidak boleh dilanggar
 - Offline-first, penyimpanan Room lokal; jangan menambah ketergantungan cloud berbayar.
