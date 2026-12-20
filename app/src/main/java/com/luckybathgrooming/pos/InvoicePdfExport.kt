@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -20,6 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,17 +37,22 @@ fun InvoicePdfExportButton(
 ) {
     val context = LocalContext.current
     var message by remember(transaction.transactionId) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
         if (uri == null) {
             message = "Penyimpanan PDF dibatalkan."
         } else {
-            message = try {
-                InvoicePdfWriter.write(context, uri, transaction, lines, payments)
-                "Faktur PDF berhasil disimpan."
-            } catch (error: Exception) {
-                error.message ?: "Faktur PDF gagal disimpan."
+            scope.launch {
+                message = "Menyimpan faktur PDF…"
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { InvoicePdfWriter.write(context, uri, transaction, lines, payments) }
+                }
+                message = result.fold(
+                    onSuccess = { "Faktur PDF berhasil disimpan." },
+                    onFailure = { it.message ?: "Faktur PDF gagal disimpan." }
+                )
             }
         }
     }
