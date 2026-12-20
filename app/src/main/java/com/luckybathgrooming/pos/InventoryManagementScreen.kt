@@ -146,6 +146,7 @@ fun InventoryManagementScreen(
                             }
                         }
                     } else {
+                        if (fundingTransactions.isEmpty()) Text("Belum ada penerimaan transaksi yang belum dialokasikan sebagai sumber pembelian.")
                         OutlinedButton(onClick = { transactionMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(selectedSourceTransaction?.transactionCode ?: "Pilih transaksi sumber")
                         }
