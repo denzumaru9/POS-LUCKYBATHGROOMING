@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `42ef7c411d8c6764f77fd8519e720d7952cd2cdd`
-- Commit dokumentasi roadmap terakhir: `4d3872811e6bc780240d99774816982d6d8bb0bb`
+- HEAD/checkpoint terbaru setelah implementasi profil usaha dan faktur: `9f34a1363a9a2d14573f78ce32bdb74bb0139aeb`
+- Commit dokumentasi roadmap terbaru: `9f34a1363a9a2d14573f78ce32bdb74bb0139aeb`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -98,6 +98,16 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - `FinanceReportScreen.kt`: menampilkan pendapatan Grooming/Penitipan/item lain, total pendapatan, HPP snapshot, beban terposting, serta hasil operasional terukur; ekspor CSV juga menyertakan rincian ini.
 - Batasan ditampilkan langsung di UI: belum merupakan laba-rugi final karena HPP persediaan, biaya yang belum dicatat, pajak, penyusutan, dan alokasi payroll per karyawan belum tercakup. Jangan menghapus peringatan ini sebelum komponen-komponen tersebut diintegrasikan.
 - Pendapatan memakai waktu bill dibuat; beban memakai waktu pengeluaran dicatat. Laporan kas tetap dibedakan dari laporan hasil operasional.
+
+### Profil usaha, faktur, dan printer (implementasi baru)
+- `BusinessProfileScreen.kt`, `BusinessProfileRepository.kt`, `BusinessProfileDao.kt`, `BusinessProfileEntity.kt`: profil usaha lokal untuk nama, alamat, telepon, email, dan rekening; akses Admin/Creator; perubahan diaudit dan data ikut backup/restore.
+- Nilai awal fresh install mengikuti referensi `nota vanilla.pdf`: Lucky Cat Care; Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong; 083820592907; Luckybathgrooming@gmail.com. Migration seed juga disesuaikan. Admin dapat mengubah detail dan rekening.
+- `InvoicePdfExport.kt`: PDF faktur memakai identitas profil, header bergaya Lucky Cat Care, customer/kucing, nomor/tanggal, tabel No/Kode/Nama/Satuan/Qty/Harga/Jumlah, subtotal, total, riwayat pembayaran, dan sisa tagihan; PDF dapat disimpan atau dikirim ke dialog cetak Android.
+- `TransactionLineEntity.kt`: snapshot `itemCodeSnapshot` dan `unitSnapshot` ditambahkan. `TransactionRepository.kt` mengambil kode/satuan dari katalog atau product lot dan memberi satuan dasar untuk grooming/penitipan/item lain. Snapshot tidak bergantung pada perubahan katalog setelah transaksi.
+- `PosDatabase.kt`: schema v21 dengan `MIGRATION_20_21` menambah kedua kolom snapshot secara non-destructive.
+- `data/printer/InvoicePrinter.kt`: interface printer dan `AndroidPrintFrameworkPrinter` sebagai adapter Android Print Framework; layar invoice menerima dependency melalui kontrak.
+- Batasan tersisa: header logo PDF adalah ilustrasi vektor sederhana, belum artwork final yang dapat diunggah/dikelola; belum ada pratinjau khusus, field biaya antar-jemput terpisah di header transaksi, pilihan lebar thermal 58/80 mm, jumlah salinan, auto/manual print, atau ESC/POS Bluetooth/USB. Android Print Framework A4 tidak membuktikan printer thermal kompatibel.
+- `ROADMAP.md`, `roadmap.txt`, dan `BUSINESS_RULES_PENDING.md` diperbarui untuk mencatat implementasi dan batasannya.
 
 ### Laporan keuangan
 - `FinanceReportDao.kt`: query pembayaran diterima per metode, ringkasan tagihan/piutang berdasarkan tanggal transaksi dibuat, dan entri kas per jenis/status.
