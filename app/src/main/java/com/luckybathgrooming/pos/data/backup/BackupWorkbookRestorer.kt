@@ -31,6 +31,7 @@ class BackupWorkbookRestorer(
         "TransactionItems" to "transaction_lines",
         "Payments" to "transaction_payments",
         "Refunds" to "transaction_refunds",
+        "RefundRequests" to "transaction_refund_requests",
         "FinanceEntries" to "finance_entries",
         "BusinessProfile" to "business_profile",
         "AuditTrail" to "audit_events",
@@ -52,7 +53,7 @@ class BackupWorkbookRestorer(
     private val deleteOrder = listOf(
         "boarding_reservations", "boarding_stays", "inventory_movements",
         "employee_advance_repayments", "employee_advances", "wage_payouts",
-        "wage_ledger", "transaction_refunds", "transaction_payments", "transaction_lines",
+        "wage_ledger", "transaction_refund_requests", "transaction_refunds", "transaction_payments", "transaction_lines",
         "inventory_products", "pos_transactions", "finance_entries", "business_profile", "cats",
         "customers", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees"
@@ -61,7 +62,7 @@ class BackupWorkbookRestorer(
     private val insertOrder = listOf(
         "customers", "cats", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees", "inventory_products", "pos_transactions", "transaction_lines",
-        "transaction_payments", "transaction_refunds", "inventory_movements", "finance_entries", "business_profile", "boarding_stays", "boarding_reservations",
+        "transaction_payments", "transaction_refunds", "transaction_refund_requests", "inventory_movements", "finance_entries", "business_profile", "boarding_stays", "boarding_reservations",
         "employee_advances", "employee_advance_repayments", "wage_ledger", "wage_payouts",
         "audit_events"
     )
@@ -69,6 +70,7 @@ class BackupWorkbookRestorer(
     private val requiredUserReferences = mapOf(
                 "boarding_reservations" to setOf("createdByUserId"),
         "transaction_refunds" to setOf("approvedByUserId"),
+        "transaction_refund_requests" to setOf("requestedByUserId"),
         "finance_entries" to setOf("createdByUserId"),
         "employee_advances" to setOf("createdByUserId", "approvedByUserId"),
         "employee_advance_repayments" to setOf("recordedByUserId"),
@@ -79,7 +81,7 @@ class BackupWorkbookRestorer(
 
     private val userReferenceColumns = setOf(
         "actorUserId", "createdByUserId", "approvedByUserId",
-        "recordedByUserId", "updatedByUserId", "checkedOutByUserId"
+        "recordedByUserId", "updatedByUserId", "checkedOutByUserId", "decidedByUserId"
     )
 
     suspend fun restore(
@@ -123,7 +125,7 @@ class BackupWorkbookRestorer(
             }
 
             val snapshot = withContext(Dispatchers.IO) { reader.read(sourceCopy) }
-            require(snapshot.formatVersion == 1 && snapshot.databaseVersion in (POS_DATABASE_VERSION - 1)..POS_DATABASE_VERSION) {
+            require(snapshot.formatVersion == 1 && snapshot.databaseVersion in 21..POS_DATABASE_VERSION) {
                 "Versi backup tidak cocok dengan skema aplikasi saat ini. Restore dibatalkan."
             }
             require(snapshot.sheets.keys.containsAll(listOf("BackupInfo", "StaffDirectory") + sheetToTable.keys)) {
