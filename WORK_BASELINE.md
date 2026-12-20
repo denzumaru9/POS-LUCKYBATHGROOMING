@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD saat baseline ini ditulis: `a44d56ceeba8cf38d15237051173eb0c6e79e986`
-- Commit terakhir yang diketahui: `docs(roadmap): update boarding and calendar stage status`
+- HEAD implementasi terakhir saat baseline diperbarui: `ac106b2dae0630338ea12bd72cea6fe21abb5204`
+- Commit dokumentasi roadmap terakhir sebelum baseline ini: `a44d56ceeba8cf38d15237051173eb0c6e79e986`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -53,7 +53,7 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 ### Reservasi penitipan dan kalender (implementasi baru)
 - `BoardingReservationEntity.kt`: data reservasi masa depan dengan relasi customer, kucing, kamar, akun pembuat, tanggal mulai/selesai, status, tarif snapshot, dan relasi stay.
 - `BoardingReservationDao.kt`: query konflik tanggal per kucing, kapasitas kamar berdasarkan reservasi + stay aktif, operasi create/cancel/check-in dalam transaksi Room, serta audit penolakan/perubahan.
-- `BoardingReservationRepository.kt`: otorisasi sesi Admin/Creator/Kasir, validasi customer-kucing, rentang tanggal, tarif VIP/Normal, pembatalan Admin/Creator, dan konversi reservasi menjadi stay memakai tarif snapshot awal.
+- `BoardingReservationRepository.kt`: otorisasi sesi Admin/Creator/Kasir, validasi customer-kucing, rentang tanggal, tarif VIP/Normal, pembatalan Admin/Creator, dan konversi reservasi menjadi stay memakai tarif snapshot awal. Penolakan pembuatan reservasi dicatat dalam transaksi DAO tersendiri agar audit denial tidak ikut rollback.
 - `BoardingReservationScreen.kt`: UI lokal untuk membuat, melihat, membatalkan, dan check-in dari reservasi.
 - `CalendarOccupancyDao.kt` dan `BoardingCalendarScreen.kt`: reservasi aktif ditampilkan pada kalender bulanan bersama stay.
 - `PosDatabase.kt`: schema Room dinaikkan dari versi 17 ke 18 melalui `MIGRATION_17_18`; tidak ada destructive migration.
