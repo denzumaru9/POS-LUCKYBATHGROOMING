@@ -23,24 +23,26 @@ class BackupWorkbookWriter(
     private val database: PosDatabase
 ) {
     private val sheets = linkedMapOf(
-        "Customers" to "customers",
-        "Cats" to "cats",
-        "Transactions" to "pos_transactions",
-        "TransactionItems" to "transaction_lines",
-        "Payments" to "transaction_payments",
-        "FinanceEntries" to "finance_entries",
-        "AuditTrail" to "audit_events",
-        "Services" to "service_catalog",
-        "HppSettings" to "hpp_settings",
-        "BoardingRates" to "boarding_rate_settings",
-        "BoardingRooms" to "boarding_rooms",
-        "BoardingStays" to "boarding_stays",
-        "Reservations" to "boarding_reservations",
-        "Employees" to "employees",
-        "Advances" to "employee_advances",
-        "AdvanceRepayments" to "employee_advance_repayments",
-        "WageLedger" to "wage_ledger",
-        "WagePayouts" to "wage_payouts"
+        "BackupInfo" to "SELECT 1 AS formatVersion, 18 AS databaseVersion, ${System.currentTimeMillis()} AS createdAtEpochMillis",
+        "StaffDirectory" to "SELECT userId, username, displayName, role, active, createdAtEpochMillis, updatedAtEpochMillis FROM staff_users",
+        "Customers" to "SELECT * FROM customers",
+        "Cats" to "SELECT * FROM cats",
+        "Transactions" to "SELECT * FROM pos_transactions",
+        "TransactionItems" to "SELECT * FROM transaction_lines",
+        "Payments" to "SELECT * FROM transaction_payments",
+        "FinanceEntries" to "SELECT * FROM finance_entries",
+        "AuditTrail" to "SELECT * FROM audit_events",
+        "Services" to "SELECT * FROM service_catalog",
+        "HppSettings" to "SELECT * FROM hpp_settings",
+        "BoardingRates" to "SELECT * FROM boarding_rate_settings",
+        "BoardingRooms" to "SELECT * FROM boarding_rooms",
+        "BoardingStays" to "SELECT * FROM boarding_stays",
+        "Reservations" to "SELECT * FROM boarding_reservations",
+        "Employees" to "SELECT * FROM employees",
+        "Advances" to "SELECT * FROM employee_advances",
+        "AdvanceRepayments" to "SELECT * FROM employee_advance_repayments",
+        "WageLedger" to "SELECT * FROM wage_ledger",
+        "WagePayouts" to "SELECT * FROM wage_payouts"
     )
 
     suspend fun write(destination: Uri) = withContext(Dispatchers.IO) {
@@ -48,7 +50,7 @@ class BackupWorkbookWriter(
         val snapshotSheets = database.withTransaction {
             val sqlite = database.openHelper.readableDatabase
             tableRows.map { entry ->
-                val cursor = sqlite.query("SELECT * FROM ${entry.value}")
+                val cursor = sqlite.query(entry.value)
                 try {
                     sheetXml(cursor)
                 } finally {
