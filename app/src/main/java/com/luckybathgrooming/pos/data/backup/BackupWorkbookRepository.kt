@@ -56,7 +56,10 @@ class BackupWorkbookRepository(
             updatedAtEpochMillis = now
         )
         jobs.enqueue(job)
-        if (uri != null && !database.inTransaction()) process(job, uri)
+        if (uri != null && !database.inTransaction()) {
+            process(job, uri)
+            retryPending()
+        }
     }
 
     suspend fun retryPending() {
