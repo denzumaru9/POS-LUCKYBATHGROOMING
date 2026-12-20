@@ -168,7 +168,7 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 - Admin mencatat barang masuk/pembelian, jumlah, harga modal, dan harga jual pada master/pencatatan persediaan.
 - Kasir menjual barang melalui transaksi; sistem mencatat barang keluar dan mengurangi stok berdasarkan kuantitas yang terjual.
 - Harga jual yang digunakan Kasir berasal dari harga yang ditetapkan Admin dan disimpan sebagai snapshot pada detail transaksi.
-- Sistem menyimpan harga modal/biaya perolehan dan menghubungkan barang keluar/penjualan dengan transaksi sumber agar HPP barang terjual dapat ditentukan dan dilaporkan. Jangan mengarang metode valuasi stok; metode dan penyesuaian stok harus ditetapkan sebelum implementasi akuntansi persediaan final.
+- Sistem menyimpan harga modal/biaya perolehan per product ID dan menghubungkan barang keluar/penjualan dengan transaksi sumber. HPP barang terjual dihitung dari snapshot product ID pada laporan operasional terukur. Penyesuaian stok manual hanya mencatat koreksi kuantitas; write-off/retur dan pembalikan HPP belum tersedia. Jangan mengarang metode valuasi stok tambahan.
 
 ### Aset/peralatan
 - Pembelian aset dicatat dalam daftar aset beserta nilai dan rincian pembeliannya, serta transaksi pengeluaran kas terkait.
