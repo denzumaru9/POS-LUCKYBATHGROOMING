@@ -1,0 +1,199 @@
+package com.luckybathgrooming.pos.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface InventoryDao {
+    @Query("SELECT * FROM inventory_products WHERE active = 1 AND stockQuantity > 0 ORDER BY displayName COLLATE NOCASE, unitCostRupiah, productId")
+    fun observeAvailableProducts(): Flow<List<InventoryProductEntity>>
+
+    @Query("SELECT * FROM inventory_products ORDER BY displayName COLLATE NOCASE, unitCostRupiah, productId")
+    fun observeAllProducts(): Flow<List<InventoryProductEntity>>
+
+    @Query("SELECT * FROM inventory_movements ORDER BY occurredAtEpochMillis DESC, movementId DESC LIMIT 500")
+    fun observeRecentMovements(): Flow<List<InventoryMovementEntity>>
+
+    @Query("SELECT * FROM inventory_products WHERE productId = :productId LIMIT 1")
+    suspend fun getProduct(productId: Long): InventoryProductEntity?
+
+    @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :userId AND active = 1 AND role = :role")
+    suspend fun activeActorCount(userId: Long, role: String): Int
+
+    @Query("SELECT COUNT(*) FROM pos_transactions WHERE transactionId = :transactionId AND status != 'CANCELLED'")
+    suspend fun activeTransactionCount(transactionId: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertProduct(product: InventoryProductEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMovement(movement: InventoryMovementEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAudit(event: AuditEventEntity): Long
+
+    @Query("UPDATE inventory_products SET stockQuantity = :newQuantity, updatedAtEpochMillis = :now WHERE productId = :productId AND active = 1")
+    suspend fun setStock(productId: Long, newQuantity: Long, now: Long): Int
+
+    @Query("UPDATE inventory_products SET salePriceRupiah = :price, updatedAtEpochMillis = :now WHERE productId = :productId AND active = 1")
+    suspend fun updateSalePrice(productId: Long, price: Long, now: Long): Int
+
+    @Query("UPDATE inventory_products SET active = :active, updatedAtEpochMillis = :now WHERE productId = :productId")
+    suspend fun updateActive(productId: Long, active: Boolean, now: Long): Int
+
+    @Transaction
+    suspend fun createProductLotAuthorized(
+        actorId: Long,
+        actorRole: String,
+        product: InventoryProductEntity,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat membuat product lot." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(product.displayName.isNotBlank() && product.displayName.trim().length <= 120) { "Nama produk wajib diisi (maksimal 120 karakter)." }
+        require(product.unit.isNotBlank() && product.unit.trim().length <= 24) { "Satuan produk wajib diisi (maksimal 24 karakter)." }
+        require(product.unitCostRupiah >= 0L && product.salePriceRupiah >= 0L && product.stockQuantity == 0L) {
+            "Harga modal/harga jual tidak valid atau stok awal harus masuk melalui penerimaan stok."
+        }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
+        val id = insertProduct(product.copy(displayName = product.displayName.trim(), unit = product.unit.trim()))
+        insertAudit(audit.copy(subjectUserId = id, details = "productId=$id; unitCost=${product.unitCostRupiah}; salePrice=${product.salePriceRupiah}"))
+        return id
+    }
+
+    @Transaction
+    suspend fun receiveStockAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        quantity: Long,
+        sourceType: String,
+        sourceTransactionId: Long?,
+        paymentMethod: String,
+        sourceReference: String,
+        notes: String,
+        now: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat mencatat pembelian stok." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(quantity > 0L && now >= 0L) { "Kuantitas atau waktu pembelian tidak valid." }
+        require(sourceType in setOf("CASH", "TRANSACTION_PROCEEDS")) { "Sumber dana pembelian tidak valid." }
+        require(sourceReference.length <= 120 && notes.length <= 300) { "Referensi atau catatan terlalu panjang." }
+        if (sourceType == "TRANSACTION_PROCEEDS") {
+            require(sourceTransactionId != null && activeTransactionCount(sourceTransactionId) == 1) {
+                "Pilih transaksi sumber yang masih valid."
+            }
+            require(paymentMethod == "HASIL_TRANSAKSI") { "Metode sumber hasil transaksi tidak valid." }
+        } else {
+            require(sourceTransactionId == null && paymentMethod in setOf("TUNAI", "TRANSFER", "QRIS")) {
+                "Metode pembayaran pembelian tunai tidak valid."
+            }
+        }
+        val product = getProduct(productId) ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+        require(product.active) { "Product lot sudah nonaktif." }
+        val newStock = Math.addExact(product.stockQuantity, quantity)
+        val totalCost = Math.multiplyExact(product.unitCostRupiah, quantity)
+        require(setStock(productId, newStock, now) == 1) { "Stok gagal diperbarui." }
+        val movementId = insertMovement(
+            InventoryMovementEntity(
+                productId = productId,
+                movementType = "PURCHASE_IN",
+                quantityDelta = quantity,
+                unitCostSnapshotRupiah = product.unitCostRupiah,
+                totalCostSnapshotRupiah = totalCost,
+                sourceType = sourceType,
+                sourceTransactionId = sourceTransactionId,
+                paymentMethod = paymentMethod,
+                sourceReference = sourceReference.trim(),
+                notes = notes.trim(),
+                actorUserId = actorId,
+                occurredAtEpochMillis = now
+            )
+        )
+        insertAudit(audit.copy(subjectUserId = movementId,
+            details = "purchaseMovement=$movementId; productId=$productId; qty=$quantity; total=$totalCost; source=$sourceType"))
+        movementId
+    }
+
+    @Transaction
+    suspend fun consumeForSaleAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        quantity: Long,
+        salePriceSnapshot: Long,
+        transactionId: Long,
+        now: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR", "KASIR")) { "Role tidak diizinkan menjual stok." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi petugas tidak aktif." }
+        require(quantity > 0L && salePriceSnapshot >= 0L && transactionId > 0L && now >= 0L) {
+            "Rincian penjualan stok tidak valid."
+        }
+        require(activeTransactionCount(transactionId) == 1) { "Transaksi penjualan tidak ditemukan atau dibatalkan." }
+        val product = getProduct(productId) ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+        require(product.active && product.salePriceRupiah == salePriceSnapshot) {
+            "Harga produk berubah atau product lot sudah nonaktif. Muat ulang pilihan barang."
+        }
+        require(product.stockQuantity >= quantity) { "Stok ${product.displayName} tidak mencukupi." }
+        val newStock = Math.subtractExact(product.stockQuantity, quantity)
+        val totalCost = Math.multiplyExact(product.unitCostRupiah, quantity)
+        require(setStock(productId, newStock, now) == 1) { "Stok gagal dikurangi." }
+        insertMovement(
+            InventoryMovementEntity(
+                productId = productId,
+                movementType = "SALE_OUT",
+                quantityDelta = -quantity,
+                unitCostSnapshotRupiah = product.unitCostRupiah,
+                totalCostSnapshotRupiah = totalCost,
+                sourceType = "POS_SALE",
+                transactionId = transactionId,
+                sourceReference = "transaction:$transactionId",
+                actorUserId = actorId,
+                occurredAtEpochMillis = now
+            )
+        )
+        insertAudit(audit.copy(subjectUserId = transactionId,
+            details = "productId=$productId; qty=$quantity; unitCost=${product.unitCostRupiah}; totalCost=$totalCost"))
+        totalCost
+    }
+
+    @Transaction
+    suspend fun updateSalePriceAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        newPrice: Long,
+        now: Long,
+        audit: AuditEventEntity
+    ): Boolean {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat mengubah harga jual." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(newPrice >= 0L && now >= 0L) { "Harga jual tidak valid." }
+        val changed = updateSalePrice(productId, newPrice, now)
+        if (changed == 1) insertAudit(audit.copy(subjectUserId = productId, details = "newSalePrice=$newPrice"))
+        return changed == 1
+    }
+
+    @Transaction
+    suspend fun updateActiveAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        active: Boolean,
+        now: Long,
+        audit: AuditEventEntity
+    ): Boolean {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat mengubah status produk." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        val changed = updateActive(productId, active, now)
+        if (changed == 1) insertAudit(audit.copy(subjectUserId = productId, details = "active=$active"))
+        return changed == 1
+    }
+}
