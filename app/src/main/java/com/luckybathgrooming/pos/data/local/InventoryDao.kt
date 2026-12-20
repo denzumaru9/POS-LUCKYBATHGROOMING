@@ -81,7 +81,7 @@ interface InventoryDao {
         require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
         require(product.displayName.isNotBlank() && product.displayName.trim().length <= 120) { "Nama produk wajib diisi (maksimal 120 karakter)." }
         require(product.unit.isNotBlank() && product.unit.trim().length <= 24) { "Satuan produk wajib diisi (maksimal 24 karakter)." }
-        require(product.unitCostRupiah >= 0L && product.salePriceRupiah >= 0L && product.stockQuantity == 0L) {
+        require(product.unitCostRupiah > 0L && product.salePriceRupiah > 0L && product.stockQuantity == 0L) {
             "Harga modal/harga jual tidak valid atau stok awal harus masuk melalui penerimaan stok."
         }
         require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
@@ -109,6 +109,7 @@ interface InventoryDao {
         require(quantity > 0L && now >= 0L) { "Kuantitas atau waktu pembelian tidak valid." }
         require(sourceType in setOf("CASH", "TRANSACTION_PROCEEDS")) { "Sumber dana pembelian tidak valid." }
         require(sourceReference.length <= 120 && notes.length <= 300) { "Referensi atau catatan terlalu panjang." }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
         if (sourceType == "TRANSACTION_PROCEEDS") {
             require(sourceTransactionId != null && activeTransactionCount(sourceTransactionId) == 1) {
                 "Pilih transaksi sumber yang masih valid."
@@ -123,6 +124,7 @@ interface InventoryDao {
         require(product.active) { "Product lot sudah nonaktif." }
         val newStock = Math.addExact(product.stockQuantity, quantity)
         val totalCost = Math.multiplyExact(product.unitCostRupiah, quantity)
+        require(totalCost > 0L) { "Nilai modal stok harus lebih dari nol." }
         if (sourceType == "TRANSACTION_PROCEEDS") {
             val sourceId = sourceTransactionId!!
             val received = receivedAmountForTransaction(sourceId)
@@ -167,9 +169,10 @@ interface InventoryDao {
     ): Long {
         require(actorRole in setOf("ADMIN", "CREATOR", "KASIR")) { "Role tidak diizinkan menjual stok." }
         require(activeActorCount(actorId, actorRole) == 1) { "Sesi petugas tidak aktif." }
-        require(quantity > 0L && salePriceSnapshot >= 0L && transactionId > 0L && now >= 0L) {
+        require(quantity > 0L && salePriceSnapshot > 0L && transactionId > 0L && now >= 0L) {
             "Rincian penjualan stok tidak valid."
         }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
         require(activeTransactionCount(transactionId) == 1) { "Transaksi penjualan tidak ditemukan atau dibatalkan." }
         val product = getProduct(productId) ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
         require(product.active && product.salePriceRupiah == salePriceSnapshot) {
@@ -209,7 +212,8 @@ interface InventoryDao {
     ): Boolean {
         require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat mengubah harga jual." }
         require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
-        require(newPrice >= 0L && now >= 0L) { "Harga jual tidak valid." }
+        require(newPrice > 0L && now >= 0L) { "Harga jual tidak valid." }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
         val changed = updateSalePrice(productId, newPrice, now)
         if (changed == 1) insertAudit(audit.copy(subjectUserId = productId, details = "newSalePrice=$newPrice"))
         return changed == 1
@@ -226,6 +230,7 @@ interface InventoryDao {
     ): Boolean {
         require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat mengubah status produk." }
         require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(now >= 0L && audit.actorUserId == actorId) { "Waktu atau aktor audit tidak valid." }
         val changed = updateActive(productId, active, now)
         if (changed == 1) insertAudit(audit.copy(subjectUserId = productId, details = "active=$active"))
         return changed == 1
