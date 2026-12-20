@@ -485,3 +485,21 @@ Selama CI batch sebelumnya berjalan, UI draft untuk tahap berstatus menunggu bol
 ### Konsistensi status
 - Catatan historis yang menyebut Tahap 4 sebagai “fokus aktif” adalah status lama; status terbaru Tahap 2 pada bagian ini yang berlaku.
 - Jangan menandai Tahap 2 selesai hanya karena CI compile sukses. Jangan menyatakan APK/device lulus tanpa bukti aktual.
+
+ 
+## Implementasi lanjutan — reservasi dan backup workbook (2026-12-21)
+
+### Reservasi penitipan
+- BoardingReservationDao.kt: perubahan tanggal reservasi memeriksa sesi Admin/Creator aktif, status BOOKED, konflik kucing, stay aktif, dan kapasitas kamar pada rentang baru; perubahan dan audit dicatat dalam transaksi Room.
+- BoardingReservationRepository.kt dan BoardingReservationScreen.kt: Admin/Creator dapat mengubah tanggal mulai/selesai reservasi yang belum check-in. Tarif snapshot saat pemesanan tetap dipertahankan. DP khusus reservasi belum tersedia; karena itu tidak ada penghitungan otomatis kelebihan/kekurangan pembayaran atau refund pada alur ini.
+
+### Backup workbook otomatis (Tahap 11 — parsial)
+- BackupWorkbookWriter.kt: membuat file XLSX lokal tanpa layanan/cloud dan tanpa library spreadsheet eksternal; ekspor memakai snapshot konsisten Room dan menulis file sementara sebelum menyalin ke dokumen tujuan SAF.
+- Sheet workbook meliputi customer, kucing, transaksi, rincian item, pembayaran, buku kas, audit, master layanan/HPP/tarif/kamar, stay/reservasi, karyawan, kasbon, cicilan, ledger upah, dan payout. Kredensial/hash/salt akun tidak diekspor.
+- BackupWorkbookRepository.kt + BackupJobDao.kt: antrean job stabil, status menunggu tujuan/retry/selesai, histori, pemilihan URI dokumen SAF, dan pencegahan ekspor paralel.
+- BackupExportWorker.kt: retry ekspor lokal persisten melalui WorkManager saat aplikasi tidak berada di foreground.
+- BackupManagementScreen.kt dan MainActivity.kt: kontrol Admin/Creator untuk memilih workbook, ekspor manual, melihat status, dan retry. Repository juga memeriksa sesi Admin/Creator untuk pengaturan tujuan dan ekspor manual.
+- Hook pasca-mutasi terhubung ke transaksi, pembayaran, update bill, customer/kucing, buku kas, payroll, stay penitipan, dan reservasi. Jika tujuan belum dipilih, perubahan masuk antrean WAITING_DESTINATION dan diproses setelah Admin memilih workbook.
+- Batasan belum selesai: restore tervalidasi, backup-before-restore, rollback, rekonsiliasi anti-duplikasi saat import, dan uji uninstall/reinstall belum diimplementasikan. Tahap 11 tetap parsial dan belum acceptance.
+
+Tidak ada test, build, CI, atau APK yang dijalankan untuk batch ini sesuai instruksi pemilik.
