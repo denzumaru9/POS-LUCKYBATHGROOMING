@@ -61,7 +61,7 @@ class TransactionRepository(
         // Keep catalog reads, customer/cat validation, price snapshots and bill persistence
         // under one Room transaction. A concurrent catalog edit/deactivation cannot slip
         // between resolving the master item and committing the bill.
-        return database.withTransaction {
+        val transactionId = database.withTransaction {
             val hppRate = database.hppSettingsDao().getCurrent()?.ratePercent ?: 0
             val resolvedLines = catalogItems.map { requested ->
                 require(requested.quantity > 0) { "Kuantitas harus lebih dari nol." }
@@ -84,8 +84,10 @@ class TransactionRepository(
                     hppAmountNumeratorSnapshot = if (hppEligible) Math.multiplyExact(Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah), hppRate.toLong()) else 0L
                 )
             }
-            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actor, actorUserId)
+            createBill(customerId, resolvedLines, paymentAmount, paymentMethod, nowEpochMillis, paymentReference, actor, actorUserId, triggerBackup = false)
         }
+        runCatching { onLocalMutation("BILL_CREATED", transactionId) }
+        return transactionId
     }
 
     fun observeCatalogActive(): Flow<List<ServiceCatalogEntity>> =
@@ -124,7 +126,7 @@ class TransactionRepository(
             audit = AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = transactionId, eventType = "POS_PAYMENT_RECORDED", details = "amount=$amount; method=${method.trim()}", occurredAtEpochMillis = receivedAtEpochMillis),
             actorRole = actor?.role?.name
         )
-        onLocalMutation("PAYMENT", paymentId)
+        runCatching { onLocalMutation("PAYMENT", paymentId) }
         return paymentId
     }
 
@@ -185,7 +187,7 @@ class TransactionRepository(
                 occurredAtEpochMillis = nowEpochMillis
             )
         )
-        onLocalMutation("BILL_UPDATED", updatedTransactionId)
+        runCatching { onLocalMutation("BILL_UPDATED", updatedTransactionId) }
         return updatedTransactionId
     }
 
@@ -222,7 +224,8 @@ class TransactionRepository(
         nowEpochMillis: Long,
         paymentReference: String = "",
         actor: AuthenticatedUser? = null,
-        actorUserId: Long? = null
+        actorUserId: Long? = null,
+        triggerBackup: Boolean = true
     ): Long {
         requireCurrentSession(actor)
         val customer = customerCatDao.getCustomer(customerId)
@@ -300,7 +303,7 @@ class TransactionRepository(
             actorUserId = effectiveActorId,
             actorRole = actor?.role?.name
         )
-        onLocalMutation("BILL_CREATED", transactionId)
+        if (triggerBackup) runCatching { onLocalMutation("BILL_CREATED", transactionId) }
         return transactionId
     }
 }
