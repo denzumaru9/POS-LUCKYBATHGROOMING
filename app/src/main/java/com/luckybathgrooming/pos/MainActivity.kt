@@ -11,6 +11,8 @@ import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
+import com.luckybathgrooming.pos.data.repository.InventoryTransactionLine
+import com.luckybathgrooming.pos.data.repository.InventoryRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
 private data class MainTab(val label: String, val icon: ImageVector)
 private data class Module(val title: String, val subtitle: String, val icon: ImageVector)
-private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null, val catalogItemId: Long? = null) {
+private data class DraftLine(val category: String, val name: String, val qty: Int, val unitPrice: Long, val catId: Long? = null, val catalogItemId: Long? = null, val inventoryProductId: Long? = null) {
     val total: Long get() = Math.multiplyExact(qty.toLong(), unitPrice)
 }
 
@@ -185,6 +187,7 @@ private fun PosApp() {
                             Modifier.padding(padding),
                             repository,
                             transactionRepository,
+                            appContainer.inventoryRepository,
                             selectedCustomerId,
                             { selectedCustomerId = it; selectedCatId = 0L },
                             selectedCatId,
@@ -409,6 +412,7 @@ private fun TransactionScreen(
     modifier: Modifier = Modifier,
     repository: CustomerCatRepository,
     transactionRepository: TransactionRepository,
+    inventoryRepository: InventoryRepository,
     selectedCustomerId: Long,
     onCustomerSelected: (Long) -> Unit,
     selectedCatId: Long,
@@ -418,6 +422,7 @@ private fun TransactionScreen(
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val catalogItems by transactionRepository.observeCatalogActive().collectAsState(initial = emptyList())
+    val inventoryProducts by inventoryRepository.observeAvailableProducts().collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
         else flowOf(emptyList<CatEntity>())
@@ -439,6 +444,8 @@ private fun TransactionScreen(
     var itemName by remember { mutableStateOf("") }
     var selectedCatalogItemId by remember { mutableLongStateOf(0L) }
     var catalogExpanded by remember { mutableStateOf(false) }
+    var selectedInventoryProductId by remember { mutableLongStateOf(0L) }
+    var inventoryExpanded by remember { mutableStateOf(false) }
     var quantity by remember { mutableStateOf("1") }
     var unitPrice by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Tunai") }
@@ -453,6 +460,7 @@ private fun TransactionScreen(
     val paid = parsedPaymentAmount?.coerceAtLeast(0L) ?: 0L
     val remaining = (subtotal - paid).coerceAtLeast(0L)
     val excess = (paid - subtotal).coerceAtLeast(0L)
+    val selectedInventoryProduct = inventoryProducts.firstOrNull { it.productId == selectedInventoryProductId }
     val selectedCustomer = customers.firstOrNull { it.customerId == selectedCustomerId }
     val selectedCat = cats.firstOrNull { it.catId == selectedCatId }
     LaunchedEffect(selectedCustomerId, customers) {
@@ -596,6 +604,7 @@ private fun TransactionScreen(
                             text = { Text("${item.itemCode} • ${item.name} • ${Rupiah.format(item.priceRupiah)}") },
                             onClick = {
                                 selectedCatalogItemId = item.itemId
+                                selectedInventoryProductId = 0L
                                 itemName = item.name
                                 unitPrice = item.priceRupiah.toString()
                                 catalogExpanded = false
@@ -609,6 +618,32 @@ private fun TransactionScreen(
             } else if (selectedCatalogItem != null) {
                 Text("Harga master: ${Rupiah.format(selectedCatalogItem.priceRupiah)} • kategori: ${selectedCatalogItem.category}", color = Green, fontSize = 12.sp)
             }
+            Text("Atau pilih barang dari stok berdasarkan product ID", color = Muted, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { inventoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(selectedInventoryProduct?.let {
+                        "#${it.productId} • ${it.displayName} • modal ${Rupiah.format(it.unitCostRupiah)}"
+                    } ?: "Pilih barang stok", modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih barang stok")
+                }
+                DropdownMenu(expanded = inventoryExpanded, onDismissRequest = { inventoryExpanded = false }) {
+                    inventoryProducts.forEach { product ->
+                        DropdownMenuItem(
+                            text = { Text("#${product.productId} • ${product.displayName} • stok ${product.stockQuantity} • jual ${Rupiah.format(product.salePriceRupiah)} • modal ${Rupiah.format(product.unitCostRupiah)}") },
+                            onClick = {
+                                selectedInventoryProductId = product.productId
+                                selectedCatalogItemId = 0L
+                                itemName = product.displayName
+                                unitPrice = product.salePriceRupiah.toString()
+                                inventoryExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            if (selectedInventoryProduct != null) {
+                Text("Barang stok terpilih • ID #${selectedInventoryProduct.productId} • sisa ${selectedInventoryProduct.stockQuantity} ${selectedInventoryProduct.unit}", color = Green, fontSize = 12.sp)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = quantity, onValueChange = { quantity = it.filter(Char::isDigit) }, label = { Text("Qty") }, modifier = Modifier.weight(1f), singleLine = true)
                 OutlinedTextField(value = unitPrice, onValueChange = {}, readOnly = true, label = { Text("Harga master (Rp)") }, modifier = Modifier.weight(2f), singleLine = true)
@@ -620,26 +655,34 @@ private fun TransactionScreen(
                     val lineTotal = if (qty > 0 && price >= 0L) {
                         runCatching { Math.multiplyExact(qty.toLong(), price) }.getOrNull()
                     } else null
-                    if (selectedCatalogItem == null || itemName.isBlank() || qty < 1 || price < 0L) {
-                        validationMessage = "Isi nama item, qty minimal 1, dan harga yang valid."
+                    if ((selectedCatalogItem == null && selectedInventoryProduct == null) || itemName.isBlank() || qty < 1 || price < 0L) {
+                        validationMessage = "Pilih layanan/barang, qty minimal 1, dan harga yang valid."
                     } else if (lineTotal == null) {
                         validationMessage = "Total item terlalu besar untuk diproses. Periksa qty dan harga."
-                    } else if (requiresCat(selectedCatalogItem.category) && selectedCat == null) {
+                    } else if (selectedInventoryProduct != null && qty.toLong() > selectedInventoryProduct.stockQuantity) {
+                        validationMessage = "Jumlah melebihi stok product ID #${selectedInventoryProduct.productId}."
+                    } else if (selectedInventoryProduct == null && selectedCatalogItem != null && requiresCat(selectedCatalogItem.category) && selectedCat == null) {
                         validationMessage = "Pilih kucing terlebih dahulu untuk item Grooming atau Penitipan."
                     } else {
-                        lines.add(
-                            DraftLine(
-                                selectedCatalogItem.category,
-                                selectedCatalogItem.name,
-                                qty,
-                                selectedCatalogItem.priceRupiah,
-                                selectedCatId.takeIf { requiresCat(selectedCatalogItem.category) },
-                                selectedCatalogItem.itemId
+                        if (selectedInventoryProduct != null) {
+                            lines.add(DraftLine("Lainnya", selectedInventoryProduct.displayName, qty, selectedInventoryProduct.salePriceRupiah, inventoryProductId = selectedInventoryProduct.productId))
+                        } else {
+                            lines.add(
+                                DraftLine(
+                                    selectedCatalogItem!!.category,
+                                    selectedCatalogItem.name,
+                                    qty,
+                                    selectedCatalogItem.priceRupiah,
+                                    selectedCatId.takeIf { requiresCat(selectedCatalogItem.category) },
+                                    selectedCatalogItem.itemId
+                                )
                             )
-                        )
+                        }
                         itemName = ""
                         quantity = "1"
                         unitPrice = ""
+                        selectedCatalogItemId = 0L
+                        selectedInventoryProductId = 0L
                         validationMessage = "Item ditambahkan ke draft bill."
                     }
                 },
@@ -733,12 +776,15 @@ private fun TransactionScreen(
                         try {
                             transactionRepository.createBillFromCatalog(
                                 customerId = selectedCustomerId,
-                                catalogItems = lines.map { line ->
-                                    CatalogTransactionLine(
-                                        itemId = line.catalogItemId ?: throw IllegalArgumentException("Item bill harus berasal dari katalog aktif."),
-                                        quantity = line.qty,
-                                        catId = line.catId
-                                    )
+                                catalogItems = lines.mapNotNull { line ->
+                                    line.catalogItemId?.let { itemId ->
+                                        CatalogTransactionLine(itemId = itemId, quantity = line.qty, catId = line.catId)
+                                    }
+                                },
+                                inventoryItems = lines.mapNotNull { line ->
+                                    line.inventoryProductId?.let { productId ->
+                                        InventoryTransactionLine(productId = productId, quantity = line.qty)
+                                    }
                                 },
                                 paymentAmount = paid,
                                 paymentMethod = paymentMethod,
@@ -747,6 +793,8 @@ private fun TransactionScreen(
                                 actor = actor
                             )
                             lines.clear()
+                            selectedCatalogItemId = 0L
+                            selectedInventoryProductId = 0L
                             paymentAmount = ""
                             paymentReference = ""
                             itemName = ""
