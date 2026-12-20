@@ -12,6 +12,7 @@ import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 
 data class InventorySaleOption(val productId: Long, val displayName: String, val unit: String, val salePriceRupiah: Long, val stockQuantity: Long)
 
@@ -23,13 +24,13 @@ class InventoryRepository(
     private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     fun observeProducts(actor: AuthenticatedUser): Flow<List<InventoryProductEntity>> {
-        requireManager(actor)
+        if (!isCurrentSession(actor) || actor.role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) return flowOf(emptyList())
         return dao.observeAllProducts()
     }
 
     fun observeAvailableProducts(actor: AuthenticatedUser): Flow<List<InventorySaleOption>> {
-        require(isCurrentSession(actor) && actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR, StaffRole.KASIR)) {
-            "Sesi petugas tidak valid untuk melihat barang yang dapat dijual."
+        if (!isCurrentSession(actor) || actor.role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR, StaffRole.KASIR)) {
+            return flowOf(emptyList())
         }
         return dao.observeAvailableProducts().map { rows ->
             rows.map { InventorySaleOption(it.productId, it.displayName, it.unit, it.salePriceRupiah, it.stockQuantity) }
@@ -37,7 +38,7 @@ class InventoryRepository(
     }
 
     fun observeRecentMovements(actor: AuthenticatedUser): Flow<List<InventoryMovementEntity>> {
-        requireManager(actor)
+        if (!isCurrentSession(actor) || actor.role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) return flowOf(emptyList())
         return dao.observeRecentMovements()
     }
 
