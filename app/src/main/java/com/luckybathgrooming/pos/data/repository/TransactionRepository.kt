@@ -250,6 +250,69 @@ class TransactionRepository(
         return updatedTransactionId
     }
 
+    suspend fun cancelUnpaidBill(
+        transactionId: Long,
+        actor: AuthenticatedUser,
+        reason: String,
+        nowEpochMillis: Long
+    ): Boolean {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat membatalkan bill."
+        }
+        require(transactionId > 0L && nowEpochMillis >= 0L && reason.isNotBlank()) {
+            "ID transaksi, waktu, dan alasan pembatalan wajib valid."
+        }
+        val cancelled = database.withTransaction {
+            val lines = transactionDao.getLines(transactionId)
+            val changed = transactionDao.cancelUnpaidTransactionAuthorized(
+                transactionId = transactionId,
+                actorUserId = actor.userId,
+                actorRole = actor.role.name,
+                nowEpochMillis = nowEpochMillis,
+                reason = reason.trim(),
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = transactionId,
+                    eventType = "POS_UNPAID_BILL_CANCELLED",
+                    details = "reason=${reason.trim()}",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
+            )
+            require(changed) { "Bill gagal dibatalkan." }
+            val stockLines = lines.filter { it.inventoryProductId != null }.groupBy { it.inventoryProductId!! }
+            stockLines.forEach { (productId, productLines) ->
+                val costs = productLines.map { it.inventoryUnitCostSnapshotRupiah }.distinct()
+                require(costs.size == 1 && costs.single() > 0L) {
+                    "Snapshot modal product ID #$productId tidak konsisten; pembatalan stok dibatalkan."
+                }
+                val quantity = productLines.fold(0L) { total, line ->
+                    Math.addExact(total, line.quantity.toLong())
+                }
+                val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                stockDao.restoreCancelledSaleAuthorized(
+                    actorId = actor.userId,
+                    actorRole = actor.role.name,
+                    productId = productId,
+                    quantity = quantity,
+                    unitCostSnapshotRupiah = costs.single(),
+                    transactionId = transactionId,
+                    now = nowEpochMillis,
+                    audit = AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = transactionId,
+                        eventType = "INVENTORY_STOCK_RESTORED_AFTER_CANCEL",
+                        details = "productId=$productId; qty=$quantity",
+                        occurredAtEpochMillis = nowEpochMillis
+                    )
+                )
+            }
+            true
+        }
+        if (cancelled) runCatching { onLocalMutation("BILL_CANCELLED", transactionId) }
+        return cancelled
+    }
+
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
         require(!enforceCurrentSession || (actor != null && isCurrentSession(actor))) {
             "Sesi tidak valid atau sudah berakhir. Silakan login kembali."
