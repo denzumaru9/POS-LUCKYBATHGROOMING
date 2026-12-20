@@ -277,7 +277,15 @@ fun InventoryManagementScreen(
             val product = products.firstOrNull { it.productId == movement.productId }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("${movement.movementType} • ${product?.displayName ?: "Product #${movement.productId}"}", fontWeight = FontWeight.SemiBold)
+                    val movementLabel = when (movement.movementType) {
+                        "PURCHASE_IN" -> "Penerimaan stok"
+                        "SALE_OUT" -> "Penjualan"
+                        "SALE_REVERSAL_IN" -> "Pemulihan stok pembatalan"
+                        "ADJUSTMENT_IN" -> "Penyesuaian tambah"
+                        "ADJUSTMENT_OUT" -> "Penyesuaian kurang"
+                        else -> movement.movementType
+                    }
+                    Text("$movementLabel • ${product?.displayName ?: "Product #${movement.productId}"}", fontWeight = FontWeight.SemiBold)
                     Text("Qty: ${movement.quantityDelta} • Modal snapshot: ${rupiah.format(movement.unitCostSnapshotRupiah)}")
                     Text("Total modal: ${rupiah.format(movement.totalCostSnapshotRupiah)} • ${movement.sourceType}")
                     if (movement.sourceTransactionId != null) Text("Sumber transaksi: #${movement.sourceTransactionId}")
