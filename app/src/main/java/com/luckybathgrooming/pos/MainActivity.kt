@@ -203,7 +203,7 @@ private fun PosApp() {
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
                         if (showBackupManagement) {
-                            BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false })
+                            BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false }, onRestoreCompleted = { selectedCustomerId = 0L; selectedCatId = 0L; selectedTab = 0; showBackupManagement = false })
                         } else if (showBoardingReservations) {
                             BoardingReservationScreen(
                                 modifier = Modifier.padding(padding),
@@ -309,7 +309,7 @@ private fun PosApp() {
                                 ) { showFinanceReport = true }
                                 CompactAction(
                                     "Backup Excel workbook",
-                                    "Ekspor otomatis Excel, status antrean, dan retry backup lokal; restore menyusul",
+                                    "Ekspor otomatis Excel, retry, serta restore dengan backup-before-restore",
                                     Icons.Default.Backup
                                 ) { showBackupManagement = true }
                                 PendingStagesScreen()
