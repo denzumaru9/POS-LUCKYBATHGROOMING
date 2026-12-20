@@ -276,10 +276,11 @@ interface TransactionDao {
         require(audit == null || audit.actorUserId == actorUserId) {
             "Aktor audit tidak sesuai dengan aktor pembayaran."
         }
-        require(amount > 0L) { "Nominal pembayaran harus lebih dari nol." }
-        require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
+        require(amount > 0L && receivedAtEpochMillis >= 0L) { "Nominal pembayaran atau waktu tidak valid." }
+        require(method.isNotBlank() && method.length <= 40 && reference.length <= 120) { "Metode atau referensi pembayaran tidak valid." }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan; pembayaran tidak dapat ditambahkan." }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val alreadyPaid = Math.subtractExact(received, getRefundTotal(transactionId))
         val newPaid = Math.addExact(alreadyPaid, amount)
