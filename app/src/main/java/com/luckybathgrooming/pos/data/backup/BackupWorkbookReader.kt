@@ -88,7 +88,7 @@ class BackupWorkbookReader {
         }
         require(rows.isNotEmpty()) { "Sheet backup tidak memiliki header." }
         val columns = rows.first().map { it.orEmpty() }
-        require(columns.isNotEmpty() && columns.all(String::isNotBlank)) { "Header kolom backup tidak valid." }
+        require(columns.isNotEmpty() && columns.all { it.isNotBlank() }) { "Header kolom backup tidak valid." }
         val dataRows = rows.drop(1).map { values ->
             columns.mapIndexedNotNull { index, column ->
                 values.getOrNull(index)?.let { column to it }
