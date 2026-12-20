@@ -148,6 +148,15 @@ fun BoardingReservationScreen(
                 } ?: "Kucing #${reservation.catId}",
                 roomName = rooms.firstOrNull { it.roomId == reservation.roomId }?.name ?: "Kamar #${reservation.roomId}",
                 canCancel = canCancel && reservation.status == "BOOKED",
+                canCheckIn = reservation.status == "BOOKED",
+                onCheckIn = {
+                    scope.launch {
+                        message = try {
+                            val stayId = reservationRepository.checkInReservation(actor, reservation.reservationId, System.currentTimeMillis())
+                            "Reservasi #${reservation.reservationId} berhasil check-in menjadi stay #$stayId."
+                        } catch (error: Exception) { error.message ?: "Check-in dari reservasi gagal." }
+                    }
+                },
                 onCancel = {
                     scope.launch {
                         message = try {
@@ -168,6 +177,8 @@ private fun ReservationCard(
     catName: String,
     roomName: String,
     canCancel: Boolean,
+    canCheckIn: Boolean,
+    onCheckIn: () -> Unit,
     onCancel: () -> Unit
 ) {
     val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy") }
@@ -178,6 +189,7 @@ private fun ReservationCard(
             Text("$roomName • ${reservation.boardingClass} • ${reservation.status}")
             Text("${date(reservation.startAtEpochMillis)} sampai ${date(reservation.endAtEpochMillis)}")
             Text("Tarif snapshot: Rp${reservation.dailyRateSnapshotRupiah} / hari")
+            if (canCheckIn) TextButton(onClick = onCheckIn) { Text("Check-in dari reservasi") }
             if (canCancel) TextButton(onClick = onCancel) { Text("Batalkan reservasi") }
         }
     }
