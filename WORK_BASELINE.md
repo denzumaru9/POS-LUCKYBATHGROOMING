@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD/checkpoint terbaru setelah refund dan integrasi laporan: `a8e88e42d1def06c49db9649a2e72ecd0eddd236`
-- Commit dokumentasi roadmap terbaru: `a8e88e42d1def06c49db9649a2e72ecd0eddd236`
+- HEAD/checkpoint terbaru setelah refund, laporan, dan penyesuaian stok: `91ba6ed7e6989b37e5f62137500b957098c3a62e`
+- Commit dokumentasi roadmap terbaru: `91ba6ed7e6989b37e5f62137500b957098c3a62e`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -99,6 +99,13 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Batasan ditampilkan langsung di UI: belum merupakan laba-rugi final karena HPP persediaan, biaya yang belum dicatat, pajak, penyusutan, dan alokasi payroll per karyawan belum tercakup. Jangan menghapus peringatan ini sebelum komponen-komponen tersebut diintegrasikan.
 - Pendapatan memakai waktu bill dibuat; beban memakai waktu pengeluaran dicatat. Laporan kas tetap dibedakan dari laporan hasil operasional.
 
+### Penyesuaian stok manual (implementasi baru)
+- `InventoryDao.kt`: `adjustStockAuthorized` hanya menerima Admin/Creator aktif, menolak delta nol/overflow, memastikan stok akhir tidak negatif, memperbarui kuantitas secara atomik, mencatat `ADJUSTMENT_IN`/`ADJUSTMENT_OUT` dengan snapshot modal, alasan, actor, waktu, dan audit.
+- `InventoryRepository.kt`: `adjustStock` menjaga sesi aktif dan menjadwalkan backup setelah mutasi.
+- `InventoryManagementScreen.kt`: Admin/Creator dapat memilih product lot, menambah/mengurangi jumlah, dan wajib memberi alasan; histori mutasi menampilkan label Indonesia.
+- Mutasi manual tidak membuat arus kas atau beban otomatis karena koreksi stok opname belum tentu pembelian/biaya. Write-off rusak/hilang dengan klasifikasi beban dan retur supplier/customer dengan pembalikan HPP masih belum tersedia.
+- Tidak ada schema migration baru; menggunakan tabel `inventory_movements` yang sudah ada.
+
 ### Profil usaha, faktur, dan printer (implementasi baru)
 - `BusinessProfileScreen.kt`, `BusinessProfileRepository.kt`, `BusinessProfileDao.kt`, `BusinessProfileEntity.kt`: profil usaha lokal untuk nama, alamat, telepon, email, dan rekening; akses Admin/Creator; perubahan diaudit dan data ikut backup/restore.
 - Nilai awal fresh install mengikuti referensi `nota vanilla.pdf`: Lucky Cat Care; Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong; 083820592907; Luckybathgrooming@gmail.com. Migration seed juga disesuaikan. Admin dapat mengubah detail dan rekening.
@@ -141,14 +148,15 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
 4. Laporan: hasil operasional terukur sudah ditambahkan dari pendapatan kategori, HPP snapshot Grooming/Penitipan, dan beban terposting; lanjutkan HPP persediaan, pajak, penyusutan, alokasi payroll, dan rekonsiliasi sebelum menyebutnya laba-rugi final.
 5. Reservasi penitipan: implementasi dasar dan reschedule Admin/Creator sudah masuk (konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); DP khusus reservasi dan audit integrasi masih tersisa.
-6. Persediaan: product lot dengan modal tetap per ID, penerimaan dana, pengurangan stok atomik pada bill, snapshot modal, backup, dan reversal stok pada pembatalan/refund sudah masuk. Stock adjustment, write-off, dan retur pembelian masih tersisa.
+6. Persediaan: product lot dengan modal tetap per ID, penerimaan dana, pengurangan stok atomik pada bill, snapshot modal, backup, reversal stok pada pembatalan/refund, dan penyesuaian stok manual Admin/Creator sudah masuk. Write-off terklasifikasi sebagai beban serta retur supplier/customer dengan pembalikan HPP masih tersisa.
 7. Master data/profil usaha: profil usaha dan PDF faktur sudah terhubung; lengkapi konfigurasi layanan/tarif/kapasitas/metode pembayaran serta artwork logo final dan field biaya antar-jemput.
 8. Printer: abstraksi Android Print Framework A4 sudah masuk; lengkapi preferensi printer, 58/80 mm, salinan, auto/manual, dan ESC/POS Bluetooth/USB.
 9. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan, termasuk refund, profil usaha, product lot, dan inventory movement; reader mendukung backup schema v21/v22. Tunggu otorisasi pengujian SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
 10. Refund: buat antrean permintaan Kasir, approval oleh Admin/Creator yang berbeda dari pemohon, autentikasi ulang, dan penolakan dengan alasan; saat ini refund hanya dapat langsung dilakukan Admin/Creator.
-11. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
-12. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
-13. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
+11. Retur/write-off: buat alur retur pemasok dan pelanggan yang terhubung ke mutasi, refund, dan pembalikan HPP; bedakan dari penyesuaian stok opname biasa.
+12. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
+13. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
+14. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
 
 ## Aturan bisnis yang tidak boleh dilanggar
 - Offline-first, penyimpanan Room lokal; jangan menambah ketergantungan cloud berbayar.
