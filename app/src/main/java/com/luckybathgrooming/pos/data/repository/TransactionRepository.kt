@@ -292,11 +292,9 @@ class TransactionRepository(
         nowEpochMillis: Long
     ): Long {
         requireCurrentSession(actor)
-        require(actor.role in setOf(
-            com.luckybathgrooming.pos.security.StaffRole.ADMIN,
-            com.luckybathgrooming.pos.security.StaffRole.CREATOR,
-            com.luckybathgrooming.pos.security.StaffRole.KASIR
-        )) { "Role tidak diizinkan mengajukan refund." }
+        require(actor.role == com.luckybathgrooming.pos.security.StaffRole.KASIR) {
+            "Hanya Kasir yang dapat mengajukan permintaan refund."
+        }
         val requestId = transactionDao.createRefundRequestAuthorized(
             transactionId = transactionId,
             amountRupiah = amountRupiah,
@@ -324,19 +322,18 @@ class TransactionRepository(
         actor: AuthenticatedUser,
         decisionReason: String,
         nowEpochMillis: Long
-    ): Long {
+    ) {
         requireCurrentSession(actor)
         require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
             "Hanya Admin/Creator yang dapat menyetujui permintaan refund."
         }
         require(decisionReason.isNotBlank() && nowEpochMillis >= 0L) { "Catatan persetujuan wajib diisi." }
-        val result = database.withTransaction {
+        database.withTransaction {
             val request = transactionDao.getRefundRequest(requestId)
                 ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
             require(request.status == "PENDING") { "Permintaan refund sudah diproses." }
             require(request.requestedByUserId != actor.userId) { "Pemohon tidak boleh menyetujui permintaannya sendiri." }
-            val refundId: Long
-            if (request.cancelBillAfterApproval) {
+                        if (request.cancelBillAfterApproval) {
                 val lines = transactionDao.getLines(request.transactionId)
                 val refundedAmount = transactionDao.cancelTransactionWithRefundAuthorized(
                     transactionId = request.transactionId,
@@ -384,9 +381,9 @@ class TransactionRepository(
                         )
                     )
                 }
-                refundId = refundedAmount
+                // The refund record and stock reversal are committed with the request decision.
             } else {
-                refundId = transactionDao.refundTransactionAuthorized(
+                transactionDao.refundTransactionAuthorized(
                     transactionId = request.transactionId,
                     amountRupiah = request.requestedAmountRupiah,
                     method = request.method,
@@ -415,11 +412,10 @@ class TransactionRepository(
                     actorUserId = actor.userId,
                     subjectUserId = request.transactionId,
                     eventType = "POS_REFUND_REQUEST_APPROVED",
-                    details = "requestId=$requestId; refundResult=$refundId",
+                    details = "requestId=$requestId; status=APPROVED",
                     occurredAtEpochMillis = nowEpochMillis
                 )
             )
-            refundId
         }
         runCatching { onLocalMutation("REFUND_REQUEST_APPROVED", requestId) }
         return result
