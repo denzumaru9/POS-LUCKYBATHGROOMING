@@ -54,8 +54,11 @@ fun FinanceReportScreen(
     var period by remember { mutableStateOf("HARIAN") }
     var receipts by remember { mutableStateOf<List<DailyReceiptSummary>>(emptyList()) }
     var refunds by remember { mutableStateOf<List<DailyRefundSummary>>(emptyList()) }
+    var wagePayoutsPaid by remember { mutableStateOf(0L) }
+    var advancesIssued by remember { mutableStateOf(0L) }
+    var advanceRepaymentsReceived by remember { mutableStateOf(0L) }
     var billing by remember { mutableStateOf(DailyBillingSummary(0L, 0, 0L)) }
-    var profitLoss by remember { mutableStateOf(ProfitLossSummary(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0)) }
+    var profitLoss by remember { mutableStateOf(ProfitLossSummary(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0)) }
     var entries by remember { mutableStateOf<List<DailyExpenseSummary>>(emptyList()) }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -83,6 +86,9 @@ fun FinanceReportScreen(
             }
             receipts = dao.paymentsReceived(start, endCalendar.timeInMillis)
             refunds = dao.refundsIssued(start, endCalendar.timeInMillis)
+            wagePayoutsPaid = dao.wagePayoutsPaid(start, endCalendar.timeInMillis)
+            advancesIssued = dao.advancesIssued(start, endCalendar.timeInMillis)
+            advanceRepaymentsReceived = dao.advanceRepaymentsReceived(start, endCalendar.timeInMillis)
             billing = dao.billingSummary(start, endCalendar.timeInMillis)
             profitLoss = dao.revenueAndHpp(start, endCalendar.timeInMillis)
             entries = dao.financeEntries(start, endCalendar.timeInMillis)
@@ -110,7 +116,7 @@ fun FinanceReportScreen(
     val pendingExpense = entries.filter { it.entryType == "EXPENSE" && it.status == "PENDING" }.sumOf { it.amount }
     val capitalIn = entries.filter { it.entryType == "CAPITAL_IN" && it.status == "POSTED" }.sumOf { it.amount }
     val capitalOut = entries.filter { it.entryType == "CAPITAL_OUT" && it.status == "POSTED" }.sumOf { it.amount }
-    val netCashMovement = totalReceipt - totalRefund + capitalIn - postedExpense - capitalOut
+    val netCashMovement = totalReceipt - totalRefund + capitalIn + advanceRepaymentsReceived - postedExpense - capitalOut - wagePayoutsPaid - advancesIssued
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -131,6 +137,9 @@ fun FinanceReportScreen(
         SummaryCard("Sisa tagihan dari transaksi periode", rupiah.format(billing.outstandingAmount))
         SummaryCard("Penerimaan pembayaran POS", rupiah.format(totalReceipt))
         SummaryCard("Refund transaksi", rupiah.format(totalRefund))
+        SummaryCard("Upah dibayar (arus kas)", rupiah.format(wagePayoutsPaid))
+        SummaryCard("Kasbon dicairkan", rupiah.format(advancesIssued))
+        SummaryCard("Cicilan kasbon diterima", rupiah.format(advanceRepaymentsReceived))
         SummaryCard("Pengeluaran disetujui", rupiah.format(postedExpense))
         SummaryCard("Pengajuan pengeluaran menunggu", rupiah.format(pendingExpense))
         SummaryCard("Modal masuk", rupiah.format(capitalIn))
@@ -146,8 +155,10 @@ fun FinanceReportScreen(
         SummaryCard("HPP barang dagang (snapshot product ID)", rupiah.format(profitLoss.inventoryHppSnapshot))
         SummaryCard("Total HPP terukur", rupiah.format(profitLoss.totalHpp))
         SummaryCard("Beban operasional + write-off terposting", rupiah.format(profitLoss.postedOperatingExpense))
+        SummaryCard("Upah harian + ongkos jemput terakru", rupiah.format(profitLoss.wageAccrual))
+        SummaryCard("Komponen HPP payroll manual (belum dihitung)", rupiah.format(profitLoss.manualHppPayroll))
         SummaryCard("Hasil operasional terukur", rupiah.format(profitLoss.measuredOperatingResult))
-        Text("Catatan penting: hasil operasional terukur belum merupakan laba-rugi final. HPP barang dagang dihitung dari product ID dan biaya perolehan yang disimpan pada transaksi; refund dikurangi menurut tanggal refund disetujui. Write-off stok dicatat sebagai beban non-kas dan tidak mengurangi perubahan kas; HPP barang belum dibalik untuk retur fisik karena modul retur masih tersisa. Biaya lain yang belum dicatat, pajak, penyusutan, dan alokasi HPP/ongkos per karyawan juga belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP memakai snapshot transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
+        Text("Catatan penting: hasil operasional terukur belum merupakan laba-rugi final. HPP barang dagang dihitung dari product ID dan biaya perolehan yang disimpan pada transaksi; refund dikurangi menurut tanggal refund disetujui. Write-off stok dicatat sebagai beban non-kas dan tidak mengurangi perubahan kas. Upah harian serta ongkos jemput terakru masuk hasil operasional; pembayaran upah dan pencairan/cicilan kasbon masuk arus kas. Komponen HPP payroll manual ditampilkan terpisah agar tidak dihitung ganda dengan snapshot HPP transaksi sampai kebijakan alokasinya disahkan. HPP barang belum dibalik untuk retur fisik karena modul retur masih tersisa. Pajak, penyusutan, dan biaya lain yang belum dicatat juga belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP memakai snapshot transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
         Text("Refund berdasarkan metode", fontWeight = FontWeight.Bold)
         if (refunds.isEmpty()) Text("Belum ada refund pada periode ini.")
         refunds.forEach { Text("${it.method}: ${rupiah.format(it.refundedAmount)} • ${it.refundCount} refund") }
@@ -157,13 +168,16 @@ fun FinanceReportScreen(
         Text("Catatan keuangan berdasarkan jenis dan status", fontWeight = FontWeight.Bold)
         if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
         entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
-        Text("Catatan: tagihan dikelompokkan menurut tanggal transaksi dibuat, sedangkan penerimaan dikelompokkan menurut tanggal pembayaran diterima. Perubahan kas bersih = penerimaan POS − refund + modal masuk − pengeluaran terposting − modal keluar. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
+        Text("Catatan: tagihan dikelompokkan menurut tanggal transaksi dibuat, sedangkan penerimaan dikelompokkan menurut tanggal pembayaran diterima. Perubahan kas bersih = penerimaan POS − refund + modal masuk + cicilan kasbon diterima − pengeluaran tunai terposting − modal keluar − upah dibayar − kasbon dicairkan. Write-off dan potongan kasbon bukan arus kas. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
         FinanceCsvExportButton(
             periodLabel = rangeLabel,
             billing = billing,
             profitLoss = profitLoss,
             receipts = receipts,
             refunds = refunds,
+            wagePayoutsPaid = wagePayoutsPaid,
+            advancesIssued = advancesIssued,
+            advanceRepaymentsReceived = advanceRepaymentsReceived,
             entries = entries,
             totalReceipt = totalReceipt,
             postedExpense = postedExpense,
@@ -194,6 +208,9 @@ private fun FinanceCsvExportButton(
     profitLoss: ProfitLossSummary,
     receipts: List<DailyReceiptSummary>,
     refunds: List<DailyRefundSummary>,
+    wagePayoutsPaid: Long,
+    advancesIssued: Long,
+    advanceRepaymentsReceived: Long,
     entries: List<DailyExpenseSummary>,
     totalReceipt: Long,
     postedExpense: Long,
@@ -231,6 +248,11 @@ private fun FinanceCsvExportButton(
                             add(listOf("Laba-rugi operasional (belum final)", "Hasil operasional terukur", profitLoss.measuredOperatingResult.toString(), ""))
                             add(listOf("Penerimaan POS", "Total", totalReceipt.toString(), ""))
                             add(listOf("Refund", "Total", totalRefund.toString(), ""))
+                            add(listOf("Pengupahan", "Upah dibayar (tunai/transfer/QRIS)", wagePayoutsPaid.toString(), ""))
+                            add(listOf("Kasbon", "Kasbon dicairkan", advancesIssued.toString(), ""))
+                            add(listOf("Kasbon", "Cicilan tunai/transfer diterima", advanceRepaymentsReceived.toString(), ""))
+                            add(listOf("Laba-rugi operasional (belum final)", "Upah harian + ongkos jemput terakru", profitLoss.wageAccrual.toString(), ""))
+                            add(listOf("Laba-rugi operasional (belum final)", "HPP payroll manual (belum dihitung)", profitLoss.manualHppPayroll.toString(), ""))
                             add(listOf("Pengeluaran", "Terposting", postedExpense.toString(), ""))
                             add(listOf("Pengeluaran", "Menunggu persetujuan", pendingExpense.toString(), ""))
                             add(listOf("Modal", "Masuk", capitalIn.toString(), ""))
