@@ -151,6 +151,36 @@ class InventoryRepository(
         return movementId
     }
 
+    suspend fun adjustStock(
+        actor: AuthenticatedUser,
+        productId: Long,
+        quantityDelta: Long,
+        reason: String,
+        nowEpochMillis: Long
+    ): Long {
+        requireManager(actor)
+        require(quantityDelta != 0L && nowEpochMillis >= 0L && reason.isNotBlank()) {
+            "Jumlah penyesuaian, waktu, dan alasan wajib valid."
+        }
+        val movementId = dao.adjustStockAuthorized(
+            actorId = actor.userId,
+            actorRole = actor.role.name,
+            productId = productId,
+            quantityDelta = quantityDelta,
+            reason = reason,
+            now = nowEpochMillis,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = productId,
+                eventType = "INVENTORY_STOCK_ADJUSTED",
+                details = "delta=$quantityDelta; reason=${reason.trim()}",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        runCatching { onLocalMutation("INVENTORY_STOCK_ADJUSTED", movementId) }
+        return movementId
+    }
+
     suspend fun updateSalePrice(actor: AuthenticatedUser, productId: Long, newPrice: Long, nowEpochMillis: Long) {
         requireManager(actor)
         require(newPrice > 0L && nowEpochMillis >= 0L) { "Harga jual atau waktu tidak valid." }
