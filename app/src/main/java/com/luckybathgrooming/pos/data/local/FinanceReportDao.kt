@@ -18,11 +18,13 @@ data class ProfitLossSummary(
  val inventoryHppSnapshot: Long,
  val refundAmount: Long,
  val postedOperatingExpense: Long,
+ val wageAccrual: Long,
+ val manualHppPayroll: Long,
  val transactionCount: Int
 ) {
  val totalRevenue: Long get() = groomingRevenue + boardingRevenue + otherRevenue
  val totalHpp: Long get() = groomingHpp + boardingHpp + inventoryHppSnapshot
- val measuredOperatingResult: Long get() = totalRevenue - refundAmount - totalHpp - postedOperatingExpense
+ val measuredOperatingResult: Long get() = totalRevenue - refundAmount - totalHpp - postedOperatingExpense - wageAccrual
 }
 
 @Dao
@@ -35,6 +37,29 @@ interface FinanceReportDao {
  """)
  suspend fun paymentsReceived(startInclusive: Long, endExclusive: Long): List<DailyReceiptSummary>
 
+
+ @Query("""
+  SELECT COALESCE(SUM(amountRupiah), 0)
+  FROM wage_payouts
+  WHERE paidAtEpochMillis >= :startInclusive AND paidAtEpochMillis < :endExclusive
+    AND paymentMethod != 'POTONGAN_KASBON'
+ """)
+ suspend fun wagePayoutsPaid(startInclusive: Long, endExclusive: Long): Long
+
+ @Query("""
+  SELECT COALESCE(SUM(amountRupiah), 0)
+  FROM employee_advances
+  WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive
+ """)
+ suspend fun advancesIssued(startInclusive: Long, endExclusive: Long): Long
+
+ @Query("""
+  SELECT COALESCE(SUM(amountRupiah), 0)
+  FROM employee_advance_repayments
+  WHERE paidAtEpochMillis >= :startInclusive AND paidAtEpochMillis < :endExclusive
+    AND paymentMethod IN ('TUNAI', 'TRANSFER')
+ """)
+ suspend fun advanceRepaymentsReceived(startInclusive: Long, endExclusive: Long): Long
 
  @Query("""
   SELECT method, SUM(amountRupiah) AS refundedAmount, COUNT(*) AS refundCount
