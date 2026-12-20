@@ -27,6 +27,12 @@ interface InventoryDao {
     @Query("SELECT COUNT(*) FROM pos_transactions WHERE transactionId = :transactionId AND status != 'CANCELLED'")
     suspend fun activeTransactionCount(transactionId: Long): Int
 
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transactionId = :transactionId")
+    suspend fun receivedAmountForTransaction(transactionId: Long): Long
+
+    @Query("SELECT COALESCE(SUM(totalCostSnapshotRupiah), 0) FROM inventory_movements WHERE sourceTransactionId = :transactionId AND sourceType = 'TRANSACTION_PROCEEDS' AND movementType = 'PURCHASE_IN'")
+    suspend fun alreadyAllocatedProceeds(transactionId: Long): Long
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProduct(product: InventoryProductEntity): Long
 
@@ -98,6 +104,15 @@ interface InventoryDao {
         require(product.active) { "Product lot sudah nonaktif." }
         val newStock = Math.addExact(product.stockQuantity, quantity)
         val totalCost = Math.multiplyExact(product.unitCostRupiah, quantity)
+        if (sourceType == "TRANSACTION_PROCEEDS") {
+            val sourceId = sourceTransactionId!!
+            val received = receivedAmountForTransaction(sourceId)
+            val allocated = alreadyAllocatedProceeds(sourceId)
+            val remaining = (received - allocated).coerceAtLeast(0L)
+            require(totalCost <= remaining) {
+                "Nilai pembelian melebihi penerimaan pembayaran yang belum dialokasikan dari transaksi sumber."
+            }
+        }
         require(setStock(productId, newStock, now) == 1) { "Stok gagal diperbarui." }
         val movementId = insertMovement(
             InventoryMovementEntity(
