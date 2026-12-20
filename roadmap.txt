@@ -18,12 +18,12 @@ TAHAP 7 — Keuangan dan kas: implementasi parsial; ledger pengeluaran/modal, ap
 TAHAP 8 — Kalender dan okupansi: kalender bulanan menampilkan stay dan reservasi aktif; okupansi kamar aktif terhubung; sinkronisasi perubahan jadwal dan acceptance tersisa.
 TAHAP 9 — Pengupahan dan Kasbon Karyawan: implementasi parsial; data karyawan, upah harian, ledger, pembayaran, kasbon/cicilan dan audit terhubung; absensi, integrasi sumber HPP/ongkos, saldo defisit carry-forward dan acceptance tersisa.
 TAHAP 10 — Dashboard dan laporan: dashboard harian, tagihan/piutang, penerimaan, buku kas per periode, ekspor CSV, serta hasil operasional terukur berbasis pendapatan kategori + snapshot HPP Grooming/Penitipan + beban terposting terhubung; laba-rugi final masih belum mencakup HPP persediaan, pajak, penyusutan, dan alokasi payroll per karyawan.
-TAHAP 11 — Backup, restore, dan ketahanan offline: ekspor workbook XLSX lokal otomatis pasca-mutasi, antrean retry, SAF, status, serta WorkManager sudah diimplementasikan parsial; restore tervalidasi, backup-before-restore, rollback, uninstall/reinstall, dan acceptance tersisa.
+TAHAP 11 — Backup, restore, dan ketahanan offline: ekspor workbook XLSX lokal otomatis pasca-mutasi, antrean retry, SAF, status, WorkManager, validasi workbook, autentikasi ulang Admin/Creator, backup-before-restore, pemetaan akun, transaksi rollback, foreign-key check, dan audit merge/dedupe sudah diimplementasikan; pengujian workbook/restore, kegagalan proses/provider, uninstall/reinstall, dan acceptance perangkat tetap tersisa.
 TAHAP 12 — Pengujian penerimaan dan rilis APK: tahap akhir; belum terpenuhi.
 
 MODE KERJA SAAT INI: implementasi kode seluruh tahap; seluruh tes dan build APK ditunda atas instruksi pemilik sampai diminta. Acceptance belum dinyatakan lulus.
 
-FOKUS IMPLEMENTASI BERIKUTNYA: restore workbook aman dengan validasi/backup-before-restore/rollback, integrasi payroll yang tersisa tanpa mengarang alokasi karyawan, laporan laba-rugi final termasuk HPP persediaan, profil usaha/printer, dan audit lintas-tahap.
+FOKUS IMPLEMENTASI BERIKUTNYA: lanjutkan integrasi payroll yang tersisa tanpa mengarang alokasi karyawan, laporan laba-rugi final termasuk HPP persediaan, profil usaha/printer, audit lintas-tahap, dan penyelesaian seluruh modul lain sebelum pengujian.
 Acceptance Tahap 2:
 1. CI compile pada SHA yang tepat dan full JVM suite di checkpoint logic/DB.
 2. Debug APK dibangun pada checkpoint.
