@@ -21,7 +21,7 @@ data class ProfitLossSummary(
  val transactionCount: Int
 ) {
  val totalRevenue: Long get() = groomingRevenue + boardingRevenue + otherRevenue
- val totalHpp: Long get() = groomingHpp + boardingHpp
+ val totalHpp: Long get() = groomingHpp + boardingHpp + inventoryHppSnapshot
  val measuredOperatingResult: Long get() = totalRevenue - refundAmount - totalHpp - postedOperatingExpense
 }
 
@@ -59,6 +59,7 @@ interface FinanceReportDao {
   ) r ON r.transactionId = t.transactionId
   WHERE t.createdAtEpochMillis >= :startInclusive
     AND t.createdAtEpochMillis < :endExclusive
+    AND t.status != 'CANCELLED'
  """)
  suspend fun billingSummary(startInclusive: Long, endExclusive: Long): DailyBillingSummary
 
