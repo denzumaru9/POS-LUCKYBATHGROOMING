@@ -6,6 +6,8 @@ import android.provider.OpenableColumns
 import com.luckybathgrooming.pos.data.local.BackupJobDao
 import com.luckybathgrooming.pos.data.local.BackupJobEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import androidx.work.ExistingWorkPolicy
@@ -19,7 +21,8 @@ import kotlinx.coroutines.sync.withLock
 class BackupWorkbookRepository(
     private val context: Context,
     private val database: PosDatabase,
-    private val jobs: BackupJobDao
+    private val jobs: BackupJobDao,
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean = { false }
 ) {
     private val preferences = context.getSharedPreferences("luckypet_backup", Context.MODE_PRIVATE)
     private val writer = BackupWorkbookWriter(context, database)
@@ -31,13 +34,16 @@ class BackupWorkbookRepository(
 
     fun destinationName(): String {
         val uri = destinationUri() ?: return "Belum dipilih"
-        return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (cursor.moveToFirst() && nameColumn >= 0) cursor.getString(nameColumn) else uri.lastPathSegment
-        } ?: uri.lastPathSegment ?: "Workbook tersimpan"
+        return runCatching {
+            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (cursor.moveToFirst() && nameColumn >= 0) cursor.getString(nameColumn) else uri.lastPathSegment
+            } ?: uri.lastPathSegment ?: "Workbook tersimpan"
+        }.getOrNull() ?: "Akses workbook perlu dipilih ulang"
     }
 
-    fun setDestination(uri: Uri) {
+    fun setDestination(actor: AuthenticatedUser, uri: Uri) {
+        requireManager(actor)
         runCatching {
             context.contentResolver.takePersistableUriPermission(
                 uri,
@@ -79,7 +85,8 @@ class BackupWorkbookRepository(
         return success
     }
 
-    suspend fun exportNow() {
+    suspend fun exportNow(actor: AuthenticatedUser) {
+        requireManager(actor)
         val uri = destinationUri()
             ?: throw IllegalStateException("Pilih dokumen workbook Excel terlebih dahulu.")
         val now = System.currentTimeMillis()
@@ -93,7 +100,8 @@ class BackupWorkbookRepository(
             updatedAtEpochMillis = now
         )
         jobs.enqueue(job)
-        process(job, uri)
+        val exported = process(job, uri)
+        if (!exported) scheduleWorker()
         val latest = jobs.getById(job.stableJobId)
         check(latest?.status == "COMPLETED") {
             latest?.lastError ?: "Ekspor workbook belum berhasil."
@@ -119,6 +127,12 @@ class BackupWorkbookRepository(
                 null
             )
             false
+        }
+    }
+
+    private fun requireManager(actor: AuthenticatedUser) {
+        require(isCurrentSession(actor) && actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            "Hanya sesi Admin/Creator aktif yang dapat mengatur atau menjalankan backup."
         }
     }
 
