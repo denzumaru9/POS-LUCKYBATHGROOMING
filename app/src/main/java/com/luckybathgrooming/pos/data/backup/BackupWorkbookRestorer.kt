@@ -47,7 +47,7 @@ class BackupWorkbookRestorer(
     private val deleteOrder = listOf(
         "boarding_reservations", "boarding_stays", "employee_advance_repayments",
         "employee_advances", "wage_payouts", "wage_ledger", "transaction_payments",
-        "transaction_lines", "pos_transactions", "finance_entries", "audit_events",
+        "transaction_lines", "pos_transactions", "finance_entries",
         "cats", "customers", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees"
     )
@@ -123,7 +123,22 @@ class BackupWorkbookRestorer(
                     val sheetName = sheetToTable.entries.first { it.value == table }.key
                     val sheet = snapshot.sheets.getValue(sheetName)
                     sheet.rows.forEach { original ->
-                        val row = remapUserReferences(table, original, staffIdMap)
+                        val row = remapUserReferences(table, original, staffIdMap).toMutableMap()
+                        if (table == "audit_events") {
+                            val args = arrayOf<Any?>(
+                                row["eventType"],
+                                row["details"],
+                                row["occurredAtEpochMillis"]?.toLongOrNull(),
+                                row["actorUserId"]?.toLongOrNull(),
+                                row["subjectUserId"]?.toLongOrNull()
+                            )
+                            val alreadyImported = sqlite.query(
+                                "SELECT 1 FROM audit_events WHERE eventType = ? AND details = ? AND occurredAtEpochMillis = ? AND actorUserId IS ? AND subjectUserId IS ? LIMIT 1",
+                                args
+                            ).use { it.moveToFirst() }
+                            if (alreadyImported) return@forEach
+                            row.remove("eventId")
+                        }
                         val values = ContentValues()
                         row.forEach { (column, value) -> values.put(column, value) }
                         val id = sqlite.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
