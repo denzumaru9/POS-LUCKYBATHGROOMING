@@ -124,6 +124,39 @@ class BoardingReservationRepository(
         return stayId
     }
 
+    suspend fun reschedule(
+        actor: AuthenticatedUser,
+        reservationId: Long,
+        newStartAtEpochMillis: Long,
+        newEndAtEpochMillis: Long,
+        nowEpochMillis: Long
+    ) {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat mengubah jadwal reservasi."
+        }
+        require(reservationId > 0L && nowEpochMillis >= 0L) { "ID reservasi atau waktu tidak valid." }
+        require(newStartAtEpochMillis >= nowEpochMillis - 60_000L && newEndAtEpochMillis > newStartAtEpochMillis) {
+            "Rentang tanggal baru tidak valid atau berada di masa lalu."
+        }
+        val saved = dao.rescheduleAuthorized(
+            actor.userId,
+            actor.role.name,
+            reservationId,
+            newStartAtEpochMillis,
+            newEndAtEpochMillis,
+            AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = reservationId,
+                eventType = "BOARDING_RESERVATION_RESCHEDULED",
+                details = "schedule change request",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        require(saved) { "Perubahan jadwal ditolak: reservasi tidak aktif, kucing bentrok, atau kapasitas kamar tidak mencukupi." }
+        runCatching { onLocalMutation("RESERVATION_RESCHEDULED", reservationId) }
+    }
+
     suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
         requireCurrentSession(actor)
         require(actor.role == StaffRole.ADMIN || actor.role == StaffRole.CREATOR) {
