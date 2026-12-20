@@ -88,7 +88,7 @@ fun InventoryManagementScreen(
             OutlinedButton(onClick = onBack) { Text("Kembali") }
             Text("Stok & Persediaan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        Text("Setiap product ID memiliki satu harga modal tetap. Nama yang sama dengan harga modal berbeda harus dibuat sebagai product lot/ID baru; stok tidak digabung otomatis.")
+        Text("Setiap product ID memiliki satu harga modal tetap. Nama + satuan + modal yang sama memakai ID lama untuk penambahan stok; jika modal berbeda, buat product ID baru. Stok tidak digabung lintas ID.")
         if (!manager) {
             Text("Hanya Admin/Creator yang dapat mengelola master dan penerimaan stok.")
         } else {
