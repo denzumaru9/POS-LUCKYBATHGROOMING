@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.data.repository.BoardingStayRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.repository.FinanceEntryRepository
+import com.luckybathgrooming.pos.data.repository.InventoryRepository
 import com.luckybathgrooming.pos.data.repository.PayrollRepository
 import com.luckybathgrooming.pos.security.AuthRepository
 
@@ -28,7 +29,7 @@ class PosAppContainer(context: Context) {
     val customerCatRepository: CustomerCatRepository =
         CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
     val transactionRepository: TransactionRepository =
-        TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database, { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
+        TransactionRepository(database.transactionDao(), database.customerCatDao(), database.serviceCatalogDao(), database, { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }, inventoryDao = database.inventoryDao())
     val boardingRateSettingsRepository: BoardingRateSettingsRepository =
         BoardingRateSettingsRepository(database.boardingRateSettingsDao()) { authRepository.isCurrentSession(it) }
     val boardingRoomRepository: BoardingRoomRepository =
@@ -40,6 +41,7 @@ class PosAppContainer(context: Context) {
     val backupJobDao = database.backupJobDao()
     val financeEntryRepository: FinanceEntryRepository =
         FinanceEntryRepository(database.financeEntryDao(), { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
+    val inventoryRepository: InventoryRepository = InventoryRepository(database.inventoryDao(), database.financeEntryDao(), database, { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
     val boardingStayRepository: BoardingStayRepository =
         BoardingStayRepository(
             database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
