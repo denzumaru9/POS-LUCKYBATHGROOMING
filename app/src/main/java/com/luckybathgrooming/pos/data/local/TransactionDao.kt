@@ -276,15 +276,8 @@ interface TransactionDao {
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
-        val pendingRequests = pendingRefundRequestCount(transactionId)
-        if (refundRequestId == null) {
-            require(pendingRequests == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
-        } else {
-            val request = getRefundRequest(refundRequestId)
-                ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
-            require(request.transactionId == transactionId && request.status == "PENDING" && pendingRequests == 1) {
-                "Permintaan refund tidak lagi valid."
-            }
+        require(pendingRefundRequestCount(transactionId) == 0) {
+            "Masih ada permintaan refund yang menunggu keputusan untuk bill ini."
         }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val refunded = getRefundTotal(transactionId)
@@ -376,6 +369,16 @@ interface TransactionDao {
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        val pendingRequests = pendingRefundRequestCount(transactionId)
+        if (refundRequestId == null) {
+            require(pendingRequests == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
+        } else {
+            val request = getRefundRequest(refundRequestId)
+                ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
+            require(request.transactionId == transactionId && request.status == "PENDING" && pendingRequests == 1) {
+                "Permintaan refund tidak lagi valid."
+            }
+        }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val refunded = getRefundTotal(transactionId)
         val netPaid = Math.subtractExact(received, refunded)
