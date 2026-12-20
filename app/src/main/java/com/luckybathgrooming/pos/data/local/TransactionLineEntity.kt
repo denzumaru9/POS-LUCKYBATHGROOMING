@@ -20,9 +20,15 @@ import androidx.room.PrimaryKey
             parentColumns = ["catId"],
             childColumns = ["catId"],
             onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = InventoryProductEntity::class,
+            parentColumns = ["productId"],
+            childColumns = ["inventoryProductId"],
+            onDelete = ForeignKey.RESTRICT
         )
     ],
-    indices = [Index("transactionId"), Index("catId")]
+    indices = [Index("transactionId"), Index("catId"), Index("inventoryProductId")]
 )
 data class TransactionLineEntity(
     @PrimaryKey(autoGenerate = true) val lineId: Long = 0,
@@ -41,5 +47,7 @@ data class TransactionLineEntity(
     /** Rate, eligible base and exact numerator are frozen at bill creation. */
     @ColumnInfo(defaultValue = "0") val hppRateSnapshot: Int = 0,
     @ColumnInfo(defaultValue = "0") val hppBasisSnapshot: Long = 0L,
-    @ColumnInfo(defaultValue = "0") val hppAmountNumeratorSnapshot: Long = 0L
+    @ColumnInfo(defaultValue = "0") val hppAmountNumeratorSnapshot: Long = 0L,
+    val inventoryProductId: Long? = null,
+    @ColumnInfo(defaultValue = "0") val inventoryUnitCostSnapshotRupiah: Long = 0L
 )
