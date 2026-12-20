@@ -1,0 +1,135 @@
+package com.luckybathgrooming.pos
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.luckybathgrooming.pos.data.local.DailyExpenseSummary
+import com.luckybathgrooming.pos.data.local.DailyReceiptSummary
+import com.luckybathgrooming.pos.data.local.FinanceReportDao
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import com.luckybathgrooming.pos.security.StaffRole
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun FinanceReportScreen(
+    modifier: Modifier = Modifier,
+    actor: AuthenticatedUser,
+    dao: FinanceReportDao,
+    onBack: () -> Unit
+) {
+    var period by remember { mutableStateOf("HARIAN") }
+    var receipts by remember { mutableStateOf<List<DailyReceiptSummary>>(emptyList()) }
+    var entries by remember { mutableStateOf<List<DailyExpenseSummary>>(emptyList()) }
+    var message by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var rangeLabel by remember { mutableStateOf("") }
+    val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
+
+    suspend fun refresh() {
+        loading = true
+        try {
+            val calendar = Calendar.getInstance()
+            when (period) {
+                "BULANAN" -> calendar.set(Calendar.DAY_OF_MONTH, 1)
+                "TAHUNAN" -> { calendar.set(Calendar.DAY_OF_YEAR, 1); calendar.set(Calendar.MONTH, Calendar.JANUARY); calendar.set(Calendar.DAY_OF_MONTH, 1) }
+            }
+            calendar.set(Calendar.HOUR_OF_DAY, 0)
+            calendar.set(Calendar.MINUTE, 0)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
+            val start = calendar.timeInMillis
+            val endCalendar = calendar.clone() as Calendar
+            when (period) {
+                "HARIAN" -> endCalendar.add(Calendar.DAY_OF_MONTH, 1)
+                "BULANAN" -> endCalendar.add(Calendar.MONTH, 1)
+                else -> endCalendar.add(Calendar.YEAR, 1)
+            }
+            receipts = dao.paymentsReceived(start, endCalendar.timeInMillis)
+            entries = dao.financeEntries(start, endCalendar.timeInMillis)
+            rangeLabel = when (period) {
+                "HARIAN" -> SimpleDateFormat("dd MMM yyyy", Locale("id", "ID")).format(Date(start))
+                "BULANAN" -> SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(Date(start))
+                else -> SimpleDateFormat("yyyy", Locale.ROOT).format(Date(start))
+            }
+            message = ""
+        } catch (error: Exception) {
+            message = error.message ?: "Laporan gagal dimuat."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(actor.userId, period) {
+        if (actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) refresh()
+        else message = "Akses laporan hanya untuk Admin/Creator."
+    }
+
+    val totalReceipt = receipts.sumOf { it.receivedAmount }
+    val postedExpense = entries.filter { it.entryType == "EXPENSE" && it.status == "POSTED" }.sumOf { it.amount }
+    val pendingExpense = entries.filter { it.entryType == "EXPENSE" && it.status == "PENDING" }.sumOf { it.amount }
+    val capitalIn = entries.filter { it.entryType == "CAPITAL_IN" && it.status == "POSTED" }.sumOf { it.amount }
+    val capitalOut = entries.filter { it.entryType == "CAPITAL_OUT" && it.status == "POSTED" }.sumOf { it.amount }
+
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            OutlinedButton(onClick = onBack) { Text("Kembali") }
+            Text("Laporan kas", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("HARIAN", "BULANAN", "TAHUNAN").forEach { option ->
+                OutlinedButton(onClick = { period = option }, modifier = Modifier.weight(1f)) { Text(option) }
+            }
+        }
+        Text(rangeLabel, fontWeight = FontWeight.SemiBold)
+        if (loading) Text("Memuat laporan…")
+        if (message.isNotBlank()) Text(message)
+        SummaryCard("Penerimaan pembayaran POS", rupiah.format(totalReceipt))
+        SummaryCard("Pengeluaran disetujui", rupiah.format(postedExpense))
+        SummaryCard("Pengajuan pengeluaran menunggu", rupiah.format(pendingExpense))
+        SummaryCard("Modal masuk", rupiah.format(capitalIn))
+        SummaryCard("Modal keluar", rupiah.format(capitalOut))
+        Text("Penerimaan berdasarkan metode", fontWeight = FontWeight.Bold)
+        if (receipts.isEmpty()) Text("Belum ada penerimaan pada periode ini.")
+        receipts.forEach { Text("${it.method}: ${rupiah.format(it.receivedAmount)} • ${it.paymentCount} pembayaran") }
+        Text("Catatan keuangan berdasarkan jenis dan status", fontWeight = FontWeight.Bold)
+        if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
+        entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
+        Text("Catatan: laporan ini adalah ringkasan penerimaan dan buku kas, bukan laporan laba-rugi. Modal tidak dijumlahkan sebagai pendapatan dan pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
+        Button(onClick = { /* period change and initial load are handled by the effect */ }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Data diperbarui otomatis") }
+    }
+}
+
+@Composable
+private fun SummaryCard(label: String, value: String) {
+    Card(colors = CardDefaults.cardColors()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, fontSize = 12.sp)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
