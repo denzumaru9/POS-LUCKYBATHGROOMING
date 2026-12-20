@@ -3,7 +3,6 @@ package com.luckybathgrooming.pos.data.backup
 import android.content.Context
 import android.net.Uri
 import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import androidx.room.withTransaction
