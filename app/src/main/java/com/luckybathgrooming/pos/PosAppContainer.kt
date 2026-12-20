@@ -3,6 +3,7 @@ package com.luckybathgrooming.pos
 import android.content.Context
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.data.backup.BackupWorkbookRepository
+import com.luckybathgrooming.pos.data.backup.BackupWorkbookRestorer
 import com.luckybathgrooming.pos.data.repository.BoardingReservationRepository
 import com.luckybathgrooming.pos.data.repository.BoardingRateSettingsRepository
 import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
@@ -23,6 +24,7 @@ class PosAppContainer(context: Context) {
     val authRepository: AuthRepository =
         AuthRepository(database.staffUserDao(), database.auditEventDao(), database)
     val backupWorkbookRepository: BackupWorkbookRepository = BackupWorkbookRepository(context.applicationContext, database, database.backupJobDao()) { authRepository.isCurrentSession(it) }
+    val backupWorkbookRestorer: BackupWorkbookRestorer = BackupWorkbookRestorer(context.applicationContext, database, authRepository)
     val customerCatRepository: CustomerCatRepository =
         CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
     val transactionRepository: TransactionRepository =
