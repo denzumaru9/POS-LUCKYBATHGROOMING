@@ -1044,7 +1044,7 @@ private fun TransactionScreen(
                             enabled = !detailLoading,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.CurrencyExchange, contentDescription = null)
+                            Icon(Icons.Default.Payments, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text("Setujui refund sebagian / penuh")
                         }
