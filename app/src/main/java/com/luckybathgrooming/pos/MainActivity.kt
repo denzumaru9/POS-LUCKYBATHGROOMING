@@ -108,7 +108,9 @@ private fun PosApp() {
     var showBoardingRates by remember { mutableStateOf(false) }
     var showBoardingStays by remember { mutableStateOf(false) }
     var showBoardingReservations by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false }
+    var showBackupManagement by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.userId) { if (currentUser != null) runCatching { appContainer.backupWorkbookRepository.retryPending() } }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -200,7 +202,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showBoardingReservations) {
+                        if (showBackupManagement) {
+                            BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, onBack = { showBackupManagement = false })
+                        } else if (showBoardingReservations) {
                             BoardingReservationScreen(
                                 modifier = Modifier.padding(padding),
                                 actor = currentUser!!,
@@ -303,6 +307,11 @@ private fun PosApp() {
                                     "Ringkasan harian, bulanan, tahunan; akses Admin/Creator",
                                     Icons.Default.Assessment
                                 ) { showFinanceReport = true }
+                                CompactAction(
+                                    "Backup & restore workbook",
+                                    "Ekspor otomatis Excel, status antrean, dan retry backup lokal",
+                                    Icons.Default.Backup
+                                ) { showBackupManagement = true }
                                 PendingStagesScreen()
                             }
                         }
