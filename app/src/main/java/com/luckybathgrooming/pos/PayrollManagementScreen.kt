@@ -1,0 +1,229 @@
+package com.luckybathgrooming.pos
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.luckybathgrooming.pos.data.repository.PayrollRepository
+import com.luckybathgrooming.pos.security.AuthenticatedUser
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.Locale
+
+@Composable
+fun PayrollManagementScreen(
+    modifier: Modifier = Modifier,
+    actor: AuthenticatedUser,
+    repository: PayrollRepository,
+    onBack: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val employees by repository.observeEmployees().collectAsState(initial = emptyList())
+    var selectedEmployeeId by remember { mutableStateOf(0L) }
+    val selectedEmployee = employees.firstOrNull { it.employeeId == selectedEmployeeId } ?: employees.firstOrNull()
+    val wageLedger by (selectedEmployee?.let { repository.observeWageLedger(it.employeeId) }
+        ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(initial = emptyList())
+    val payouts by (selectedEmployee?.let { repository.observePayouts(it.employeeId) }
+        ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(initial = emptyList())
+    val advances by (selectedEmployee?.let { repository.observeAdvances(it.employeeId) }
+        ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(initial = emptyList())
+    val repayments by (selectedEmployee?.let { repository.observeAdvanceRepayments(it.employeeId) }
+        ?: kotlinx.coroutines.flow.flowOf(emptyList())).collectAsState(initial = emptyList())
+    var message by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var dailyWage by remember { mutableStateOf("") }
+    var componentType by remember { mutableStateOf("UPAH_HARIAN") }
+    var componentAmount by remember { mutableStateOf("") }
+    var componentDescription by remember { mutableStateOf("") }
+    var sourceTransactionId by remember { mutableStateOf("") }
+    var payoutAmount by remember { mutableStateOf("") }
+    var payoutMethod by remember { mutableStateOf("TUNAI") }
+    var advanceAmount by remember { mutableStateOf("") }
+    var advanceDescription by remember { mutableStateOf("") }
+    var repaymentAdvanceId by remember { mutableStateOf("") }
+    var repaymentAmount by remember { mutableStateOf("") }
+    var repaymentMethod by remember { mutableStateOf("TUNAI") }
+    var menu by remember { mutableStateOf("") }
+    var wageBalance by remember { mutableStateOf(0L) }
+    var advanceBalance by remember { mutableStateOf(0L) }
+    val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
+
+    LaunchedEffect(selectedEmployee?.employeeId, wageLedger, payouts, advances, repayments) {
+        selectedEmployee?.let {
+            wageBalance = repository.wageBalance(it.employeeId)
+            advanceBalance = repository.outstandingAdvanceBalance(it.employeeId)
+        } ?: run { wageBalance = 0L; advanceBalance = 0L }
+    }
+
+    fun submit(action: suspend () -> Unit) {
+        scope.launch {
+            try {
+                action()
+                message = "Data berhasil disimpan."
+            } catch (error: Exception) {
+                message = error.message ?: "Data gagal disimpan."
+            }
+        }
+    }
+
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            OutlinedButton(onClick = onBack) { Text("Kembali") }
+            Text("Pengupahan & Kasbon", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("Semua pencatatan dan persetujuan dilakukan Admin/Creator serta masuk audit.", fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, fontSize = 12.sp)
+
+        Card(colors = CardDefaults.cardColors()) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tambah karyawan", fontWeight = FontWeight.Bold)
+                OutlinedTextField(code, { code = it }, label = { Text("Kode karyawan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Nama karyawan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) }, label = { Text("Upah harian tetap (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(enabled = code.isNotBlank() && name.isNotBlank() && dailyWage.isNotBlank(), onClick = {
+                    submit {
+                        repository.createEmployee(actor, code, name, dailyWage.toLong(), System.currentTimeMillis())
+                        code = ""; name = ""; dailyWage = ""
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Simpan karyawan") }
+            }
+        }
+
+        if (employees.isNotEmpty()) {
+            Card(colors = CardDefaults.cardColors()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Karyawan", fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { menu = "employee" }) {
+                        Text(selectedEmployee?.let { "${it.displayName} • ${it.employeeCode}" } ?: "Pilih karyawan")
+                    }
+                    DropdownMenu(expanded = menu == "employee", onDismissRequest = { menu = "" }) {
+                        employees.forEach { employee ->
+                            DropdownMenuItem(text = { Text("${employee.displayName} • ${if (employee.active) "Aktif" else "Nonaktif"}") },
+                                onClick = { selectedEmployeeId = employee.employeeId; menu = "" })
+                        }
+                    }
+                    selectedEmployee?.let { employee ->
+                        Text("Upah harian tetap: ${rupiah.format(employee.dailyWageRupiah)}")
+                        Text("Saldo upah tersedia: ${rupiah.format(wageBalance)}", fontWeight = FontWeight.Bold)
+                        Text("Saldo kasbon: ${rupiah.format(advanceBalance)}", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) },
+                            label = { Text("Ubah upah harian (Rp)") }, modifier = Modifier.fillMaxWidth())
+                        Button(enabled = dailyWage.isNotBlank(), onClick = {
+                            submit { repository.updateDailyWage(actor, employee.employeeId, dailyWage.toLong(), System.currentTimeMillis()); dailyWage = "" }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Perbarui upah harian") }
+                        OutlinedButton(onClick = {
+                            submit { repository.setEmployeeActive(actor, employee.employeeId, !employee.active, System.currentTimeMillis()) }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (employee.active) "Nonaktifkan karyawan" else "Aktifkan karyawan") }
+                    }
+                }
+            }
+
+            selectedEmployee?.let { employee ->
+                Card(colors = CardDefaults.cardColors()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Tambah komponen upah", fontWeight = FontWeight.Bold)
+                        OutlinedButton(onClick = { menu = "component" }) { Text("Komponen: $componentType") }
+                        DropdownMenu(expanded = menu == "component", onDismissRequest = { menu = "" }) {
+                            listOf("UPAH_HARIAN", "HPP_GROOMING", "HPP_PENITIPAN", "ONGKOS_ANTAR_JEMPUT", "PENYESUAIAN").forEach {
+                                DropdownMenuItem(text = { Text(it) }, onClick = { componentType = it; menu = "" })
+                            }
+                        }
+                        OutlinedTextField(componentAmount, { componentAmount = it.filter(Char::isDigit) }, label = { Text("Nominal (Rp)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(sourceTransactionId, { sourceTransactionId = it.filter(Char::isDigit) }, label = { Text("ID transaksi sumber (opsional)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(componentDescription, { componentDescription = it }, label = { Text("Keterangan") }, modifier = Modifier.fillMaxWidth())
+                        Button(enabled = componentAmount.isNotBlank(), onClick = {
+                            submit {
+                                repository.recordWageComponent(actor, employee.employeeId,
+                                    sourceTransactionId.toLongOrNull(), componentType, componentAmount.toLong(),
+                                    componentDescription, System.currentTimeMillis())
+                                componentAmount = ""; sourceTransactionId = ""; componentDescription = ""
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Catat komponen upah") }
+                    }
+                }
+
+                Card(colors = CardDefaults.cardColors()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Pembayaran / pengambilan upah", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(payoutAmount, { payoutAmount = it.filter(Char::isDigit) }, label = { Text("Nominal (Rp)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(onClick = { menu = "payout" }) { Text("Metode: $payoutMethod") }
+                        DropdownMenu(expanded = menu == "payout", onDismissRequest = { menu = "" }) {
+                            listOf("TUNAI", "TRANSFER", "QRIS").forEach { DropdownMenuItem(text = { Text(it) }, onClick = { payoutMethod = it; menu = "" }) }
+                        }
+                        Button(enabled = payoutAmount.isNotBlank(), onClick = {
+                            submit { repository.recordPayout(actor, employee.employeeId, payoutAmount.toLong(), payoutMethod, now = System.currentTimeMillis()); payoutAmount = "" }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Catat pembayaran upah") }
+                    }
+                }
+
+                Card(colors = CardDefaults.cardColors()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Kasbon baru (persetujuan Admin)", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(advanceAmount, { advanceAmount = it.filter(Char::isDigit) }, label = { Text("Nominal kasbon (Rp)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(advanceDescription, { advanceDescription = it }, label = { Text("Keterangan") }, modifier = Modifier.fillMaxWidth())
+                        Button(enabled = advanceAmount.isNotBlank(), onClick = {
+                            submit { repository.recordAdvance(actor, employee.employeeId, advanceAmount.toLong(), advanceDescription, System.currentTimeMillis()); advanceAmount = ""; advanceDescription = "" }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Setujui & catat kasbon") }
+                    }
+                }
+
+                Card(colors = CardDefaults.cardColors()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Cicilan / pelunasan kasbon", fontWeight = FontWeight.Bold)
+                        OutlinedTextField(repaymentAdvanceId, { repaymentAdvanceId = it.filter(Char::isDigit) }, label = { Text("ID kasbon") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(repaymentAmount, { repaymentAmount = it.filter(Char::isDigit) }, label = { Text("Nominal cicilan (Rp)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(onClick = { menu = "repayment" }) { Text("Metode: $repaymentMethod") }
+                        DropdownMenu(expanded = menu == "repayment", onDismissRequest = { menu = "" }) {
+                            listOf("TUNAI", "TRANSFER", "POTONGAN_UPAH").forEach { DropdownMenuItem(text = { Text(it) }, onClick = { repaymentMethod = it; menu = "" }) }
+                        }
+                        Button(enabled = repaymentAdvanceId.isNotBlank() && repaymentAmount.isNotBlank(), onClick = {
+                            submit {
+                                repository.recordAdvanceRepayment(actor, repaymentAdvanceId.toLong(), employee.employeeId,
+                                    repaymentAmount.toLong(), repaymentMethod,
+                                    availableWageRupiah = if (repaymentMethod == "POTONGAN_UPAH") wageBalance else null,
+                                    now = System.currentTimeMillis())
+                                repaymentAdvanceId = ""; repaymentAmount = ""
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Catat cicilan") }
+                    }
+                }
+
+                Text("Riwayat komponen upah", fontWeight = FontWeight.Bold)
+                wageLedger.forEach { Text("${it.componentType} • ${rupiah.format(it.amountRupiah)} • ${it.description}", fontSize = 12.sp) }
+                Text("Riwayat pembayaran upah", fontWeight = FontWeight.Bold)
+                payouts.forEach { Text("${rupiah.format(it.amountRupiah)} • ${it.paymentMethod} • ${it.reference}", fontSize = 12.sp) }
+                Text("Riwayat kasbon", fontWeight = FontWeight.Bold)
+                advances.forEach { Text("ID ${it.advanceId} • ${rupiah.format(it.amountRupiah)} • ${it.description}", fontSize = 12.sp) }
+                repayments.forEach { Text("Cicilan kasbon #${it.advanceId} • ${rupiah.format(it.amountRupiah)} • ${it.paymentMethod}", fontSize = 12.sp) }
+            }
+        } else {
+            Text("Belum ada data karyawan. Tambahkan karyawan terlebih dahulu.")
+        }
+    }
+}
