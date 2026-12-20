@@ -471,6 +471,9 @@ abstract class PosDatabase : RoomDatabase() {
 
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("""INSERT OR IGNORE INTO business_profile
+                    (profileId, businessName, address, phone, email, bankAccount, receiptFooter, updatedByUserId, updatedAtEpochMillis)
+                    VALUES (1, 'Luckybath Grooming', '', '', '', '', 'Terima kasih telah mempercayakan perawatan hewan kesayangan Anda.', NULL, 0)""")
                 db.execSQL(
                     """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
                     BEFORE UPDATE ON audit_events
