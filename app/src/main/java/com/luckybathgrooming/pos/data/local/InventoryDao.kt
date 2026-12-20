@@ -187,12 +187,13 @@ interface InventoryDao {
         quantityDelta: Long,
         reason: String,
         now: Long,
-        audit: AuditEventEntity
+        audit: AuditEventEntity,
+        writeOff: Boolean = false
     ): Long {
         require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menyesuaikan stok." }
         require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
-        require(quantityDelta != 0L && quantityDelta != Long.MIN_VALUE && now >= 0L) {
-            "Jumlah penyesuaian atau waktu tidak valid."
+        require(quantityDelta != 0L && quantityDelta != Long.MIN_VALUE && now >= 0L && (!writeOff || quantityDelta < 0L)) {
+            "Jumlah penyesuaian/write-off atau waktu tidak valid."
         }
         require(reason.isNotBlank() && reason.trim().length <= 300) { "Alasan penyesuaian wajib diisi (maksimal 300 karakter)." }
         require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
@@ -204,7 +205,11 @@ interface InventoryDao {
         val totalCost = Math.multiplyExact(product.unitCostRupiah, absoluteQuantity)
         require(totalCost > 0L) { "Nilai modal penyesuaian tidak valid." }
         require(setStock(productId, newStock, now) == 1) { "Stok gagal diperbarui." }
-        val movementType = if (quantityDelta > 0L) "ADJUSTMENT_IN" else "ADJUSTMENT_OUT"
+        val movementType = when {
+            writeOff -> "WRITEOFF_OUT"
+            quantityDelta > 0L -> "ADJUSTMENT_IN"
+            else -> "ADJUSTMENT_OUT"
+        }
         val movementId = insertMovement(
             InventoryMovementEntity(
                 productId = productId,
@@ -212,8 +217,8 @@ interface InventoryDao {
                 quantityDelta = quantityDelta,
                 unitCostSnapshotRupiah = product.unitCostRupiah,
                 totalCostSnapshotRupiah = totalCost,
-                sourceType = "MANUAL_ADJUSTMENT",
-                sourceReference = "manual_adjustment",
+                sourceType = if (writeOff) "STOCK_WRITEOFF" else "MANUAL_ADJUSTMENT",
+                sourceReference = if (writeOff) "stock_writeoff" else "manual_adjustment",
                 notes = reason.trim(),
                 actorUserId = actorId,
                 occurredAtEpochMillis = now
