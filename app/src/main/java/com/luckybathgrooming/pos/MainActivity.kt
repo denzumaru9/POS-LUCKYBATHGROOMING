@@ -8,6 +8,7 @@ import com.luckybathgrooming.pos.data.local.DashboardDailySummary
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import com.luckybathgrooming.pos.data.local.TransactionRefundEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
@@ -454,6 +455,7 @@ private fun TransactionScreen(
     var selectedTransactionId by remember { mutableStateOf<Long?>(null) }
     var detailLines by remember { mutableStateOf<List<TransactionLineEntity>>(emptyList()) }
     var detailPayments by remember { mutableStateOf<List<TransactionPaymentEntity>>(emptyList()) }
+    var detailRefunds by remember { mutableStateOf<List<TransactionRefundEntity>>(emptyList()) }
     var detailPaymentAmount by remember { mutableStateOf("") }
     var detailPaymentReference by remember { mutableStateOf("") }
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
@@ -461,6 +463,15 @@ private fun TransactionScreen(
     var detailLoading by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var cancelReason by remember { mutableStateOf("") }
+    var showRefundDialog by remember { mutableStateOf(false) }
+    var refundAmount by remember { mutableStateOf("") }
+    var refundMethod by remember { mutableStateOf("Tunai") }
+    var refundReference by remember { mutableStateOf("") }
+    var refundReason by remember { mutableStateOf("") }
+    var showPaidCancelDialog by remember { mutableStateOf(false) }
+    var paidCancelMethod by remember { mutableStateOf("Tunai") }
+    var paidCancelReference by remember { mutableStateOf("") }
+    var paidCancelReason by remember { mutableStateOf("") }
     var customerExpanded by remember { mutableStateOf(false) }
     var customerQuery by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
@@ -513,6 +524,7 @@ private fun TransactionScreen(
             try {
                 detailLines = transactionRepository.getLines(id)
                 detailPayments = transactionRepository.getPayments(id)
+                detailRefunds = transactionRepository.getRefunds(id)
                 detailMessage = ""
             } catch (error: Exception) {
                 detailMessage = error.message ?: "Detail transaksi gagal dimuat."
@@ -522,6 +534,7 @@ private fun TransactionScreen(
         } else {
             detailLines = emptyList()
             detailPayments = emptyList()
+            detailRefunds = emptyList()
         }
     }
 
@@ -931,9 +944,26 @@ private fun TransactionScreen(
                             }
                         }
                     }
-                    val paidForDetail = detailPayments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+                    if (detailRefunds.isNotEmpty()) {
+                        Text("Riwayat refund disetujui", color = Muted, fontSize = 12.sp)
+                        detailRefunds.forEach { refund ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(refund.method, color = Ink, fontSize = 12.sp)
+                                    Text("-${Rupiah.format(refund.amountRupiah)}", color = Color(0xFFB34F48), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                }
+                                Text(refund.reason, color = Muted, fontSize = 10.sp)
+                                Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(refund.occurredAtEpochMillis)), color = Muted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    val grossPaidForDetail = detailPayments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+                    val totalRefundForDetail = detailRefunds.fold(0L) { total, refund -> Math.addExact(total, refund.amountRupiah) }
+                    val paidForDetail = Math.subtractExact(grossPaidForDetail, totalRefundForDetail)
                     val outstanding = (selectedTransaction.totalAmount - paidForDetail).coerceAtLeast(0L)
-                    SummaryRow("Sudah diterima", Rupiah.format(paidForDetail), false)
+                    SummaryRow("Total pembayaran masuk", Rupiah.format(grossPaidForDetail), false)
+                    SummaryRow("Total refund", Rupiah.format(totalRefundForDetail), false)
+                    SummaryRow("Pembayaran bersih diterima", Rupiah.format(paidForDetail), false)
                     SummaryRow("Sisa tagihan", Rupiah.format(outstanding), true)
                     if (outstanding > 0L && selectedTransaction.status != "CANCELLED") {
                         Text("Catat pembayaran lanjutan", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -982,6 +1012,7 @@ private fun TransactionScreen(
                                             detailPaymentAmount = ""
                                             detailPaymentReference = ""
                                             detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
+                                            detailRefunds = transactionRepository.getRefunds(selectedTransaction.transactionId)
                                             detailMessage = "Pembayaran berhasil dicatat."
                                         } catch (error: Exception) {
                                             detailMessage = error.message ?: "Pembayaran gagal dicatat."
@@ -1003,18 +1034,172 @@ private fun TransactionScreen(
                     if (detailMessage.isNotBlank()) {
                         Text(detailMessage, color = if (detailMessage.contains("berhasil")) Green else Color(0xFFB34F48), fontSize = 12.sp)
                     }
-                    if (selectedTransaction.status == "UNPAID" &&
-                        actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)
+                    val canApproveRefund = actor.role in setOf(
+                        com.luckybathgrooming.pos.security.StaffRole.ADMIN,
+                        com.luckybathgrooming.pos.security.StaffRole.CREATOR
+                    )
+                    if (canApproveRefund && selectedTransaction.status != "CANCELLED" && paidForDetail > 0L) {
+                        OutlinedButton(
+                            onClick = { showRefundDialog = true },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.CurrencyExchange, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Setujui refund sebagian / penuh")
+                        }
+                    }
+                    if (canApproveRefund && selectedTransaction.status != "CANCELLED" &&
+                        (grossPaidForDetail > 0L || detailRefunds.isNotEmpty())
+                    ) {
+                        OutlinedButton(
+                            onClick = { showPaidCancelDialog = true },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Cancel, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Batalkan bill + refund seluruh pembayaran bersih")
+                        }
+                    }
+                    if (canApproveRefund && selectedTransaction.status == "UNPAID" &&
+                        detailPayments.isEmpty() && detailRefunds.isEmpty()
                     ) {
                         OutlinedButton(onClick = { showCancelDialog = true }, enabled = !detailLoading, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Default.Cancel, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text("Batalkan bill tanpa pembayaran")
                         }
-                        Text("Bill dengan DP atau pembayaran lunas tidak dapat dibatalkan melalui tombol ini; proses refund harus dibuat melalui alur persetujuan Admin.", color = Muted, fontSize = 11.sp)
                     }
                 }
             }
+        }
+        if (showRefundDialog && selectedTransaction != null) {
+            AlertDialog(
+                onDismissRequest = { if (!detailLoading) { showRefundDialog = false; refundAmount = ""; refundReference = ""; refundReason = "" } },
+                title = { Text("Persetujuan refund") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Refund hanya dapat disetujui Admin/Creator. Maksimum yang dapat dikembalikan: ${Rupiah.format((detailPayments.sumOf { it.amount } - detailRefunds.sumOf { it.amountRupiah }).coerceAtLeast(0L))}.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Tunai", "Transfer", "QRIS").forEach { method ->
+                                FilterChip(selected = refundMethod == method, onClick = { refundMethod = method }, label = { Text(method, fontSize = 11.sp) })
+                            }
+                        }
+                        OutlinedTextField(
+                            value = refundAmount,
+                            onValueChange = { refundAmount = it.filter(Char::isDigit) },
+                            label = { Text("Nominal refund (Rp)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = refundReference,
+                            onValueChange = { refundReference = it },
+                            label = { Text("Referensi refund (opsional)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = refundReason,
+                            onValueChange = { refundReason = it },
+                            label = { Text("Alasan refund (wajib)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !detailLoading && refundAmount.toLongOrNull()?.let { it > 0L && it <= (detailPayments.sumOf { p -> p.amount } - detailRefunds.sumOf { r -> r.amountRupiah }) } == true && refundReason.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                detailLoading = true
+                                try {
+                                    val refundId = transactionRepository.refundPayment(
+                                        transactionId = selectedTransaction.transactionId,
+                                        actor = actor,
+                                        amountRupiah = refundAmount.toLong(),
+                                        method = refundMethod,
+                                        reference = refundReference,
+                                        reason = refundReason,
+                                        nowEpochMillis = System.currentTimeMillis()
+                                    )
+                                    detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
+                                    detailRefunds = transactionRepository.getRefunds(selectedTransaction.transactionId)
+                                    detailMessage = "Refund #$refundId disetujui dan dicatat."
+                                    showRefundDialog = false
+                                    refundAmount = ""
+                                    refundReference = ""
+                                    refundReason = ""
+                                } catch (error: Exception) {
+                                    detailMessage = error.message ?: "Refund gagal diproses."
+                                } finally { detailLoading = false }
+                            }
+                        }
+                    ) { Text("Setujui refund") }
+                },
+                dismissButton = { TextButton(onClick = { if (!detailLoading) showRefundDialog = false }) { Text("Tutup") } }
+            )
+        }
+        if (showPaidCancelDialog && selectedTransaction != null) {
+            AlertDialog(
+                onDismissRequest = { if (!detailLoading) showPaidCancelDialog = false },
+                title = { Text("Batalkan bill dan refund penuh?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val netPaid = (detailPayments.sumOf { it.amount } - detailRefunds.sumOf { it.amountRupiah }).coerceAtLeast(0L)
+                        Text("Bill akan dibatalkan. Semua pembayaran bersih yang masih diterima (${Rupiah.format(netPaid)}) dikembalikan dan stok barang dari bill dipulihkan ke product ID asal.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Tunai", "Transfer", "QRIS").forEach { method ->
+                                FilterChip(selected = paidCancelMethod == method, onClick = { paidCancelMethod = method }, label = { Text(method, fontSize = 11.sp) })
+                            }
+                        }
+                        OutlinedTextField(
+                            value = paidCancelReference,
+                            onValueChange = { paidCancelReference = it },
+                            label = { Text("Referensi refund (opsional)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = paidCancelReason,
+                            onValueChange = { paidCancelReason = it },
+                            label = { Text("Alasan pembatalan (wajib)") },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !detailLoading && paidCancelReason.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                detailLoading = true
+                                try {
+                                    val amount = transactionRepository.cancelBillWithFullRefund(
+                                        transactionId = selectedTransaction.transactionId,
+                                        actor = actor,
+                                        refundMethod = paidCancelMethod,
+                                        refundReference = paidCancelReference,
+                                        reason = paidCancelReason,
+                                        nowEpochMillis = System.currentTimeMillis()
+                                    )
+                                    detailMessage = "Bill dibatalkan. Refund yang dicatat: ${Rupiah.format(amount)}."
+                                    showPaidCancelDialog = false
+                                    selectedTransactionId = null
+                                    paidCancelReference = ""
+                                    paidCancelReason = ""
+                                } catch (error: Exception) {
+                                    detailMessage = error.message ?: "Pembatalan dan refund gagal."
+                                } finally { detailLoading = false }
+                            }
+                        }
+                    ) { Text("Batalkan dan refund") }
+                },
+                dismissButton = { TextButton(onClick = { if (!detailLoading) showPaidCancelDialog = false }) { Text("Tutup") } }
+            )
         }
         if (showCancelDialog && selectedTransaction != null) {
             AlertDialog(
