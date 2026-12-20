@@ -46,7 +46,8 @@ class BoardingStayRepository(
         catId: Long,
         boardingClass: BoardingClass,
         nowEpochMillis: Long,
-        roomId: Long? = null
+        roomId: Long? = null,
+        rateSnapshotOverride: Long? = null
     ): Long {
         // Let the DAO transaction commit its denial audit before surfacing the
         // validation error. Throwing inside this outer transaction would roll
@@ -63,10 +64,12 @@ class BoardingStayRepository(
                 "Kucing yang dipilih bukan milik customer ini."
             }
             val rates = rateDao.getCurrent()
-            val rate = when (boardingClass) {
+            val configuredRate = when (boardingClass) {
                 BoardingClass.VIP -> rates?.vipRateRupiahPerDay ?: 0L
                 BoardingClass.NORMAL -> rates?.normalRateRupiahPerDay ?: 0L
             }
+            val rate = rateSnapshotOverride ?: configuredRate
+            require(rateSnapshotOverride == null || rateSnapshotOverride > 0L) { "Snapshot tarif reservasi tidak valid." }
             require(rate > 0L) { "Tarif kelas penitipan belum dikonfigurasi Admin/Creator." }
             stayDao.checkInAuthorized(
                 actorId = actor.userId,
