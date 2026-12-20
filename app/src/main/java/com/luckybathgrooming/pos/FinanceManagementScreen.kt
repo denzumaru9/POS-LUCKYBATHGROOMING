@@ -43,7 +43,7 @@ fun FinanceManagementScreen(
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val entries by repository.observeEntries().collectAsState(initial = emptyList())
+    val entries by repository.observeEntries(actor).collectAsState(initial = emptyList())
     var category by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
