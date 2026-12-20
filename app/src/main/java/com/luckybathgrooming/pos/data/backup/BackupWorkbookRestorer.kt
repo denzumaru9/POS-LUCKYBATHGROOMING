@@ -81,7 +81,7 @@ class BackupWorkbookRestorer(
 
     private val userReferenceColumns = setOf(
         "actorUserId", "createdByUserId", "approvedByUserId",
-        "recordedByUserId", "updatedByUserId", "checkedOutByUserId", "decidedByUserId"
+        "recordedByUserId", "updatedByUserId", "checkedOutByUserId", "requestedByUserId", "decidedByUserId"
     )
 
     suspend fun restore(
