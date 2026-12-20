@@ -12,7 +12,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,7 +119,6 @@ fun FinanceReportScreen(
         if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
         entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
         Text("Catatan: laporan ini adalah ringkasan penerimaan dan buku kas, bukan laporan laba-rugi. Modal tidak dijumlahkan sebagai pendapatan dan pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
-        Button(onClick = { /* period change and initial load are handled by the effect */ }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Data diperbarui otomatis") }
     }
 }
 
