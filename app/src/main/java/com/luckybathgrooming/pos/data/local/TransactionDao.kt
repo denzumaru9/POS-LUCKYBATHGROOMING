@@ -27,6 +27,15 @@ interface TransactionDao {
     suspend fun insertPayment(payment: TransactionPaymentEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRefund(refund: TransactionRefundEntity): Long
+
+    @Query("SELECT * FROM transaction_refunds WHERE transactionId = :transactionId ORDER BY occurredAtEpochMillis, refundId")
+    suspend fun getRefunds(transactionId: Long): List<TransactionRefundEntity>
+
+    @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM transaction_refunds WHERE transactionId = :transactionId")
+    suspend fun getRefundTotal(transactionId: Long): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAuditEvent(event: AuditEventEntity): Long
 
     @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorUserId AND active = 1 AND role = :actorRole")
@@ -121,6 +130,54 @@ interface TransactionDao {
     suspend fun markCancelledUnpaid(transactionId: Long): Int
 
     @Transaction
+    suspend fun cancelTransactionWithRefundAuthorized(
+        transactionId: Long,
+        refundMethod: String,
+        refundReference: String,
+        reason: String,
+        actorUserId: Long,
+        actorRole: String,
+        nowEpochMillis: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) {
+            "Hanya Admin/Creator yang dapat membatalkan bill dengan refund."
+        }
+        require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
+            "Waktu atau alasan pembatalan tidak valid."
+        }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
+        val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val refunded = getRefundTotal(transactionId)
+        val netPaid = Math.subtractExact(received, refunded)
+        require(netPaid >= 0L) { "Total refund melebihi pembayaran yang diterima." }
+        if (netPaid > 0L) {
+            require(refundMethod.isNotBlank()) { "Metode pengembalian dana wajib dipilih." }
+            insertRefund(
+                TransactionRefundEntity(
+                    transactionId = transactionId,
+                    amountRupiah = netPaid,
+                    method = refundMethod,
+                    reference = refundReference.trim(),
+                    reason = reason.trim(),
+                    approvedByUserId = actorUserId,
+                    occurredAtEpochMillis = nowEpochMillis
+                )
+            )
+        }
+        updateStatus(transactionId, "CANCELLED")
+        insertAuditEvent(audit.copy(
+            subjectUserId = transactionId,
+            details = "reason=${reason.trim()}; refunded=$netPaid; method=$refundMethod"
+        ))
+        netPaid
+    }
+
+    @Transaction
     suspend fun cancelUnpaidTransactionAuthorized(
         transactionId: Long,
         actorUserId: Long,
@@ -153,6 +210,57 @@ interface TransactionDao {
     suspend fun updateTotals(transactionId: Long, total: Long, status: String)
 
     @Transaction
+    suspend fun refundTransactionAuthorized(
+        transactionId: Long,
+        amountRupiah: Long,
+        method: String,
+        reference: String,
+        reason: String,
+        actorUserId: Long,
+        actorRole: String,
+        nowEpochMillis: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menyetujui refund." }
+        require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(amountRupiah > 0L && method.isNotBlank()) { "Nominal dan metode refund wajib valid." }
+        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
+            "Waktu atau alasan refund tidak valid."
+        }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val refunded = getRefundTotal(transactionId)
+        val netPaid = Math.subtractExact(received, refunded)
+        require(netPaid > 0L && amountRupiah <= netPaid) {
+            "Nominal refund melebihi pembayaran bersih yang diterima."
+        }
+        require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
+        val refundId = insertRefund(
+            TransactionRefundEntity(
+                transactionId = transactionId,
+                amountRupiah = amountRupiah,
+                method = method,
+                reference = reference.trim(),
+                reason = reason.trim(),
+                approvedByUserId = actorUserId,
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        val remainingPaid = Math.subtractExact(netPaid, amountRupiah)
+        updateStatus(
+            transactionId,
+            if (remainingPaid == 0L) "UNPAID" else paymentStatus(transaction.totalAmount, remainingPaid)
+        )
+        insertAuditEvent(audit.copy(
+            subjectUserId = transactionId,
+            details = "refundId=$refundId; amount=$amountRupiah; method=$method; reason=${reason.trim()}"
+        ))
+        refundId
+    }
+
+    @Transaction
     suspend fun appendPayment(
         transactionId: Long,
         amount: Long,
@@ -171,7 +279,8 @@ interface TransactionDao {
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
-        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val alreadyPaid = Math.subtractExact(received, getRefundTotal(transactionId))
         val newPaid = Math.addExact(alreadyPaid, amount)
         require(newPaid <= transaction.totalAmount) {
             "Pembayaran melebihi sisa tagihan."
@@ -230,9 +339,10 @@ interface TransactionDao {
             Math.addExact(total, lineTotal)
         }
         val newTotal = Math.addExact(transaction.totalAmount, addedTotal)
-        val alreadyPaid = getPayments(transactionId).fold(0L) { total, payment ->
+        val received = getPayments(transactionId).fold(0L) { total, payment ->
             Math.addExact(total, payment.amount)
         }
+        val alreadyPaid = Math.subtractExact(received, getRefundTotal(transactionId))
         val newStatus = paymentStatus(newTotal, alreadyPaid)
         insertLines(normalized.map { it.copy(transactionId = transactionId) })
         updateTotals(transactionId, newTotal, newStatus)
@@ -266,4 +376,7 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transaction_payments WHERE transactionId = :transactionId ORDER BY receivedAtEpochMillis")
     suspend fun getPayments(transactionId: Long): List<TransactionPaymentEntity>
+
+    @Query("SELECT * FROM transaction_refunds WHERE transactionId = :transactionId ORDER BY occurredAtEpochMillis, refundId")
+    suspend fun getRefundsForHistory(transactionId: Long): List<TransactionRefundEntity>
 }
