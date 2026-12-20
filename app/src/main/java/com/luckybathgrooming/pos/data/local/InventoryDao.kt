@@ -180,6 +180,53 @@ interface InventoryDao {
     }
 
     @Transaction
+    suspend fun adjustStockAuthorized(
+        actorId: Long,
+        actorRole: String,
+        productId: Long,
+        quantityDelta: Long,
+        reason: String,
+        now: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menyesuaikan stok." }
+        require(activeActorCount(actorId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(quantityDelta != 0L && quantityDelta != Long.MIN_VALUE && now >= 0L) {
+            "Jumlah penyesuaian atau waktu tidak valid."
+        }
+        require(reason.isNotBlank() && reason.trim().length <= 300) { "Alasan penyesuaian wajib diisi (maksimal 300 karakter)." }
+        require(audit.actorUserId == actorId) { "Aktor audit tidak sesuai." }
+        val product = getProduct(productId) ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+        require(product.active) { "Product lot sudah nonaktif." }
+        val newStock = Math.addExact(product.stockQuantity, quantityDelta)
+        require(newStock >= 0L) { "Penyesuaian tidak boleh membuat stok menjadi negatif." }
+        val absoluteQuantity = kotlin.math.abs(quantityDelta)
+        val totalCost = Math.multiplyExact(product.unitCostRupiah, absoluteQuantity)
+        require(totalCost > 0L) { "Nilai modal penyesuaian tidak valid." }
+        require(setStock(productId, newStock, now) == 1) { "Stok gagal diperbarui." }
+        val movementType = if (quantityDelta > 0L) "ADJUSTMENT_IN" else "ADJUSTMENT_OUT"
+        val movementId = insertMovement(
+            InventoryMovementEntity(
+                productId = productId,
+                movementType = movementType,
+                quantityDelta = quantityDelta,
+                unitCostSnapshotRupiah = product.unitCostRupiah,
+                totalCostSnapshotRupiah = totalCost,
+                sourceType = "MANUAL_ADJUSTMENT",
+                sourceReference = "manual_adjustment",
+                notes = reason.trim(),
+                actorUserId = actorId,
+                occurredAtEpochMillis = now
+            )
+        )
+        insertAudit(audit.copy(
+            subjectUserId = movementId,
+            details = "movementId=$movementId; productId=$productId; delta=$quantityDelta; reason=${reason.trim()}"
+        ))
+        movementId
+    }
+
+    @Transaction
     suspend fun consumeForSaleAuthorized(
         actorId: Long,
         actorRole: String,
