@@ -31,6 +31,13 @@ Dokumen ini membedakan keputusan pemilik yang sudah final dari hal yang masih me
 - Catat pemohon/pelaksana, Admin pemberi persetujuan, alasan, nominal, waktu, dan metode/referensi. Pembayaran awal tidak boleh dihapus; refund adalah catatan terpisah.
 - Jika tanggal penitipan diubah setelah DP/pembayaran, sistem menghitung ulang biaya. Seluruh perlakuan atas kelebihan pembayaran ditentukan Admin berdasarkan kondisi transaksi. Tidak ada konversi otomatis menjadi kredit atau refund. Keputusan dan alasannya harus memiliki jejak audit.
 
+### Status implementasi profil usaha dan printer
+- Profil usaha lokal sudah tersambung ke Room, menu Admin/Creator, audit, backup/restore, dan header faktur PDF.
+- Nilai awal mengikuti referensi `nota vanilla.pdf`: Lucky Cat Care; Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong; 083820592907; Luckybathgrooming@gmail.com. Nomor rekening dapat diatur Admin.
+- Faktur PDF menyimpan snapshot kode dan satuan item pada setiap baris, serta menampilkan customer/kucing, pembayaran, dan sisa tagihan.
+- Cetak memakai abstraksi `InvoicePrinter` melalui Android Print Framework. Ini belum membuktikan kompatibilitas printer thermal Bluetooth/USB, lebar kertas 58/80 mm, atau protokol ESC/POS langsung. Pengaturan perangkat, salinan, auto/manual print, dan uji perangkat tetap tertunda.
+- Header logo pada PDF saat ini berupa ilustrasi vektor sederhana, bukan artwork final yang dapat diubah dari menu profil.
+
 ### Profil usaha
 - Admin dapat mengatur nama usaha, alamat, telepon, email, dan nomor rekening bank untuk nota/laporan.
 - Nilai aktual dan data privat profil usaha disimpan lokal, tidak ditaruh di repository.
