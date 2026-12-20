@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-const val POS_DATABASE_VERSION = 19
+const val POS_DATABASE_VERSION = 20
 
 @Database(
     entities = [
@@ -32,7 +32,8 @@ const val POS_DATABASE_VERSION = 19
         WagePayoutEntity::class,
         BackupJobEntity::class,
         InventoryProductEntity::class,
-        InventoryMovementEntity::class
+        InventoryMovementEntity::class,
+        BusinessProfileEntity::class
     ],
     version = POS_DATABASE_VERSION,
     exportSchema = true
@@ -54,6 +55,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun financeReportDao(): FinanceReportDao
     abstract fun backupJobDao(): BackupJobDao
     abstract fun inventoryDao(): InventoryDao
+    abstract fun businessProfileDao(): BusinessProfileDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -447,6 +449,26 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""CREATE TABLE IF NOT EXISTS business_profile (
+                    profileId INTEGER NOT NULL PRIMARY KEY,
+                    businessName TEXT NOT NULL,
+                    address TEXT NOT NULL,
+                    phone TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    bankAccount TEXT NOT NULL,
+                    receiptFooter TEXT NOT NULL,
+                    updatedByUserId INTEGER,
+                    updatedAtEpochMillis INTEGER NOT NULL
+                )""")
+                database.execSQL("""INSERT OR IGNORE INTO business_profile
+                    (profileId, businessName, address, phone, email, bankAccount, receiptFooter, updatedByUserId, updatedAtEpochMillis)
+                    VALUES (1, 'Luckybath Grooming', '', '', '', '', 'Terima kasih telah mempercayakan perawatan hewan kesayangan Anda.', NULL, 0)""")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -476,7 +498,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
