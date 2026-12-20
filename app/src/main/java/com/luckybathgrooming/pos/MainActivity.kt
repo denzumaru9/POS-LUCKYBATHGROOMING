@@ -99,11 +99,12 @@ private fun PosApp() {
     }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStaffManagement by remember { mutableStateOf(false) }
+    var showPayroll by remember { mutableStateOf(false) }
     var showServiceCatalog by remember { mutableStateOf(false) }
     var showHppSettings by remember { mutableStateOf(false) }
     var showBoardingRates by remember { mutableStateOf(false) }
     var showBoardingStays by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -195,7 +196,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showBoardingStays) {
+                        if (showPayroll) {
+                            PayrollManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.payrollRepository, onBack = { showPayroll = false })
+                        } else if (showBoardingStays) {
                             BoardingStayScreen(
                                 modifier = Modifier.padding(padding),
                                 actor = currentUser!!,
@@ -253,6 +256,11 @@ private fun PosApp() {
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
                                     Icons.Default.People
                                 ) { showStaffManagement = true }
+                                CompactAction(
+                                    "Pengupahan & kasbon karyawan",
+                                    "Upah harian, komponen upah, pembayaran, kasbon dan cicilan",
+                                    Icons.Default.Payments
+                                ) { showPayroll = true }
                                 PendingStagesScreen()
                             }
                         }
