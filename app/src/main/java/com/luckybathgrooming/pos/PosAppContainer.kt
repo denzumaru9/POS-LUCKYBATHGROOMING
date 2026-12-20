@@ -12,6 +12,7 @@ import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.data.repository.FinanceEntryRepository
 import com.luckybathgrooming.pos.data.repository.InventoryRepository
+import com.luckybathgrooming.pos.data.repository.BusinessProfileRepository
 import com.luckybathgrooming.pos.data.repository.PayrollRepository
 import com.luckybathgrooming.pos.security.AuthRepository
 
@@ -42,6 +43,7 @@ class PosAppContainer(context: Context) {
     val financeEntryRepository: FinanceEntryRepository =
         FinanceEntryRepository(database.financeEntryDao(), { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
     val inventoryRepository: InventoryRepository = InventoryRepository(database.inventoryDao(), database.financeEntryDao(), database, { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
+    val businessProfileRepository: BusinessProfileRepository = BusinessProfileRepository(database.businessProfileDao(), { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
     val boardingStayRepository: BoardingStayRepository =
         BoardingStayRepository(
             database.boardingStayDao(), database.customerCatDao(), database.boardingRateSettingsDao(),
