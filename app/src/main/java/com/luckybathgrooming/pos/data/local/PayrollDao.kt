@@ -27,6 +27,7 @@ interface PayrollDao {
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM employee_advance_repayments WHERE employeeId = :employeeId") suspend fun totalAdvanceRepayments(employeeId: Long): Long
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM employee_advance_repayments WHERE advanceId = :advanceId") suspend fun repaymentsForAdvance(advanceId: Long): Long
  @Query("SELECT * FROM employee_advances WHERE advanceId = :advanceId AND employeeId = :employeeId LIMIT 1") suspend fun getAdvance(advanceId: Long, employeeId: Long): EmployeeAdvanceEntity?
+ @Query("SELECT COUNT(*) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'UPAH_HARIAN' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive") suspend fun dailyWageEntryCount(employeeId: Long, startInclusive: Long, endExclusive: Long): Int
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM wage_ledger WHERE employeeId = :employeeId") suspend fun totalEarned(employeeId: Long): Long
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM wage_payouts WHERE employeeId = :employeeId") suspend fun totalPaid(employeeId: Long): Long
 
@@ -47,6 +48,14 @@ interface PayrollDao {
    insertAudit(audit.copy(actorUserId = actorId, eventType = "PAYROLL_WAGE_RATE_CHANGE_DENIED")); return false
   }
   insertAudit(audit.copy(actorUserId = actorId, subjectUserId = employeeId)); return true
+ }
+ @Transaction suspend fun recordDailyWageAuthorized(actorId: Long, entry: WageLedgerEntity, startInclusive: Long, endExclusive: Long, audit: AuditEventEntity): Boolean {
+  if (activeAdminCount(actorId) != 1 || activeEmployeeCount(entry.employeeId) != 1 ||
+   entry.componentType != "UPAH_HARIAN" || entry.amountRupiah <= 0L || entry.recordedByUserId != actorId ||
+   dailyWageEntryCount(entry.employeeId, startInclusive, endExclusive) != 0) {
+   insertAudit(audit.copy(actorUserId = actorId, eventType = "PAYROLL_DAILY_WAGE_ENTRY_DENIED")); return false
+  }
+  insertWage(entry); insertAudit(audit.copy(actorUserId = actorId, subjectUserId = entry.employeeId)); return true
  }
  @Transaction suspend fun recordWageAuthorized(actorId: Long, entry: WageLedgerEntity, audit: AuditEventEntity): Long {
   if (activeAdminCount(actorId) != 1 || activeEmployeeCount(entry.employeeId) != 1 || entry.amountRupiah <= 0L ||
