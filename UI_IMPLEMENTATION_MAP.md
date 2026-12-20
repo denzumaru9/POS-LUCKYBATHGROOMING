@@ -24,7 +24,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 |---|---|---|---|---|
 | 2–3 | Login, role, fondasi, transaksi dan customer | `MainActivity.kt`, package `security/`, `data/local/` | Fondasi sudah ada; lanjutkan hardening | Audit trail, uji perangkat, seluruh otorisasi end-to-end |
 | 4 | Master data, harga, karyawan, kamar, identitas usaha, printer | `ServiceCatalogScreen.kt` (katalog layanan/item) + `PendingStagesScreen.kt` (modul lain) | CRUD katalog layanan/item lokal terhubung Room; modul master lainnya masih kerangka | Integrasi pemilihan item ke transaksi, kategori resmi, HPP/tarif, master kamar/pekerja, profil usaha, printer, dan acceptance/migration test |
-| 5 | Transaksi grooming/item gabungan | `MainActivity.kt` → Transaksi | UI transaksi awal terhubung Room | Master item/harga, HPP snapshot, nota/PDF/printer lengkap |
+| 5 | Transaksi grooming/item gabungan | `MainActivity.kt`, `TransactionRepository.kt`, `InvoicePdfExport.kt` | Bill gabungan, detail item, riwayat pembayaran/DP, pembayaran lanjutan, dan ekspor faktur PDF dari snapshot transaksi terhubung | Profil usaha pada header faktur, biaya tambahan/diskon, cetak thermal Bluetooth, template nota lengkap, dan uji hasil PDF masih tersisa |
 | 6 | Reservasi, check-in/out, bill penitipan | `PendingStagesScreen.kt` → Tahap 6 | Kerangka UI dan daftar bagian | Penyimpanan reservasi, kapasitas/bentrok, hitung tagihan, pembayaran, nota |
 | 7 | Keuangan, kas, pengeluaran, modal, alokasi | `FinanceManagementScreen.kt`, `FinanceReportScreen.kt`, `FinanceEntryRepository.kt` | Input pengeluaran/modal dan approval Kasir→Admin terhubung ke Room; laporan penerimaan/kas harian-bulanan-tahunan tersedia | Rekonsiliasi lengkap, bukti/attachment lokal, ekspor, laporan laba-rugi, dan alokasi biaya/pendapatan berbasis keputusan bisnis |
 | 8 | Kalender dan okupansi | `BoardingCalendarScreen.kt`, `CalendarOccupancyDao.kt`, `BoardingStayScreen.kt` | Jadwal stay bulanan dan okupansi kamar aktif terhubung ke Room; nama customer/kucing, kamar, kelas, waktu, tarif snapshot tampil | Reservasi masa depan, deteksi bentrok reservasi, pembatalan, dan kalender grid per tanggal masih belum tersedia |
@@ -245,3 +245,12 @@ Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK pen
 - Okupansi aktif dihitung dari stay berstatus `ACTIVE` terhadap kapasitas kamar aktif.
 - Layar ini merupakan jadwal stay aktual, bukan sistem reservasi masa depan. Reservasi, konflik tanggal sebelum check-in, dan pembatalan masih menjadi pekerjaan tersisa.
 - Implementasi belum di-build atau diuji karena instruksi pemilik untuk menunda seluruh pengujian.
+
+
+## Faktur PDF dari transaksi tersimpan — 2026-12-21
+
+- `InvoicePdfExportButton` ditambahkan pada detail transaksi tersimpan, bukan pada draft transaksi.
+- `InvoicePdfWriter` mengambil header transaksi, snapshot nama customer, snapshot rincian item/kucing, harga, total, dan seluruh riwayat pembayaran dari data Room yang sudah dimuat.
+- Pengguna memilih lokasi/nama file melalui Android Storage Access Framework; output ditulis ke URI yang dipilih dan tidak memerlukan internet.
+- Nilai historis diambil dari transaksi tersimpan, bukan harga master terkini. Pembayaran DP/lanjutan dan sisa tagihan ditampilkan terpisah.
+- PDF saat ini merupakan implementasi faktur dasar. Profil usaha (alamat/email), biaya tambahan/diskon, pembagian halaman untuk dokumen sangat panjang, dan printer Bluetooth belum terintegrasi. Belum di-build atau diuji sesuai instruksi pemilik.
