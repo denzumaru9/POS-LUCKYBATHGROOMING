@@ -147,7 +147,7 @@ fun FinanceReportScreen(
         SummaryCard("Total HPP terukur", rupiah.format(profitLoss.totalHpp))
         SummaryCard("Beban operasional terposting", rupiah.format(profitLoss.postedOperatingExpense))
         SummaryCard("Hasil operasional terukur", rupiah.format(profitLoss.measuredOperatingResult))
-        Text("Catatan penting: hasil operasional terukur belum merupakan laba-rugi final. HPP barang dagang dihitung dari product ID dan biaya perolehan yang disimpan pada transaksi; refund dikurangi menurut tanggal refund disetujui. Biaya yang belum dicatat, pajak, penyusutan, dan alokasi HPP/ongkos per karyawan belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP memakai snapshot transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
+        Text("Catatan penting: hasil operasional terukur belum merupakan laba-rugi final. HPP barang dagang dihitung dari product ID dan biaya perolehan yang disimpan pada transaksi; refund dikurangi menurut tanggal refund disetujui. HPP barang belum dibalik untuk retur fisik karena modul retur/stock adjustment masih tersisa; biaya yang belum dicatat, pajak, penyusutan, dan alokasi HPP/ongkos per karyawan juga belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP memakai snapshot transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
         Text("Refund berdasarkan metode", fontWeight = FontWeight.Bold)
         if (refunds.isEmpty()) Text("Belum ada refund pada periode ini.")
         refunds.forEach { Text("${it.method}: ${rupiah.format(it.refundedAmount)} • ${it.refundCount} refund") }
