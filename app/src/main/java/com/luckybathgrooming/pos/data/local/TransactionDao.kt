@@ -32,6 +32,29 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRefund(refund: TransactionRefundEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRefundRequest(request: TransactionRefundRequestEntity): Long
+
+    @Query("SELECT * FROM transaction_refund_requests WHERE transactionId = :transactionId ORDER BY requestedAtEpochMillis DESC, requestId DESC")
+    suspend fun getRefundRequests(transactionId: Long): List<TransactionRefundRequestEntity>
+
+    @Query("SELECT * FROM transaction_refund_requests WHERE requestId = :requestId LIMIT 1")
+    suspend fun getRefundRequest(requestId: Long): TransactionRefundRequestEntity?
+
+    @Query("""
+        UPDATE transaction_refund_requests
+        SET status = :status, decidedByUserId = :actorId, decidedAtEpochMillis = :now,
+            decisionReason = :decisionReason
+        WHERE requestId = :requestId AND status = 'PENDING'
+    """)
+    suspend fun updateRefundRequestDecision(
+        requestId: Long,
+        status: String,
+        actorId: Long,
+        now: Long,
+        decisionReason: String
+    ): Int
+
     @Query("SELECT * FROM transaction_refunds WHERE transactionId = :transactionId ORDER BY occurredAtEpochMillis, refundId")
     suspend fun getRefunds(transactionId: Long): List<TransactionRefundEntity>
 
@@ -212,6 +235,97 @@ interface TransactionDao {
 
     @Query("UPDATE pos_transactions SET subtotal = :total, totalAmount = :total, status = :status WHERE transactionId = :transactionId")
     suspend fun updateTotals(transactionId: Long, total: Long, status: String)
+
+    @Transaction
+    suspend fun createRefundRequestAuthorized(
+        transactionId: Long,
+        amountRupiah: Long,
+        method: String,
+        reference: String,
+        reason: String,
+        cancelBillAfterApproval: Boolean,
+        actorUserId: Long,
+        actorRole: String,
+        nowEpochMillis: Long,
+        audit: AuditEventEntity
+    ): Long {
+        require(actorRole in setOf("ADMIN", "CREATOR", "KASIR")) {
+            "Role tidak diizinkan mengajukan refund."
+        }
+        require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi petugas tidak aktif." }
+        require(amountRupiah > 0L && method.isNotBlank() && method.length <= 40 && reference.length <= 120) {
+            "Nominal, metode, atau referensi refund tidak valid."
+        }
+        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
+            "Waktu atau alasan permintaan refund tidak valid."
+        }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val refunded = getRefundTotal(transactionId)
+        val netPaid = Math.subtractExact(received, refunded)
+        require(netPaid > 0L && amountRupiah <= netPaid) {
+            "Nominal permintaan melebihi pembayaran bersih yang diterima."
+        }
+        if (cancelBillAfterApproval) {
+            require(amountRupiah == netPaid) {
+                "Permintaan pembatalan bill harus mengembalikan seluruh pembayaran bersih."
+            }
+        }
+        require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
+        val requestId = insertRefundRequest(
+            TransactionRefundRequestEntity(
+                transactionId = transactionId,
+                requestedAmountRupiah = amountRupiah,
+                method = method.trim(),
+                reference = reference.trim(),
+                reason = reason.trim(),
+                cancelBillAfterApproval = cancelBillAfterApproval,
+                requestedByUserId = actorUserId,
+                requestedAtEpochMillis = nowEpochMillis
+            )
+        )
+        insertAuditEvent(audit.copy(
+            subjectUserId = transactionId,
+            eventType = "POS_REFUND_REQUESTED",
+            details = "requestId=$requestId; amount=$amountRupiah; cancelBill=$cancelBillAfterApproval; reason=${reason.trim()}"
+        ))
+        requestId
+    }
+
+    @Transaction
+    suspend fun decideRefundRequestAuthorized(
+        requestId: Long,
+        status: String,
+        actorUserId: Long,
+        actorRole: String,
+        nowEpochMillis: Long,
+        decisionReason: String,
+        audit: AuditEventEntity
+    ) {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat memutuskan permintaan refund." }
+        require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(status in setOf("APPROVED", "REJECTED") && nowEpochMillis >= 0L &&
+            decisionReason.isNotBlank() && decisionReason.trim().length <= 300) {
+            "Keputusan atau alasan Admin tidak valid."
+        }
+        val request = getRefundRequest(requestId)
+            ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
+        require(request.status == "PENDING") { "Permintaan refund sudah diproses." }
+        require(request.requestedByUserId != actorUserId) {
+            "Pemohon tidak boleh menyetujui atau menolak permintaannya sendiri."
+        }
+        require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
+        require(updateRefundRequestDecision(requestId, status, actorUserId, nowEpochMillis, decisionReason.trim()) == 1) {
+            "Permintaan refund telah diproses oleh petugas lain."
+        }
+        insertAuditEvent(audit.copy(
+            subjectUserId = request.transactionId,
+            eventType = "POS_REFUND_REQUEST_$status",
+            details = "requestId=$requestId; requestedBy=${request.requestedByUserId}; decisionReason=${decisionReason.trim()}"
+        ))
+    }
 
     @Transaction
     suspend fun refundTransactionAuthorized(
