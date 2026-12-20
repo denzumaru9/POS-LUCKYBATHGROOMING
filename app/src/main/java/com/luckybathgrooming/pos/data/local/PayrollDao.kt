@@ -82,11 +82,19 @@ interface PayrollDao {
  @Transaction suspend fun recordAdvanceRepaymentAuthorized(actorId: Long, repayment: EmployeeAdvanceRepaymentEntity, audit: AuditEventEntity): Boolean {
   val advance = getAdvance(repayment.advanceId, repayment.employeeId)
   val outstanding = if (advance == null) 0L else advance.amountRupiah - repaymentsForAdvance(repayment.advanceId)
+  val wageAvailable = (totalEarned(repayment.employeeId) - totalPaid(repayment.employeeId)).coerceAtLeast(0L)
   if (activeAdminCount(actorId) != 1 || activeEmployeeCount(repayment.employeeId) != 1 || advance == null ||
    repayment.amountRupiah <= 0L || repayment.amountRupiah > outstanding || repayment.recordedByUserId != actorId ||
-   repayment.paymentMethod !in setOf("TUNAI","TRANSFER","POTONGAN_UPAH")) {
+   repayment.paymentMethod !in setOf("TUNAI","TRANSFER","POTONGAN_UPAH") ||
+   (repayment.paymentMethod == "POTONGAN_UPAH" && repayment.amountRupiah > wageAvailable)) {
    insertAudit(audit.copy(actorUserId = actorId, eventType = "EMPLOYEE_ADVANCE_REPAYMENT_DENIED")); return false
   }
-  insertRepayment(repayment); insertAudit(audit.copy(actorUserId = actorId, subjectUserId = repayment.advanceId)); return true
+  insertRepayment(repayment)
+  if (repayment.paymentMethod == "POTONGAN_UPAH") {
+   insertPayout(WagePayoutEntity(employeeId=repayment.employeeId,amountRupiah=repayment.amountRupiah,
+    paymentMethod="POTONGAN_KASBON",reference="Pelunasan kasbon #${repayment.advanceId}",
+    paidAtEpochMillis=repayment.paidAtEpochMillis,recordedByUserId=actorId))
+  }
+  insertAudit(audit.copy(actorUserId = actorId, subjectUserId = repayment.advanceId)); return true
  }
 }
