@@ -485,6 +485,8 @@ private fun TransactionScreen(
             itemName = ""
             quantity = "1"
             unitPrice = ""
+            selectedCatalogItemId = 0L
+            selectedInventoryProductId = 0L
             previousCustomerId = selectedCustomerId
             validationMessage = "Customer berubah; draft item dan pembayaran direset agar tidak tertaut ke customer yang salah."
         }
@@ -711,6 +713,7 @@ private fun TransactionScreen(
                         Column(Modifier.weight(1f)) {
                             Text(line.name, color = Ink, fontWeight = FontWeight.SemiBold)
                             Text("${line.category} • ${line.qty} × ${Rupiah.format(line.unitPrice)}", color = Muted, fontSize = 11.sp)
+                            line.inventoryProductId?.let { Text("Stok product ID #$it", color = Green, fontSize = 10.sp) }
                             if (requiresCat(line.category)) {
                                 Text("Kucing untuk item ini:", color = Muted, fontSize = 10.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
