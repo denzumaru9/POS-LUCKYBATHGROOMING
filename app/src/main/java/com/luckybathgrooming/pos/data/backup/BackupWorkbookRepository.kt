@@ -76,13 +76,14 @@ class BackupWorkbookRepository(
         }
     }
 
-    suspend fun retryPending(): Boolean {
+    suspend fun retryPending(scheduleOnFailure: Boolean = true): Boolean {
         val destination = destinationUri()
         var success = true
         jobs.observePending().first().forEach { job ->
             val uri = destination ?: job.destinationUri.takeIf(String::isNotBlank)?.let(Uri::parse)
             if (uri != null && !process(job, uri)) success = false
         }
+        if (!success && scheduleOnFailure) scheduleWorker()
         return success
     }
 
