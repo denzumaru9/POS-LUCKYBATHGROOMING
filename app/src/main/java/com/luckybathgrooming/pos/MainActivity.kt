@@ -209,7 +209,7 @@ private fun PosApp() {
                                 reservationRepository = appContainer.boardingReservationRepository,
                                 onBack = { showBoardingReservations = false }
                             )
-                        } else                         if (showBoardingCalendar) {
+                        } else if (showBoardingCalendar) {
                             BoardingCalendarScreen(modifier = Modifier.padding(padding), dao = appContainer.calendarOccupancyDao, onBack = { showBoardingCalendar = false })
                         } else if (showFinanceManagement) {
                             FinanceManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.financeEntryRepository, onBack = { showFinanceManagement = false })
