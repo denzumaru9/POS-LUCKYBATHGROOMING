@@ -35,6 +35,7 @@ import com.luckybathgrooming.pos.data.printer.InvoicePrinter
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import com.luckybathgrooming.pos.data.local.TransactionRefundEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +51,7 @@ fun InvoicePdfExportButton(
     transaction: PosTransactionEntity,
     lines: List<TransactionLineEntity>,
     payments: List<TransactionPaymentEntity>,
+    refunds: List<TransactionRefundEntity> = emptyList(),
     profile: BusinessProfileEntity? = null,
     printer: InvoicePrinter = AndroidPrintFrameworkPrinter()
 ) {
@@ -65,7 +67,7 @@ fun InvoicePdfExportButton(
             scope.launch {
                 message = "Menyimpan faktur PDF…"
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { InvoicePdfWriter.write(context, uri, transaction, lines, payments, profile) }
+                    runCatching { InvoicePdfWriter.write(context, uri, transaction, lines, payments, refunds, profile) }
                 }
                 message = result.fold(
                     onSuccess = { "Faktur PDF berhasil disimpan." },
@@ -87,7 +89,7 @@ fun InvoicePdfExportButton(
                     printer.print(
                         context = context,
                         jobName = "LuckyPet-${transaction.transactionCode}",
-                        adapter = InvoicePrintAdapter(context, transaction, lines, payments, profile)
+                        adapter = InvoicePrintAdapter(context, transaction, lines, payments, refunds, profile)
                     )
                 }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
             },
@@ -104,6 +106,7 @@ private class InvoicePrintAdapter(
     private val transaction: PosTransactionEntity,
     private val lines: List<TransactionLineEntity>,
     private val payments: List<TransactionPaymentEntity>,
+    private val refunds: List<TransactionRefundEntity>,
     private val profile: BusinessProfileEntity?
 ) : PrintDocumentAdapter() {
     override fun onLayout(
@@ -136,7 +139,7 @@ private class InvoicePrintAdapter(
         }
         try {
             FileOutputStream(destination.fileDescriptor).use { output ->
-                InvoicePdfWriter.writeTo(context, output, transaction, lines, payments, profile)
+                InvoicePdfWriter.writeTo(context, output, transaction, lines, payments, refunds, profile)
             }
             callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
         } catch (error: Exception) {
@@ -152,11 +155,12 @@ private object InvoicePdfWriter {
         transaction: PosTransactionEntity,
         lines: List<TransactionLineEntity>,
         payments: List<TransactionPaymentEntity>,
+        refunds: List<TransactionRefundEntity>,
         profile: BusinessProfileEntity?
     ) {
         val output = context.contentResolver.openOutputStream(uri)
             ?: throw IllegalStateException("Lokasi penyimpanan PDF tidak dapat dibuka.")
-        output.use { writeTo(context, it, transaction, lines, payments, profile) }
+        output.use { writeTo(context, it, transaction, lines, payments, refunds, profile) }
     }
 
     fun writeTo(
@@ -165,10 +169,13 @@ private object InvoicePdfWriter {
         transaction: PosTransactionEntity,
         lines: List<TransactionLineEntity>,
         payments: List<TransactionPaymentEntity>,
+        refunds: List<TransactionRefundEntity>,
         profile: BusinessProfileEntity?
     ) {
         require(lines.isNotEmpty()) { "Rincian transaksi tidak tersedia." }
-        val paid = payments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val grossPaid = payments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
+        val totalRefund = refunds.fold(0L) { total, refund -> Math.addExact(total, refund.amountRupiah) }
+        val paid = Math.subtractExact(grossPaid, totalRefund)
         val balance = (transaction.totalAmount - paid).coerceAtLeast(0L)
         val width = 595
         val regular = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -279,9 +286,24 @@ private object InvoicePdfWriter {
                     y += 20f
                 }
             }
+            if (refunds.isNotEmpty()) {
+                y += 4f
+                canvas.drawText("RIWAYAT REFUND", 32f, y, bold)
+                y += 20f
+                refunds.forEach { refund ->
+                    val refundDate = date.format(Date(refund.occurredAtEpochMillis))
+                    canvas.drawText("$refundDate • ${refund.method}", 32f, y, small)
+                    drawRight("-${rupiah.format(refund.amountRupiah)}", 563f, y, regular)
+                    y += 20f
+                }
+            }
             canvas.drawLine(32f, y, 563f, y, regular)
             y += 22f
-            canvas.drawText("Sudah dibayar: ${rupiah.format(paid)}", 32f, y, regular)
+            canvas.drawText("Total pembayaran masuk: ${rupiah.format(grossPaid)}", 32f, y, regular)
+            y += 18f
+            canvas.drawText("Total refund: ${rupiah.format(totalRefund)}", 32f, y, regular)
+            y += 18f
+            canvas.drawText("Pembayaran bersih: ${rupiah.format(paid)}", 32f, y, regular)
             y += 18f
             canvas.drawText("Sisa tagihan: ${rupiah.format(balance)}", 32f, y, bold)
             y += 26f
