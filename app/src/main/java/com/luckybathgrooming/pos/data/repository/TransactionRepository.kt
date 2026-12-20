@@ -380,9 +380,6 @@ class TransactionRepository(
         return refundedAmount
     }
 
-    suspend fun getRefunds(transactionId: Long): List<TransactionRefundEntity> =
-        transactionDao.getRefunds(transactionId)
-
     suspend fun getNetPaidAmount(transactionId: Long): Long {
         val received = transactionDao.getPayments(transactionId).fold(0L) { total, payment ->
             Math.addExact(total, payment.amount)
