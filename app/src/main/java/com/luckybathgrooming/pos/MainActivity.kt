@@ -430,7 +430,7 @@ private fun TransactionScreen(
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
     val savedTransactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val catalogItems by transactionRepository.observeCatalogActive().collectAsState(initial = emptyList())
-    val inventoryProducts by inventoryRepository.observeAvailableProducts().collectAsState(initial = emptyList())
+    val inventoryProducts by inventoryRepository.observeAvailableProducts(actor).collectAsState(initial = emptyList())
     val catsFlow = remember(selectedCustomerId) {
         if (selectedCustomerId > 0L) repository.observeCatsForCustomer(selectedCustomerId)
         else flowOf(emptyList<CatEntity>())
@@ -632,14 +632,14 @@ private fun TransactionScreen(
             Box {
                 OutlinedButton(onClick = { inventoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(selectedInventoryProduct?.let {
-                        "#${it.productId} • ${it.displayName} • modal ${Rupiah.format(it.unitCostRupiah)}"
+                        "#${it.productId} • ${it.displayName}"
                     } ?: "Pilih barang stok", modifier = Modifier.weight(1f))
                     Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih barang stok")
                 }
                 DropdownMenu(expanded = inventoryExpanded, onDismissRequest = { inventoryExpanded = false }) {
                     inventoryProducts.forEach { product ->
                         DropdownMenuItem(
-                            text = { Text("#${product.productId} • ${product.displayName} • stok ${product.stockQuantity} • jual ${Rupiah.format(product.salePriceRupiah)} • modal ${Rupiah.format(product.unitCostRupiah)}") },
+                            text = { Text("#${product.productId} • ${product.displayName} • stok ${product.stockQuantity} • jual ${Rupiah.format(product.salePriceRupiah)}") },
                             onClick = {
                                 selectedInventoryProductId = product.productId
                                 selectedCatalogItemId = 0L
