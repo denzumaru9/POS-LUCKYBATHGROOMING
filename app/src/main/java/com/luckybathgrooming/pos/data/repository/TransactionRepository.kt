@@ -343,6 +343,7 @@ class TransactionRepository(
                     actorUserId = actor.userId,
                     actorRole = actor.role.name,
                     nowEpochMillis = nowEpochMillis,
+                    refundRequestId = requestId,
                     audit = AuditEventEntity(
                         actorUserId = actor.userId,
                         subjectUserId = request.transactionId,
@@ -396,6 +397,23 @@ class TransactionRepository(
                         actorUserId = actor.userId,
                         subjectUserId = request.transactionId,
                         eventType = "POS_REFUND_APPROVED",
+                        details = "refundRequestId=$requestId",
+                        occurredAtEpochMillis = nowEpochMillis
+                    ),
+                    refundRequestId = requestId
+                )
+            }
+            transactionDao.decideRefundRequestAuthorized(
+                requestId = requestId,
+                status = "APPROVED",
+                actorUserId = actor.userId,
+                actorRole = actor.role.name,
+                nowEpochMillis = nowEpochMillis,
+                decisionReason = decisionReason,
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = request.transactionId,
+                    eventType = "POS_REFUND_REQUEST_APPROVED",
                         details = "refundRequestId=$requestId",
                         occurredAtEpochMillis = nowEpochMillis
                     )
