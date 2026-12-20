@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.luckybathgrooming.pos.data.local.DailyBillingSummary
 import com.luckybathgrooming.pos.data.local.DailyExpenseSummary
 import com.luckybathgrooming.pos.data.local.DailyReceiptSummary
 import com.luckybathgrooming.pos.data.local.FinanceReportDao
@@ -42,6 +43,7 @@ fun FinanceReportScreen(
 ) {
     var period by remember { mutableStateOf("HARIAN") }
     var receipts by remember { mutableStateOf<List<DailyReceiptSummary>>(emptyList()) }
+    var billing by remember { mutableStateOf(DailyBillingSummary(0L, 0, 0L)) }
     var entries by remember { mutableStateOf<List<DailyExpenseSummary>>(emptyList()) }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -68,6 +70,7 @@ fun FinanceReportScreen(
                 else -> endCalendar.add(Calendar.YEAR, 1)
             }
             receipts = dao.paymentsReceived(start, endCalendar.timeInMillis)
+            billing = dao.billingSummary(start, endCalendar.timeInMillis)
             entries = dao.financeEntries(start, endCalendar.timeInMillis)
             rangeLabel = when (period) {
                 "HARIAN" -> SimpleDateFormat("dd MMM yyyy", Locale("id", "ID")).format(Date(start))
@@ -108,6 +111,9 @@ fun FinanceReportScreen(
         Text(rangeLabel, fontWeight = FontWeight.SemiBold)
         if (loading) Text("Memuat laporan…")
         if (message.isNotBlank()) Text(message)
+        SummaryCard("Tagihan dibuat pada periode", rupiah.format(billing.billedAmount))
+        SummaryCard("Jumlah transaksi dibuat", billing.transactionCount.toString())
+        SummaryCard("Sisa tagihan dari transaksi periode", rupiah.format(billing.outstandingAmount))
         SummaryCard("Penerimaan pembayaran POS", rupiah.format(totalReceipt))
         SummaryCard("Pengeluaran disetujui", rupiah.format(postedExpense))
         SummaryCard("Pengajuan pengeluaran menunggu", rupiah.format(pendingExpense))
@@ -120,7 +126,7 @@ fun FinanceReportScreen(
         Text("Catatan keuangan berdasarkan jenis dan status", fontWeight = FontWeight.Bold)
         if (entries.isEmpty()) Text("Belum ada catatan keuangan pada periode ini.")
         entries.forEach { Text("${it.entryType} • ${it.status}: ${rupiah.format(it.amount)} • ${it.entryCount} catatan") }
-        Text("Catatan: perubahan kas bersih = penerimaan POS + modal masuk − pengeluaran terposting − modal keluar. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
+        Text("Catatan: tagihan dikelompokkan menurut tanggal transaksi dibuat, sedangkan penerimaan dikelompokkan menurut tanggal pembayaran diterima. Perubahan kas bersih = penerimaan POS + modal masuk − pengeluaran terposting − modal keluar. Ini bukan saldo kas akhir atau laporan laba-rugi; pengajuan pending belum dihitung sebagai pengeluaran final.", fontSize = 12.sp)
     }
 }
 
