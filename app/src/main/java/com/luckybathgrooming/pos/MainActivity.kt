@@ -851,7 +851,7 @@ private fun TransactionScreen(
                                     "CANCELLED" -> "DIBATALKAN"
                                     else -> "BELUM BAYAR"
                                 },
-                                color = Green,
+                                color = if (transaction.status == "CANCELLED") Color(0xFFB34F48) else Green,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             )
