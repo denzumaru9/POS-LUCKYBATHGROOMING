@@ -90,7 +90,7 @@ fun BackupManagementScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             OutlinedButton(onClick = onBack) { Text("Kembali") }
-            Text("Backup & Restore", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Backup Workbook", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Text("Backup workbook Excel lokal. Data operasional tetap tersimpan di Room; kegagalan ekspor tidak membatalkan transaksi.")
         Card(Modifier.fillMaxWidth()) {
@@ -102,7 +102,7 @@ fun BackupManagementScreen(
                     onClick = { destinationPicker.launch("LuckyPet_POS_Backup.xlsx") },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Pilih / buat workbook Excel") }
-                Text("Workbook menyimpan customer, kucing, transaksi, rincian item, pembayaran, buku kas, audit, master layanan, penitipan, dan pengupahan. Kredensial akun tidak diekspor.")
+                Text("Workbook menyimpan customer, kucing, transaksi, rincian item, pembayaran, buku kas, audit, master layanan, penitipan, dan pengupahan. Kredensial akun tidak diekspor. Fitur restore tervalidasi masih dalam pengerjaan.")
             }
         }
         Button(
