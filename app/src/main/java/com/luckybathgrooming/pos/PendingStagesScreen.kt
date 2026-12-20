@@ -82,9 +82,9 @@ private val pendingUiModules = listOf(
         "Komponen upah" to listOf("Ledger komponen, pembayaran/pengambilan, dan kasbon sudah tersedia", "Alokasi HPP per pekerja dan pembagian ongkos antar-jemput Rp15.000 per kejadian masih perlu diintegrasikan"),
         "Saldo kekurangan" to listOf("Model saldo defisit omzet per pekerja masih perlu diselesaikan tanpa mengarang rumus alokasi", "Kekurangan dibawa sebagai saldo berjalan dan ditutup surplus berikutnya", "Riwayat perubahan saldo harus tetap dapat ditelusuri")
     )),
-    PendingUiModule(10, "Laporan lanjutan & analitik", "Ringkasan penerimaan/kas sudah tersedia; laba-rugi, penelusuran sumber, dan ekspor masih perlu diselesaikan.", Icons.Default.Assessment, listOf(
-        "Ringkasan operasional" to listOf("Grooming, penitipan, okupansi, dan transaksi", "Pembayaran tertunggak dan status bill"),
-        "Laporan keuangan Admin" to listOf("Ringkasan penerimaan POS, pengeluaran, pengajuan pending, dan modal per periode sudah tersedia", "Laba-rugi dengan rincian pendapatan, HPP, dan beban masih perlu diimplementasikan", "Arus kas dan modal harus tetap terpisah dari laba-rugi"),
+    PendingUiModule(10, "Laporan lanjutan & analitik", "Dashboard harian, laporan tagihan/piutang, penerimaan, dan buku kas per periode sudah terhubung; laba-rugi dan ekspor laporan masih perlu diselesaikan.", Icons.Default.Assessment, listOf(
+        "Ringkasan operasional" to listOf("Omzet/tagihan, jumlah transaksi, dan sisa tagihan per periode sudah tersedia", "Dashboard harian serta okupansi kamar membaca data lokal Room"),
+        "Laporan keuangan Admin" to listOf("Ringkasan tagihan dan piutang, penerimaan POS, pengeluaran, pengajuan pending, modal, serta perubahan kas bersih per periode sudah tersedia", "Laba-rugi dengan rincian pendapatan, HPP, dan beban masih perlu diimplementasikan", "Arus kas dan modal harus tetap terpisah dari laba-rugi"),
         "Ekspor dan penelusuran" to listOf("Telusuri angka ke transaksi sumber", "Ekspor PDF dan spreadsheet secara offline", "Akses laporan penuh khusus Admin")
     )),
     PendingUiModule(11, "Backup, restore & offline", "Cadangan Excel lokal, pemulihan tervalidasi, dan status backup", Icons.Default.Backup, listOf(
