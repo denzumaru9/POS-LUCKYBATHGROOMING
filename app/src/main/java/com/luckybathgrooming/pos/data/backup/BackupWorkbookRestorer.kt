@@ -91,7 +91,7 @@ class BackupWorkbookRestorer(
             require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
             authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
 
         val sourceCopy = File(context.cacheDir, "luckypet-restore-source-${UUID.randomUUID()}.xlsx")
