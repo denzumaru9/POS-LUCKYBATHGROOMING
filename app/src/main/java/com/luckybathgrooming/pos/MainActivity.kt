@@ -972,6 +972,51 @@ private fun TransactionScreen(
                             }
                         }
                     }
+
+                    val canApproveRefund = actor.role in setOf(
+                        com.luckybathgrooming.pos.security.StaffRole.ADMIN,
+                        com.luckybathgrooming.pos.security.StaffRole.CREATOR
+                    )
+                    if (detailRefundRequests.isNotEmpty()) {
+                        Text("Riwayat permintaan refund", color = Muted, fontSize = 12.sp)
+                        detailRefundRequests.forEach { request ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Permintaan #${request.requestId} • ${request.status}", color = Ink, fontWeight = FontWeight.SemiBold)
+                                    Text("Nominal: ${Rupiah.format(request.requestedAmountRupiah)} • ${request.method}", color = Muted, fontSize = 11.sp)
+                                    Text(if (request.cancelBillAfterApproval) "Permintaan pembatalan bill + refund penuh" else "Permintaan refund sebagian/penuh", color = Muted, fontSize = 11.sp)
+                                    Text("Alasan: ${request.reason}", color = Muted, fontSize = 11.sp)
+                                    if (request.status == "PENDING" && canApproveRefund) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Button(
+                                                onClick = {
+                                                    selectedRefundRequestId = request.requestId
+                                                    refundDecisionAction = "APPROVED"
+                                                    refundDecisionReason = ""
+                                                    showRefundDecisionDialog = true
+                                                },
+                                                enabled = !detailLoading,
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("Setujui") }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    selectedRefundRequestId = request.requestId
+                                                    refundDecisionAction = "REJECTED"
+                                                    refundDecisionReason = ""
+                                                    showRefundDecisionDialog = true
+                                                },
+                                                enabled = !detailLoading,
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("Tolak") }
+                                        }
+                                    }
+                                    if (request.status != "PENDING") {
+                                        Text("Catatan keputusan: ${request.decisionReason}", color = Muted, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     val grossPaidForDetail = detailPayments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
                     val totalRefundForDetail = detailRefunds.fold(0L) { total, refund -> Math.addExact(total, refund.amountRupiah) }
                     val paidForDetail = Math.subtractExact(grossPaidForDetail, totalRefundForDetail)
@@ -1049,10 +1094,33 @@ private fun TransactionScreen(
                     if (detailMessage.isNotBlank()) {
                         Text(detailMessage, color = if (detailMessage.contains("berhasil")) Green else Color(0xFFB34F48), fontSize = 12.sp)
                     }
-                    val canApproveRefund = actor.role in setOf(
-                        com.luckybathgrooming.pos.security.StaffRole.ADMIN,
-                        com.luckybathgrooming.pos.security.StaffRole.CREATOR
-                    )
+
+                    if (actor.role == com.luckybathgrooming.pos.security.StaffRole.KASIR &&
+                        selectedTransaction.status != "CANCELLED" && paidForDetail > 0L
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                refundRequestCancelBill = false
+                                refundRequestAmount = ""
+                                refundRequestReference = ""
+                                refundRequestReason = ""
+                                showRefundRequestDialog = true
+                            },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Ajukan refund ke Admin") }
+                        OutlinedButton(
+                            onClick = {
+                                refundRequestCancelBill = true
+                                refundRequestAmount = paidForDetail.toString()
+                                refundRequestReference = ""
+                                refundRequestReason = ""
+                                showRefundRequestDialog = true
+                            },
+                            enabled = !detailLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Ajukan pembatalan bill + refund penuh") }
+                    }
                     if (canApproveRefund && selectedTransaction.status != "CANCELLED" && paidForDetail > 0L) {
                         OutlinedButton(
                             onClick = { showRefundDialog = true },
