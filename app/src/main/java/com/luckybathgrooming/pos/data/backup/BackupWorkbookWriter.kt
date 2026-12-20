@@ -23,7 +23,7 @@ class BackupWorkbookWriter(
     private val database: PosDatabase
 ) {
     private val sheets = linkedMapOf(
-        "BackupInfo" to "SELECT 1 AS formatVersion, 18 AS databaseVersion, ${System.currentTimeMillis()} AS createdAtEpochMillis",
+        "BackupInfo" to "SELECT 1 AS formatVersion, 18 AS databaseVersion, __NOW__ AS createdAtEpochMillis",
         "StaffDirectory" to "SELECT userId, username, displayName, role, active, createdAtEpochMillis, updatedAtEpochMillis FROM staff_users",
         "Customers" to "SELECT * FROM customers",
         "Cats" to "SELECT * FROM cats",
@@ -50,7 +50,7 @@ class BackupWorkbookWriter(
         val snapshotSheets = database.withTransaction {
             val sqlite = database.openHelper.readableDatabase
             tableRows.map { entry ->
-                val cursor = sqlite.query(entry.value)
+                val cursor = sqlite.query(entry.value.replace("__NOW__", System.currentTimeMillis().toString()))
                 try {
                     sheetXml(cursor)
                 } finally {
