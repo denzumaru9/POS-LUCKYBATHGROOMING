@@ -46,7 +46,8 @@ fun BackupManagementScreen(
     actor: AuthenticatedUser,
     repository: BackupWorkbookRepository,
     restorer: BackupWorkbookRestorer,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRestoreCompleted: () -> Unit = onBack
 ) {
     val scope = rememberCoroutineScope()
     val jobs by repository.observeRecent().collectAsState(initial = emptyList())
@@ -210,6 +211,7 @@ fun BackupManagementScreen(
                                     repository.enqueueAfterMutation("RESTORE", restoredRows.toLong())
                                     message = "Restore selesai. $restoredRows baris data dipulihkan."
                                     restorePassword = ""
+                                    onRestoreCompleted()
                                 } catch (error: Exception) {
                                     message = error.message ?: "Restore gagal; transaksi pemulihan dibatalkan."
                                     restorePassword = ""
