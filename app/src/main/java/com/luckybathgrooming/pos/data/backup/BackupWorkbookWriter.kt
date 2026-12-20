@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
@@ -45,23 +46,27 @@ class BackupWorkbookWriter(
         val resolver = context.contentResolver
         val output = resolver.openOutputStream(destination, "wt")
             ?: throw IllegalStateException("Dokumen backup tidak dapat dibuka untuk ditulis.")
-        val sqlite = database.openHelper.readableDatabase
-        sqlite.query("PRAGMA wal_checkpoint(FULL)").close()
+        val tableRows = sheets.entries.toList()
+        val snapshotSheets = database.withTransaction {
+            val sqlite = database.openHelper.readableDatabase
+            tableRows.map { entry ->
+                val cursor = sqlite.query("SELECT * FROM ${entry.value}")
+                try {
+                    sheetXml(cursor)
+                } finally {
+                    cursor.close()
+                }
+            }
+        }
         output.use { raw ->
             ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
-                val tableRows = sheets.entries.toList()
                 addText(zip, "[Content_Types].xml", contentTypes(tableRows.size))
                 addText(zip, "_rels/.rels", rootRelationships())
                 addText(zip, "xl/workbook.xml", workbookXml(tableRows))
                 addText(zip, "xl/_rels/workbook.xml.rels", workbookRelationships(tableRows.size))
                 addText(zip, "xl/styles.xml", stylesXml())
-                tableRows.forEachIndexed { index, entry ->
-                    val cursor = sqlite.query("SELECT * FROM ${entry.value}")
-                    try {
-                        addText(zip, "xl/worksheets/sheet${index + 1}.xml", sheetXml(cursor))
-                    } finally {
-                        cursor.close()
-                    }
+                snapshotSheets.forEachIndexed { index, sheet ->
+                    addText(zip, "xl/worksheets/sheet${index + 1}.xml", sheet)
                 }
             }
         }
