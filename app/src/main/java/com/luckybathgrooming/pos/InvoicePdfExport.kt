@@ -103,6 +103,7 @@ fun InvoicePdfExportButton(
             enabled = lines.isNotEmpty()
         ) { Text("Cetak") }
     }
+    Text("Cetak memakai layanan cetak Android. Printer Bluetooth/thermal memerlukan driver atau print service yang kompatibel; koneksi ESC/POS langsung belum diaktifkan.", modifier = Modifier.fillMaxWidth())
     if (message.isNotBlank()) Text(message)
 }
 
