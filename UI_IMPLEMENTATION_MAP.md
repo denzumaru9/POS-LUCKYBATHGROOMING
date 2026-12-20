@@ -262,3 +262,6 @@ Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK pen
 - `FinanceReportScreen` menampilkan tagihan, jumlah transaksi, piutang dari cohort transaksi periode, penerimaan aktual berdasarkan tanggal pembayaran diterima, serta buku kas dan perubahan kas bersih secara terpisah.
 - Perbedaan tanggal transaksi dan tanggal penerimaan ditulis eksplisit pada catatan laporan agar nilai tagihan tidak disamakan dengan uang yang sudah diterima.
 - Laporan belum menjadi laba-rugi; HPP dan beban yang belum dipetakan ke sumber transaksi tidak boleh dianggap sebagai laba.
+
+
+- Review pengeluaran mendukung persetujuan dan penolakan; penolakan mewajibkan alasan dan menyimpan status, approver, waktu, serta audit event secara atomik.
