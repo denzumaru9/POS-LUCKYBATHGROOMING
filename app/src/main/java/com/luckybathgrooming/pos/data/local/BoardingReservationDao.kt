@@ -60,6 +60,9 @@ interface BoardingReservationDao {
     @Query("UPDATE boarding_reservations SET status = 'CANCELLED' WHERE reservationId = :id AND status = 'BOOKED'")
     suspend fun cancel(id: Long): Int
 
+    @Query("UPDATE boarding_reservations SET status = 'CHECKED_IN', linkedStayId = :stayId WHERE reservationId = :id AND status = 'BOOKED'")
+    suspend fun markCheckedIn(id: Long, stayId: Long): Int
+
     @Insert
     suspend fun insertAudit(event: AuditEventEntity): Long
 
