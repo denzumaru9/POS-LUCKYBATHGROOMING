@@ -10,6 +10,7 @@ import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
+import com.luckybathgrooming.pos.data.local.TransactionRefundEntity
 import com.luckybathgrooming.pos.data.local.paymentStatus
 import androidx.room.withTransaction
 import com.luckybathgrooming.pos.data.local.PosDatabase
@@ -136,6 +137,9 @@ class TransactionRepository(
 
     suspend fun getPayments(transactionId: Long): List<TransactionPaymentEntity> =
         transactionDao.getPayments(transactionId)
+
+    suspend fun getRefunds(transactionId: Long): List<TransactionRefundEntity> =
+        transactionDao.getRefunds(transactionId)
 
     suspend fun addPayment(
         transactionId: Long,
@@ -274,6 +278,116 @@ class TransactionRepository(
         }
         runCatching { onLocalMutation("BILL_UPDATED", updatedTransactionId) }
         return updatedTransactionId
+    }
+
+    suspend fun refundPayment(
+        transactionId: Long,
+        actor: AuthenticatedUser,
+        amountRupiah: Long,
+        method: String,
+        reference: String,
+        reason: String,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat menyetujui refund."
+        }
+        val refundId = transactionDao.refundTransactionAuthorized(
+            transactionId = transactionId,
+            amountRupiah = amountRupiah,
+            method = method,
+            reference = reference,
+            reason = reason,
+            actorUserId = actor.userId,
+            actorRole = actor.role.name,
+            nowEpochMillis = nowEpochMillis,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = transactionId,
+                eventType = "POS_REFUND_APPROVED",
+                details = "amount=$amountRupiah; method=$method",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        runCatching { onLocalMutation("BILL_REFUNDED", refundId) }
+        return refundId
+    }
+
+    suspend fun cancelBillWithFullRefund(
+        transactionId: Long,
+        actor: AuthenticatedUser,
+        refundMethod: String,
+        refundReference: String,
+        reason: String,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat membatalkan bill dan mengembalikan pembayaran."
+        }
+        require(transactionId > 0L && nowEpochMillis >= 0L && reason.isNotBlank()) {
+            "ID transaksi, waktu, dan alasan pembatalan wajib valid."
+        }
+        val refundedAmount = database.withTransaction {
+            val lines = transactionDao.getLines(transactionId)
+            val amount = transactionDao.cancelTransactionWithRefundAuthorized(
+                transactionId = transactionId,
+                refundMethod = refundMethod,
+                refundReference = refundReference,
+                reason = reason,
+                actorUserId = actor.userId,
+                actorRole = actor.role.name,
+                nowEpochMillis = nowEpochMillis,
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = transactionId,
+                    eventType = "POS_BILL_CANCELLED_WITH_REFUND",
+                    details = "reason=${reason.trim()}",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
+            )
+            val stockLines = lines.filter { it.inventoryProductId != null }.groupBy { it.inventoryProductId!! }
+            stockLines.forEach { (productId, productLines) ->
+                val costs = productLines.map { it.inventoryUnitCostSnapshotRupiah }.distinct()
+                require(costs.size == 1 && costs.single() > 0L) {
+                    "Snapshot modal product ID #$productId tidak konsisten; pembatalan stok dibatalkan."
+                }
+                val quantity = productLines.fold(0L) { total, line ->
+                    Math.addExact(total, line.quantity.toLong())
+                }
+                val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                stockDao.restoreCancelledSaleAuthorized(
+                    actorId = actor.userId,
+                    actorRole = actor.role.name,
+                    productId = productId,
+                    quantity = quantity,
+                    unitCostSnapshotRupiah = costs.single(),
+                    transactionId = transactionId,
+                    now = nowEpochMillis,
+                    audit = AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = transactionId,
+                        eventType = "INVENTORY_STOCK_RESTORED_AFTER_REFUNDED_CANCEL",
+                        details = "productId=$productId; qty=$quantity",
+                        occurredAtEpochMillis = nowEpochMillis
+                    )
+                )
+            }
+            amount
+        }
+        runCatching { onLocalMutation("BILL_CANCELLED_WITH_REFUND", transactionId) }
+        return refundedAmount
+    }
+
+    suspend fun getRefunds(transactionId: Long): List<TransactionRefundEntity> =
+        transactionDao.getRefunds(transactionId)
+
+    suspend fun getNetPaidAmount(transactionId: Long): Long {
+        val received = transactionDao.getPayments(transactionId).fold(0L) { total, payment ->
+            Math.addExact(total, payment.amount)
+        }
+        return Math.subtractExact(received, transactionDao.getRefundTotal(transactionId))
     }
 
     suspend fun cancelUnpaidBill(
