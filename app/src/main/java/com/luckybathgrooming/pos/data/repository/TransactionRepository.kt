@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.data.local.TransactionDao
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.TransactionRefundEntity
+import com.luckybathgrooming.pos.data.local.TransactionRefundRequestEntity
 import com.luckybathgrooming.pos.data.local.paymentStatus
 import androidx.room.withTransaction
 import com.luckybathgrooming.pos.data.local.PosDatabase
@@ -279,6 +280,181 @@ class TransactionRepository(
         runCatching { onLocalMutation("BILL_UPDATED", updatedTransactionId) }
         return updatedTransactionId
     }
+
+    suspend fun requestRefund(
+        transactionId: Long,
+        actor: AuthenticatedUser,
+        amountRupiah: Long,
+        method: String,
+        reference: String,
+        reason: String,
+        cancelBillAfterApproval: Boolean,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(
+            com.luckybathgrooming.pos.security.StaffRole.ADMIN,
+            com.luckybathgrooming.pos.security.StaffRole.CREATOR,
+            com.luckybathgrooming.pos.security.StaffRole.KASIR
+        )) { "Role tidak diizinkan mengajukan refund." }
+        val requestId = transactionDao.createRefundRequestAuthorized(
+            transactionId = transactionId,
+            amountRupiah = amountRupiah,
+            method = method,
+            reference = reference,
+            reason = reason,
+            cancelBillAfterApproval = cancelBillAfterApproval,
+            actorUserId = actor.userId,
+            actorRole = actor.role.name,
+            nowEpochMillis = nowEpochMillis,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = transactionId,
+                eventType = "POS_REFUND_REQUESTED",
+                details = "amount=$amountRupiah; cancelBill=$cancelBillAfterApproval",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        runCatching { onLocalMutation("REFUND_REQUESTED", requestId) }
+        return requestId
+    }
+
+    suspend fun approveRefundRequest(
+        requestId: Long,
+        actor: AuthenticatedUser,
+        decisionReason: String,
+        nowEpochMillis: Long
+    ): Long {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat menyetujui permintaan refund."
+        }
+        require(decisionReason.isNotBlank() && nowEpochMillis >= 0L) { "Catatan persetujuan wajib diisi." }
+        val result = database.withTransaction {
+            val request = transactionDao.getRefundRequest(requestId)
+                ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
+            require(request.status == "PENDING") { "Permintaan refund sudah diproses." }
+            require(request.requestedByUserId != actor.userId) { "Pemohon tidak boleh menyetujui permintaannya sendiri." }
+            val refundId: Long
+            if (request.cancelBillAfterApproval) {
+                val lines = transactionDao.getLines(request.transactionId)
+                val refundedAmount = transactionDao.cancelTransactionWithRefundAuthorized(
+                    transactionId = request.transactionId,
+                    refundMethod = request.method,
+                    refundReference = request.reference,
+                    reason = request.reason,
+                    actorUserId = actor.userId,
+                    actorRole = actor.role.name,
+                    nowEpochMillis = nowEpochMillis,
+                    audit = AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = request.transactionId,
+                        eventType = "POS_BILL_CANCELLED_WITH_REFUND",
+                        details = "refundRequestId=$requestId; reason=${request.reason}",
+                        occurredAtEpochMillis = nowEpochMillis
+                    )
+                )
+                require(refundedAmount == request.requestedAmountRupiah) {
+                    "Pembayaran bersih berubah sejak permintaan dibuat. Permintaan harus diajukan ulang."
+                }
+                val stockLines = lines.filter { it.inventoryProductId != null }.groupBy { it.inventoryProductId!! }
+                stockLines.forEach { (productId, productLines) ->
+                    val costs = productLines.map { it.inventoryUnitCostSnapshotRupiah }.distinct()
+                    require(costs.size == 1 && costs.single() > 0L) {
+                        "Snapshot modal product ID #$productId tidak konsisten; persetujuan dibatalkan."
+                    }
+                    val quantity = productLines.fold(0L) { total, line ->
+                        Math.addExact(total, line.quantity.toLong())
+                    }
+                    val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
+                    stockDao.restoreCancelledSaleAuthorized(
+                        actorId = actor.userId,
+                        actorRole = actor.role.name,
+                        productId = productId,
+                        quantity = quantity,
+                        unitCostSnapshotRupiah = costs.single(),
+                        transactionId = request.transactionId,
+                        now = nowEpochMillis,
+                        audit = AuditEventEntity(
+                            actorUserId = actor.userId,
+                            subjectUserId = request.transactionId,
+                            eventType = "INVENTORY_STOCK_RESTORED_AFTER_REFUNDED_CANCEL",
+                            details = "refundRequestId=$requestId; productId=$productId; qty=$quantity",
+                            occurredAtEpochMillis = nowEpochMillis
+                        )
+                    )
+                }
+                refundId = refundedAmount
+            } else {
+                refundId = transactionDao.refundTransactionAuthorized(
+                    transactionId = request.transactionId,
+                    amountRupiah = request.requestedAmountRupiah,
+                    method = request.method,
+                    reference = request.reference,
+                    reason = request.reason,
+                    actorUserId = actor.userId,
+                    actorRole = actor.role.name,
+                    nowEpochMillis = nowEpochMillis,
+                    audit = AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = request.transactionId,
+                        eventType = "POS_REFUND_APPROVED",
+                        details = "refundRequestId=$requestId",
+                        occurredAtEpochMillis = nowEpochMillis
+                    )
+                )
+            }
+            transactionDao.decideRefundRequestAuthorized(
+                requestId = requestId,
+                status = "APPROVED",
+                actorUserId = actor.userId,
+                actorRole = actor.role.name,
+                nowEpochMillis = nowEpochMillis,
+                decisionReason = decisionReason,
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = request.transactionId,
+                    eventType = "POS_REFUND_REQUEST_APPROVED",
+                    details = "requestId=$requestId; refundResult=$refundId",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
+            )
+            refundId
+        }
+        runCatching { onLocalMutation("REFUND_REQUEST_APPROVED", requestId) }
+        return result
+    }
+
+    suspend fun rejectRefundRequest(
+        requestId: Long,
+        actor: AuthenticatedUser,
+        decisionReason: String,
+        nowEpochMillis: Long
+    ) {
+        requireCurrentSession(actor)
+        require(actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)) {
+            "Hanya Admin/Creator yang dapat menolak permintaan refund."
+        }
+        transactionDao.decideRefundRequestAuthorized(
+            requestId = requestId,
+            status = "REJECTED",
+            actorUserId = actor.userId,
+            actorRole = actor.role.name,
+            nowEpochMillis = nowEpochMillis,
+            decisionReason = decisionReason,
+            audit = AuditEventEntity(
+                actorUserId = actor.userId,
+                subjectUserId = null,
+                eventType = "POS_REFUND_REQUEST_REJECTED",
+                details = "requestId=$requestId; reason=${decisionReason.trim()}",
+                occurredAtEpochMillis = nowEpochMillis
+            )
+        )
+        runCatching { onLocalMutation("REFUND_REQUEST_REJECTED", requestId) }
+    }
+
+    suspend fun getRefundRequests(transactionId: Long): List<TransactionRefundRequestEntity> =
+        transactionDao.getRefundRequests(transactionId)
 
     suspend fun refundPayment(
         transactionId: Long,
