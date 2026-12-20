@@ -6,6 +6,7 @@ import android.net.Uri
 import android.database.sqlite.SQLiteDatabase
 import com.luckybathgrooming.pos.data.local.AuditEventEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.POS_DATABASE_VERSION
 import com.luckybathgrooming.pos.security.AuthRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
@@ -115,7 +116,7 @@ class BackupWorkbookRestorer(
             }
 
             val snapshot = withContext(Dispatchers.IO) { reader.read(sourceCopy) }
-            require(snapshot.formatVersion == 1 && snapshot.databaseVersion == 18) {
+            require(snapshot.formatVersion == 1 && snapshot.databaseVersion == POS_DATABASE_VERSION) {
                 "Versi backup tidak cocok dengan skema aplikasi saat ini. Restore dibatalkan."
             }
             require(snapshot.sheets.keys.containsAll(listOf("BackupInfo", "StaffDirectory") + sheetToTable.keys)) {
@@ -173,7 +174,7 @@ class BackupWorkbookRestorer(
                         actorUserId = actor.userId,
                         subjectUserId = null,
                         eventType = "BACKUP_RESTORED",
-                        details = "restoredRows=$restoredRows; sourceFormat=1; sourceDatabaseVersion=18",
+                        details = "restoredRows=$restoredRows; sourceFormat=1; sourceDatabaseVersion=$POS_DATABASE_VERSION",
                         occurredAtEpochMillis = nowEpochMillis
                     )
                 )
