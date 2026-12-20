@@ -253,6 +253,34 @@ class AuthRepository(
         }
     }
 
+    /** Re-authenticates an active manager for restore and other destructive local operations. */
+    suspend fun verifyManagerPassword(
+        actor: AuthenticatedUser,
+        password: CharArray,
+        now: Long
+    ) {
+        try {
+            require(now >= 0L) { "Waktu autentikasi ulang tidak valid." }
+            val verified = database.withTransaction {
+                val user = dao.findById(actor.userId) ?: return@withTransaction false
+                val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+                if (!isCurrentSession(actor) || !user.active || role != actor.role ||
+                    role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR)
+                ) return@withTransaction false
+                val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
+                val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
+                MessageDigest.isEqual(expected, derive(password, salt))
+            }
+            if (!verified) {
+                recordAudit("SENSITIVE_ACTION_REAUTH_FAILED", now, actorId = actor.userId, subjectId = actor.userId)
+                throw IllegalArgumentException("Autentikasi ulang gagal. Periksa kata sandi dan sesi Admin.")
+            }
+            recordAudit("SENSITIVE_ACTION_REAUTHENTICATED", now, actorId = actor.userId, subjectId = actor.userId)
+        } finally {
+            password.fill('\\u0000')
+        }
+    }
+
     suspend fun changePassword(
         actor: AuthenticatedUser,
         targetUserId: Long,
