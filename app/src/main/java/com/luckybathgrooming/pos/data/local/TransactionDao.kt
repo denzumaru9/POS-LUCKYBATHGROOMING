@@ -7,6 +7,14 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+
+data class DashboardDailySummary(
+    val omzetRupiah: Long,
+    val transactionCount: Int,
+    val groomingRupiah: Long,
+    val boardingRupiah: Long
+)
+
 @Dao
 interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -199,6 +207,24 @@ interface TransactionDao {
         insertAuditEvent(audit.copy(subjectUserId = transactionId))
         return transactionId
     }
+
+
+    @Query("""
+        SELECT
+            COALESCE((SELECT SUM(totalAmount) FROM pos_transactions
+                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive), 0) AS omzetRupiah,
+            (SELECT COUNT(*) FROM pos_transactions
+                WHERE createdAtEpochMillis >= :startInclusive AND createdAtEpochMillis < :endExclusive) AS transactionCount,
+            COALESCE((SELECT SUM(l.lineTotalSnapshot) FROM transaction_lines l
+                INNER JOIN pos_transactions t ON t.transactionId = l.transactionId
+                WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
+                  AND UPPER(l.category) = 'GROOMING'), 0) AS groomingRupiah,
+            COALESCE((SELECT SUM(l.lineTotalSnapshot) FROM transaction_lines l
+                INNER JOIN pos_transactions t ON t.transactionId = l.transactionId
+                WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
+                  AND UPPER(l.category) = 'PENITIPAN'), 0) AS boardingRupiah
+    """)
+    fun observeDashboardDailySummary(startInclusive: Long, endExclusive: Long): Flow<DashboardDailySummary>
 
     @Query("SELECT * FROM pos_transactions ORDER BY createdAtEpochMillis DESC")
     fun observeTransactions(): Flow<List<PosTransactionEntity>>
