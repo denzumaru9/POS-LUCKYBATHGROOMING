@@ -1,7 +1,7 @@
 LUCKYPET POS — ROADMAP RINGKAS
 Repo: denzumaru9/POS-LUCKYBATHGROOMING
 Branch kerja aktif: feature/android-ui-foundation
-HEAD terakhir saat pembaruan status implementasi: e09924d4914b6d632c44ccedccd8c446cd023538
+HEAD terakhir saat pembaruan status implementasi: 6d0fa51a9a32ad7c3c983c00eed0c7e40badf39d
 
 ACUAN
 - ROADMAP.md = roadmap terperinci, aturan bisnis, dependency dan acceptance gate.
@@ -13,17 +13,17 @@ TAHAP 2 — Fondasi Android: AKTIF, BELUM LULUS ACCEPTANCE.
 TAHAP 3 — Database lokal dan keamanan: implementasi bertahap; audit integrasi, migrasi, otorisasi dan acceptance tetap diperlukan.
 TAHAP 4 — Master data: parsial; fokus lanjutan setelah Tahap 2.
 TAHAP 5 — Modul item Grooming: transaksi gabungan, snapshot, pembayaran lanjutan, dan ekspor faktur PDF dasar terhubung; profil usaha, template lengkap, printer, dan acceptance tersisa.
-TAHAP 6 — Modul item Penitipan: check-in/checkout, snapshot tarif, bill POS, reservasi masa depan, validasi bentrok/kapasitas, konversi reservasi ke check-in, dan audit terhubung; reschedule, DP reservasi, dan acceptance tersisa.
+TAHAP 6 — Modul item Penitipan: check-in/checkout, snapshot tarif, bill POS, reservasi masa depan, validasi bentrok/kapasitas, konversi reservasi ke check-in, reschedule Admin/Creator, dan audit terhubung; DP khusus reservasi dan acceptance tersisa.
 TAHAP 7 — Keuangan dan kas: implementasi parsial; ledger pengeluaran/modal, approval/rejection pengajuan Kasir, dan laporan penerimaan dasar terhubung; rekonsiliasi/bukti/acceptance tersisa.
 TAHAP 8 — Kalender dan okupansi: kalender bulanan menampilkan stay dan reservasi aktif; okupansi kamar aktif terhubung; sinkronisasi perubahan jadwal dan acceptance tersisa.
 TAHAP 9 — Pengupahan dan Kasbon Karyawan: implementasi parsial; data karyawan, upah harian, ledger, pembayaran, kasbon/cicilan dan audit terhubung; absensi, integrasi sumber HPP/ongkos, saldo defisit carry-forward dan acceptance tersisa.
 TAHAP 10 — Dashboard dan laporan: dashboard harian, tagihan/piutang, penerimaan, buku kas per periode, ekspor CSV, serta hasil operasional terukur berbasis pendapatan kategori + snapshot HPP Grooming/Penitipan + beban terposting terhubung; laba-rugi final masih belum mencakup HPP persediaan, pajak, penyusutan, dan alokasi payroll per karyawan.
-TAHAP 11 — Backup, restore, dan ketahanan offline: acceptance belum terpenuhi.
+TAHAP 11 — Backup, restore, dan ketahanan offline: ekspor workbook XLSX lokal otomatis pasca-mutasi, antrean retry, SAF, status, serta WorkManager sudah diimplementasikan parsial; restore tervalidasi, backup-before-restore, rollback, uninstall/reinstall, dan acceptance tersisa.
 TAHAP 12 — Pengujian penerimaan dan rilis APK: tahap akhir; belum terpenuhi.
 
 MODE KERJA SAAT INI: implementasi kode seluruh tahap; seluruh tes dan build APK ditunda atas instruksi pemilik sampai diminta. Acceptance belum dinyatakan lulus.
 
-FOKUS IMPLEMENTASI BERIKUTNYA: integrasi payroll tanpa mengarang alokasi karyawan, laporan laba-rugi final termasuk HPP persediaan, profil usaha/printer, backup/restore, dan audit lintas-tahap.
+FOKUS IMPLEMENTASI BERIKUTNYA: restore workbook aman dengan validasi/backup-before-restore/rollback, integrasi payroll yang tersisa tanpa mengarang alokasi karyawan, laporan laba-rugi final termasuk HPP persediaan, profil usaha/printer, dan audit lintas-tahap.
 Acceptance Tahap 2:
 1. CI compile pada SHA yang tepat dan full JVM suite di checkpoint logic/DB.
 2. Debug APK dibangun pada checkpoint.
