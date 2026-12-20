@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `eda569875a6f7e71bde566cea622d85491e4ba63`
-- Commit dokumentasi roadmap terakhir: `0da8603074b291e08c78df7d7d6454b4807ad030`
+- HEAD implementasi terakhir saat baseline diperbarui: `42ef7c411d8c6764f77fd8519e720d7952cd2cdd`
+- Commit dokumentasi roadmap terakhir: `4d3872811e6bc780240d99774816982d6d8bb0bb`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -89,7 +89,8 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - `FinanceReportDao.kt` + `FinanceReportScreen.kt` menampilkan modal barang terjual berdasarkan product ID secara terpisah dari hasil operasional terukur; belum diakui sebagai HPP final sampai kebijakan akuntansi disahkan.
 - `PosDatabase.kt`: schema v19 dan `MIGRATION_18_19` menambahkan inventory_products, inventory_movements, dan kolom snapshot inventory pada transaction_lines. `PosAppContainer.kt` menghubungkan repositori.
 - Backup/restore XLSX diperbarui agar menyertakan InventoryProducts dan InventoryMovements, validasi skema v19, serta urutan pemulihan foreign-key.
-- Gap kritis sebelum fitur pembatalan bill diaktifkan: reversal stok untuk pembatalan/refund belum tersedia. Jangan membatalkan/menghapus bill barang langsung melalui database. Stock adjustment/write-off/retur pembelian juga belum tersedia.
+- `TransactionDao.kt` + `TransactionRepository.kt` + `InventoryDao.kt` + `MainActivity.kt`: Admin/Creator dapat membatalkan bill UNPAID tanpa pembayaran dengan alasan wajib. Status CANCELLED, audit, dan reversal semua product ID tersimpan atomik; product lot inactive pun dapat menerima reversal. Bill PARTIAL/PAID tetap terkunci karena refund memerlukan alur persetujuan dan pencatatan uang keluar tersendiri.
+- Gap: refund bill PARTIAL/PAID dan kebijakan stok untuk barang yang benar-benar dikembalikan belum tersedia. Stock adjustment/write-off/retur pembelian juga belum tersedia. Jangan membatalkan/menghapus bill barang langsung melalui database.
 - Belum ada tes/build/CI untuk modul ini; pengujian tetap ditunda sesuai instruksi.
 
 ### Hasil operasional terukur (implementasi baru)
