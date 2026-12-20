@@ -1,6 +1,5 @@
 package com.luckybathgrooming.pos
 
-import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -13,10 +12,8 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
-import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
-import android.print.PrintManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.luckybathgrooming.pos.data.local.BusinessProfileEntity
+import com.luckybathgrooming.pos.data.printer.AndroidPrintFrameworkPrinter
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
@@ -83,24 +81,13 @@ fun InvoicePdfExportButton(
         ) { Text("Simpan PDF") }
         OutlinedButton(
             onClick = {
-                val activity = context as? Activity
-                val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
-                if (activity == null || printManager == null) {
-                    message = "Layanan cetak Android tidak tersedia pada perangkat ini."
-                } else {
-                    runCatching {
-                        val attributes = PrintAttributes.Builder()
-                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                            .setResolution(PrintAttributes.Resolution("LuckyPet", "300 dpi", 300, 300))
-                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                            .build()
-                        printManager.print(
-                            "LuckyPet-${transaction.transactionCode}",
-                            InvoicePrintAdapter(context, transaction, lines, payments, profile),
-                            attributes
-                        )
-                    }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
-                }
+                runCatching {
+                    AndroidPrintFrameworkPrinter().print(
+                        context = context,
+                        jobName = "LuckyPet-${transaction.transactionCode}",
+                        adapter = InvoicePrintAdapter(context, transaction, lines, payments, profile)
+                    )
+                }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
             },
             modifier = Modifier.weight(1f),
             enabled = lines.isNotEmpty()
