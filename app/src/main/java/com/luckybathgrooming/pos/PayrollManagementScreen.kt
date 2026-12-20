@@ -153,7 +153,7 @@ fun PayrollManagementScreen(
                         Text("Tambah komponen upah", fontWeight = FontWeight.Bold)
                         OutlinedButton(onClick = { menu = "component" }) { Text("Komponen: $componentType") }
                         DropdownMenu(expanded = menu == "component", onDismissRequest = { menu = "" }) {
-                            listOf("UPAH_HARIAN", "HPP_GROOMING", "HPP_PENITIPAN", "ONGKOS_ANTAR_JEMPUT", "PENYESUAIAN").forEach {
+                            listOf("HPP_GROOMING", "HPP_PENITIPAN", "ONGKOS_ANTAR_JEMPUT", "PENYESUAIAN").forEach {
                                 DropdownMenuItem(text = { Text(it) }, onClick = { componentType = it; menu = "" })
                             }
                         }
