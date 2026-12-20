@@ -192,7 +192,7 @@ fun BackupManagementScreen(
         AlertDialog(
             onDismissRequest = { if (!busy) confirmRestore = false },
             title = { Text("Konfirmasi pemulihan data") },
-            text = { Text("Seluruh data bisnis lokal yang ada akan diganti dengan isi workbook. Backup kondisi saat ini dibuat terlebih dahulu. Akun dan kata sandi perangkat tidak diganti. Lanjutkan?") },
+            text = { Text("Data bisnis lokal akan diganti dengan isi workbook. Backup kondisi saat ini dibuat lebih dahulu; audit lama dipertahankan dan riwayat dari workbook digabung tanpa menggandakan event identik. Akun dan kata sandi perangkat tidak diganti. Lanjutkan?") },
             confirmButton = {
                 TextButton(
                     enabled = !busy,
