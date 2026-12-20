@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `cc1a15772ada754ee45e94549c0a2debcb136a8e`
-- Commit dokumentasi roadmap terakhir: `974d0d298eb3ddbe563d4958c73b4cde6cafdc05`
+- HEAD implementasi terakhir saat baseline diperbarui: `d0610a5a97a577820b79b0acbf7502e1697c4b06`
+- Commit dokumentasi roadmap terakhir: `d0610a5a97a577820b79b0acbf7502e1697c4b06`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -62,6 +62,23 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - `ROADMAP.md` dan `roadmap.txt` diperbarui agar status Tahap 6 dan 8 mencerminkan implementasi parsial ini.
 - Sisa Tahap 6/8: reschedule/perubahan tanggal reservasi, DP reservasi bila diperlukan oleh alur bisnis, sinkronisasi seluruh perubahan jadwal, dan acceptance (tetap ditunda).
 
+### Reservasi: reschedule Admin/Creator (implementasi baru)
+- `BoardingReservationDao.kt`: `rescheduleAuthorized` memvalidasi aktor aktif Admin/Creator, reservasi BOOKED, konflik kucing, stay aktif, dan kapasitas kamar pada rentang baru; audit denial/sukses ditulis atomik.
+- `BoardingReservationRepository.kt` menegakkan tanggal baru valid dan tidak di masa lalu; tarif snapshot awal tidak berubah.
+- `BoardingReservationScreen.kt` menampilkan input tanggal baru dan aksi simpan khusus Admin/Creator.
+- DP khusus reservasi belum tersedia; jangan menghitung otomatis kelebihan/kekurangan pembayaran atau refund untuk alur reservasi yang belum memiliki pembayaran.
+
+### Backup workbook otomatis (Tahap 11 — implementasi parsial)
+- File baru `data/backup/BackupWorkbookWriter.kt` membentuk XLSX (Open XML/ZIP) lokal dari snapshot konsisten Room. Menulis file sementara di cache, baru menyalin ke URI dokumen SAF yang dipilih.
+- Workbook memiliki sheet customer, cats, transaksi, transaction lines, payments, finance entries, audit, service catalog, HPP/tarif/kamar, stay/reservasi, employee, advance/repayment, wage ledger, dan wage payouts. `staff_users` sengaja tidak diekspor agar salt/hash password tidak tersebar.
+- File baru `data/backup/BackupWorkbookRepository.kt` mengelola URI SAF, antrean `backup_jobs`, status WAITING_DESTINATION/PENDING/RETRY/COMPLETED, retry, mutex ekspor, dan validasi sesi Admin/Creator untuk pengaturan tujuan/ekspor manual.
+- File baru `data/backup/BackupExportWorker.kt` + dependency WorkManager menjalankan retry persisten saat aplikasi tidak berada di foreground.
+- File baru `BackupManagementScreen.kt` terhubung di `MainActivity.kt`; hanya menu Admin/Creator yang menampilkan kontrol pemilihan workbook, ekspor manual, status dan retry.
+- Hook backup pasca-mutasi ditambahkan ke `TransactionRepository.kt` (bill, pembayaran, append item), `CustomerCatRepository.kt` (customer/kucing), `FinanceEntryRepository.kt` (buku kas/approval), `PayrollRepository.kt`, `BoardingStayRepository.kt`, dan `BoardingReservationRepository.kt`. `PosAppContainer.kt` memasang callback. Jika tidak ada tujuan, job disimpan WAITING_DESTINATION; memilih tujuan memicu retry.
+- `BackupJobDao.kt` menyediakan job pending/recent. `app/build.gradle.kts` menambahkan WorkManager 2.10.1.
+- Batasan: restore tervalidasi belum diimplementasikan; belum ada backup-before-restore, pemetaan ulang identitas staf, rollback, atau verifikasi uninstall/reinstall. Tahap 11 tetap parsial, bukan selesai.
+- Risiko yang belum diuji: kompatibilitas workbook dengan aplikasi spreadsheet, izin SAF setelah restart/reinstall, retry provider yang gagal, dan performa workbook saat data membesar. Seluruh tes/build tetap ditunda.
+
 ### Hasil operasional terukur (implementasi baru)
 - `FinanceReportDao.kt`: `ProfitLossSummary` dan query Room untuk pendapatan per kategori dari item bill, HPP Grooming/Penitipan berdasarkan snapshot numerik transaksi, jumlah transaksi, dan beban operasional terposting pada rentang periode.
 - `FinanceReportScreen.kt`: menampilkan pendapatan Grooming/Penitipan/item lain, total pendapatan, HPP snapshot, beban terposting, serta hasil operasional terukur; ekspor CSV juga menyertakan rincian ini.
@@ -86,10 +103,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 2. Payroll: sambungkan sumber HPP Grooming/Penitipan dan ongkos pickup ke ledger berdasarkan aturan transaksi yang telah disetujui; implementasikan defisit upah harian carry-forward sesuai `SYSTEM_FLOW.md`; absensi dan kebijakan hari kerja perlu mengikuti spesifikasi yang sudah ada, jangan mengarang aturan.
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
 4. Laporan: hasil operasional terukur sudah ditambahkan dari pendapatan kategori, HPP snapshot Grooming/Penitipan, dan beban terposting; lanjutkan HPP persediaan, pajak, penyusutan, alokasi payroll, dan rekonsiliasi sebelum menyebutnya laba-rugi final.
-5. Reservasi penitipan: implementasi dasar sudah masuk (reservasi, konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); lanjutkan reschedule, DP reservasi bila dibutuhkan, dan audit integrasi jadwal.
+5. Reservasi penitipan: implementasi dasar dan reschedule Admin/Creator sudah masuk (konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); DP khusus reservasi dan audit integrasi masih tersisa.
 6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
 7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
-8. Backup/restore offline: audit `BackupJobDao.kt`, `BackupJobEntity.kt`, repository/worker, URI permission, validasi file, schema/migrasi, relasi, backup sebelum restore, rollback aman, dan audit. Saat ini keberadaan tabel/job saja bukan fitur backup/restore lengkap.
+8. Backup/restore offline: ekspor XLSX otomatis, antrean, SAF, WorkManager, status, dan hook mutasi sudah masuk parsial. Lanjutkan restore XLSX tervalidasi, backup-before-restore, pemetaan ID akun/staf, transaksi rollback, audit, dan verifikasi uninstall/reinstall.
 9. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
 10. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
 11. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
