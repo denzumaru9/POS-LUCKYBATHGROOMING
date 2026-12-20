@@ -372,12 +372,13 @@ private fun DashboardScreen(
         Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text("Point of Sale • Pet Care Management", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompactMetric("Omzet hari ini", if (showFinancials) Rupiah.format(summary.omzetRupiah) else "Terbatas", Modifier.weight(1f))
+            CompactMetric("Omzet bersih hari ini", if (showFinancials) Rupiah.format(summary.netOmzetRupiah) else "Terbatas", Modifier.weight(1f))
             CompactMetric("Transaksi", if (showFinancials) summary.transactionCount.toString() else "Terbatas", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactMetric("Grooming", if (showFinancials) Rupiah.format(summary.groomingRupiah) else "Terbatas", Modifier.weight(1f))
             CompactMetric("Penitipan", if (showFinancials) Rupiah.format(summary.boardingRupiah) else "Terbatas", Modifier.weight(1f))
+            CompactMetric("Refund hari ini", if (showFinancials) Rupiah.format(summary.refundRupiah) else "Terbatas", Modifier.weight(1f))
         }
         CompactAction("Transaksi Baru", "Buat bill gabungan", Icons.Default.PointOfSale) { onModuleClick("Transaksi baru") }
         CompactAction("Customer & Kucing", "Cari atau daftarkan customer", Icons.Default.Pets) { onModuleClick("Customer & kucing") }
