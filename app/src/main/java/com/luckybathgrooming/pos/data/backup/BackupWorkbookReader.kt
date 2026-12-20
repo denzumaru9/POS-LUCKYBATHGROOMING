@@ -1,6 +1,7 @@
 package com.luckybathgrooming.pos.data.backup
 
 import android.util.Xml
+import com.luckybathgrooming.pos.data.local.POS_DATABASE_VERSION
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.util.zip.ZipFile
@@ -44,6 +45,7 @@ class BackupWorkbookReader {
             val databaseVersion = info["databaseVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi database backup tidak valid.")
             require(formatVersion == 1) { "Versi format backup tidak didukung." }
+            require(databaseVersion == POS_DATABASE_VERSION) { "Versi skema database backup tidak cocok." }
             return BackupWorkbookSnapshot(formatVersion, databaseVersion, parsed)
         }
     }
