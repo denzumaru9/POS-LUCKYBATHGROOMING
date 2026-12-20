@@ -39,6 +39,8 @@ class BackupWorkbookWriter(
         "BoardingRooms" to "SELECT * FROM boarding_rooms",
         "BoardingStays" to "SELECT * FROM boarding_stays",
         "Reservations" to "SELECT * FROM boarding_reservations",
+        "InventoryProducts" to "SELECT * FROM inventory_products",
+        "InventoryMovements" to "SELECT * FROM inventory_movements",
         "Employees" to "SELECT * FROM employees",
         "Advances" to "SELECT * FROM employee_advances",
         "AdvanceRepayments" to "SELECT * FROM employee_advance_repayments",
