@@ -519,15 +519,15 @@ abstract class PosDatabase : RoomDatabase() {
                         transactionId INTEGER NOT NULL,
                         requestedAmountRupiah INTEGER NOT NULL,
                         method TEXT NOT NULL,
-                        reference TEXT NOT NULL DEFAULT '',
+                        reference TEXT NOT NULL,
                         reason TEXT NOT NULL,
-                        cancelBillAfterApproval INTEGER NOT NULL DEFAULT 0,
+                        cancelBillAfterApproval INTEGER NOT NULL,
                         requestedByUserId INTEGER NOT NULL,
-                        status TEXT NOT NULL DEFAULT 'PENDING',
+                        status TEXT NOT NULL,
                         requestedAtEpochMillis INTEGER NOT NULL,
                         decidedByUserId INTEGER,
                         decidedAtEpochMillis INTEGER,
-                        decisionReason TEXT NOT NULL DEFAULT '',
+                        decisionReason TEXT NOT NULL,
                         FOREIGN KEY(transactionId) REFERENCES pos_transactions(transactionId) ON UPDATE NO ACTION ON DELETE RESTRICT
                     )"""
                 )
