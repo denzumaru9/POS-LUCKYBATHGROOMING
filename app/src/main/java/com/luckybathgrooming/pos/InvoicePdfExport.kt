@@ -232,29 +232,44 @@ private object InvoicePdfWriter {
             y += 22f
 
             canvas.drawText("No", 32f, y, bold)
-            canvas.drawText("Kode", 58f, y, bold)
-            canvas.drawText("Nama item / kucing", 118f, y, bold)
-            canvas.drawText("Qty", 354f, y, bold)
-            canvas.drawText("Harga", 394f, y, bold)
-            canvas.drawText("Jumlah", 495f, y, bold)
+            canvas.drawText("Kode", 55f, y, bold)
+            canvas.drawText("Nama item / kucing", 112f, y, bold)
+            canvas.drawText("Satuan", 304f, y, bold)
+            canvas.drawText("Qty", 355f, y, bold)
+            canvas.drawText("Harga", 400f, y, bold)
+            canvas.drawText("Jumlah", 500f, y, bold)
             y += 10f
             canvas.drawLine(32f, y, 563f, y, regular)
             y += 20f
 
             lines.forEachIndexed { index, line ->
                 val item = (line.itemNameSnapshot + (line.catNameSnapshot?.let { " • $it" } ?: ""))
-                    .let { if (it.length > 34) it.take(31) + "..." else it }
+                    .let { if (it.length > 30) it.take(27) + "..." else it }
+                val code = line.itemCodeSnapshot.ifBlank {
+                    line.inventoryProductId?.let { "P$it" } ?: line.catalogItemId?.let { "C$it" } ?: "-"
+                }
+                val unit = line.unitSnapshot.ifBlank {
+                    when (line.category) {
+                        "Grooming" -> "ekor"
+                        "Penitipan" -> "hari"
+                        else -> "unit"
+                    }
+                }
                 canvas.drawText((index + 1).toString(), 32f, y, regular)
-                canvas.drawText(line.inventoryProductId?.let { "P$it" } ?: line.catalogItemId?.toString() ?: "-", 58f, y, small)
-                canvas.drawText(item, 118f, y, regular)
-                canvas.drawText(line.quantity.toString(), 354f, y, regular)
-                drawRight(rupiah.format(line.unitPriceSnapshot), 480f, y, small)
+                canvas.drawText(code.take(10), 55f, y, small)
+                canvas.drawText(item, 112f, y, regular)
+                canvas.drawText(unit.take(8), 304f, y, small)
+                canvas.drawText(line.quantity.toString(), 355f, y, regular)
+                drawRight(rupiah.format(line.unitPriceSnapshot), 490f, y, small)
                 drawRight(rupiah.format(line.lineTotalSnapshot), 563f, y, small)
                 y += 30f
             }
 
             y += 4f
             canvas.drawLine(32f, y, 563f, y, regular)
+            y += 20f
+            val totalQuantity = lines.fold(0L) { total, line -> Math.addExact(total, line.quantity.toLong()) }
+            canvas.drawText("Total Qty: $totalQuantity", 32f, y, regular)
             y += 22f
             canvas.drawText("Subtotal", 370f, y, regular)
             drawRight(rupiah.format(transaction.subtotal), 563f, y, bold)
