@@ -99,7 +99,19 @@ class BackupWorkbookRestorer(
             withContext(Dispatchers.IO) {
                 val input = context.contentResolver.openInputStream(sourceUri)
                     ?: throw IllegalArgumentException("File sumber backup tidak dapat dibaca.")
-                input.use { source -> sourceCopy.outputStream().use { target -> source.copyTo(target) } }
+                input.use { source ->
+                    sourceCopy.outputStream().use { target ->
+                        val buffer = ByteArray(16 * 1024)
+                        var totalBytes = 0L
+                        while (true) {
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            require(totalBytes <= MAX_SOURCE_BYTES) { "File backup melebihi batas 100 MB." }
+                            target.write(buffer, 0, count)
+                        }
+                    }
+                }
             }
 
             val snapshot = withContext(Dispatchers.IO) { reader.read(sourceCopy) }
@@ -201,6 +213,10 @@ class BackupWorkbookRestorer(
                 "Struktur tabel $table berbeda dari backup. Restore lintas versi tidak diizinkan."
             }
         }
+    }
+
+    companion object {
+        private const val MAX_SOURCE_BYTES = 100L * 1024L * 1024L
     }
 
     private fun remapUserReferences(
