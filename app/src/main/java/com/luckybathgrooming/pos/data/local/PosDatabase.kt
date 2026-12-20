@@ -21,6 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BoardingRateSettingsEntity::class,
         BoardingStayEntity::class,
         BoardingRoomEntity::class,
+        BoardingReservationEntity::class,
         FinanceEntryEntity::class,
         EmployeeEntity::class,
         EmployeeAdvanceEntity::class,
@@ -29,7 +30,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WagePayoutEntity::class,
         BackupJobEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
@@ -42,6 +43,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun boardingRateSettingsDao(): BoardingRateSettingsDao
     abstract fun boardingStayDao(): BoardingStayDao
     abstract fun boardingRoomDao(): BoardingRoomDao
+    abstract fun boardingReservationDao(): BoardingReservationDao
     abstract fun financeEntryDao(): FinanceEntryDao
     abstract fun calendarOccupancyDao(): CalendarOccupancyDao
     abstract fun payrollDao(): PayrollDao
@@ -365,6 +367,35 @@ abstract class PosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""CREATE TABLE IF NOT EXISTS boarding_reservations (
+                    reservationId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    customerId INTEGER NOT NULL,
+                    catId INTEGER NOT NULL,
+                    roomId INTEGER NOT NULL,
+                    boardingClass TEXT NOT NULL,
+                    startAtEpochMillis INTEGER NOT NULL,
+                    endAtEpochMillis INTEGER NOT NULL,
+                    dailyRateSnapshotRupiah INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    createdByUserId INTEGER NOT NULL,
+                    createdAtEpochMillis INTEGER NOT NULL,
+                    linkedStayId INTEGER,
+                    FOREIGN KEY(customerId) REFERENCES customers(customerId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(catId) REFERENCES cats(catId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(roomId) REFERENCES boarding_rooms(roomId) ON UPDATE NO ACTION ON DELETE RESTRICT,
+                    FOREIGN KEY(createdByUserId) REFERENCES staff_users(userId) ON UPDATE NO ACTION ON DELETE RESTRICT
+                )""")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_customerId ON boarding_reservations(customerId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_catId ON boarding_reservations(catId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_roomId ON boarding_reservations(roomId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_status ON boarding_reservations(status)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_startAtEpochMillis ON boarding_reservations(startAtEpochMillis)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_boarding_reservations_endAtEpochMillis ON boarding_reservations(endAtEpochMillis)")
+            }
+        }
+
         internal val AUDIT_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -394,7 +425,7 @@ abstract class PosDatabase : RoomDatabase() {
                     PosDatabase::class.java,
                     "pos_luckybathgrooming.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
                     .addCallback(AUDIT_CALLBACK)
                     .build()
                     .also { INSTANCE = it }
