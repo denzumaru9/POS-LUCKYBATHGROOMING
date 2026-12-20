@@ -376,7 +376,4 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transaction_payments WHERE transactionId = :transactionId ORDER BY receivedAtEpochMillis")
     suspend fun getPayments(transactionId: Long): List<TransactionPaymentEntity>
-
-    @Query("SELECT * FROM transaction_refunds WHERE transactionId = :transactionId ORDER BY occurredAtEpochMillis, refundId")
-    suspend fun getRefundsForHistory(transactionId: Long): List<TransactionRefundEntity>
 }
