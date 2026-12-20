@@ -2,7 +2,10 @@ package com.luckybathgrooming.pos
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -189,14 +192,14 @@ private object InvoicePdfWriter {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val small = Paint(regular).apply { textSize = 9f }
-        val profileName = profile?.businessName?.takeIf { it.isNotBlank() } ?: "Luckybath Grooming"
+        val profileName = profile?.businessName?.takeIf { it.isNotBlank() } ?: "Lucky Cat Care"
         val profileLines = buildList {
             profile?.address?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Alamat: $it", regular, 520f)) }
             profile?.phone?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Telepon: $it", regular, 520f)) }
             profile?.email?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Email: $it", regular, 520f)) }
             profile?.bankAccount?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Rekening: $it", regular, 520f)) }
         }
-        val footerLines = wrapText(profile?.receiptFooter?.takeIf { it.isNotBlank() } ?: "Terima kasih.", small, 520f)
+        val footerLines = profile?.receiptFooter?.takeIf { it.isNotBlank() }?.let { wrapText(it, small, 520f) } ?: emptyList()
         val height = maxOf(842, 450 + profileLines.size * 14 + lines.size * 34 + payments.size * 26 + footerLines.size * 14)
         val document = PdfDocument()
         try {
@@ -207,15 +210,15 @@ private object InvoicePdfWriter {
             fun drawRight(text: String, right: Float, baseline: Float, paint: Paint) {
                 canvas.drawText(text, right - paint.measureText(text), baseline, paint)
             }
-            var y = 42f
-            canvas.drawText(profileName.take(54), 32f, y, bold)
-            canvas.drawText("FAKTUR PENJUALAN", 380f, y, bold)
-            y += 20f
+            drawLogo(canvas, 32f, 22f, profileName, bold, small)
+            var y = 98f
             profileLines.forEach { line ->
                 canvas.drawText(line, 32f, y, small)
                 y += 14f
             }
             y += 8f
+            canvas.drawText("FAKTUR PENJUALAN", 390f, y, bold)
+            y += 22f
             canvas.drawText("No. Faktur: ${transaction.transactionCode}", 32f, y, regular)
             canvas.drawText("Tanggal: ${date.format(Date(transaction.createdAtEpochMillis))}", 320f, y, regular)
             y += 20f
@@ -290,6 +293,70 @@ private object InvoicePdfWriter {
         } finally {
             document.close()
         }
+    }
+
+    private fun drawLogo(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        businessName: String,
+        titlePaint: Paint,
+        captionPaint: Paint
+    ) {
+        val green = android.graphics.Color.rgb(37, 112, 84)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = green
+            style = Paint.Style.STROKE
+            strokeWidth = 2.4f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val fill = Paint(stroke).apply { style = Paint.Style.FILL }
+        val roof = Path().apply {
+            moveTo(left + 4f, top + 32f)
+            lineTo(left + 40f, top + 4f)
+            lineTo(left + 76f, top + 32f)
+        }
+        canvas.drawPath(roof, stroke)
+        canvas.drawRoundRect(RectF(left + 14f, top + 29f, left + 66f, top + 68f), 4f, 4f, stroke)
+
+        val face = Path().apply {
+            moveTo(left + 25f, top + 48f)
+            lineTo(left + 23f, top + 35f)
+            lineTo(left + 34f, top + 40f)
+            quadTo(left + 40f, top + 37f, left + 46f, top + 40f)
+            lineTo(left + 57f, top + 35f)
+            lineTo(left + 55f, top + 48f)
+            quadTo(left + 55f, top + 62f, left + 40f, top + 63f)
+            quadTo(left + 25f, top + 62f, left + 25f, top + 48f)
+            close()
+        }
+        canvas.drawPath(face, fill)
+        val detail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            strokeWidth = 1.4f
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawCircle(left + 34f, top + 48f, 1.4f, detail)
+        canvas.drawCircle(left + 46f, top + 48f, 1.4f, detail)
+        canvas.drawLine(left + 38f, top + 53f, left + 42f, top + 53f, detail)
+        canvas.drawLine(left + 27f, top + 53f, left + 17f, top + 50f, stroke)
+        canvas.drawLine(left + 27f, top + 56f, left + 17f, top + 58f, stroke)
+        canvas.drawLine(left + 53f, top + 53f, left + 63f, top + 50f, stroke)
+        canvas.drawLine(left + 53f, top + 56f, left + 63f, top + 58f, stroke)
+
+        val brandPaint = Paint(titlePaint).apply {
+            color = green
+            textSize = 16f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val taglinePaint = Paint(captionPaint).apply {
+            color = android.graphics.Color.DKGRAY
+            textSize = 8f
+        }
+        canvas.drawText(businessName.take(34), left + 86f, top + 37f, brandPaint)
+        canvas.drawText("Grooming & Pet Care", left + 87f, top + 52f, taglinePaint)
     }
 
     private fun wrapText(value: String, paint: Paint, maxWidth: Float): List<String> {
