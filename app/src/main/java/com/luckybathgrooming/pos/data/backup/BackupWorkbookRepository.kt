@@ -8,6 +8,9 @@ import com.luckybathgrooming.pos.data.local.BackupJobEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import java.util.UUID
 
 class BackupWorkbookRepository(
@@ -40,6 +43,7 @@ class BackupWorkbookRepository(
             )
         }
         preferences.edit().putString(KEY_DESTINATION, uri.toString()).apply()
+        scheduleWorker()
     }
 
     suspend fun enqueueAfterMutation(eventType: String, sourceId: Long) {
@@ -57,17 +61,19 @@ class BackupWorkbookRepository(
         )
         jobs.enqueue(job)
         if (uri != null && !database.inTransaction()) {
-            process(job, uri)
+            if (!process(job, uri)) scheduleWorker()
             retryPending()
         }
     }
 
-    suspend fun retryPending() {
+    suspend fun retryPending(): Boolean {
         val destination = destinationUri()
+        var success = true
         jobs.observePending().first().forEach { job ->
             val uri = destination ?: job.destinationUri.takeIf(String::isNotBlank)?.let(Uri::parse)
-            if (uri != null) process(job, uri)
+            if (uri != null && !process(job, uri)) success = false
         }
+        return success
     }
 
     suspend fun exportNow() {
@@ -91,11 +97,12 @@ class BackupWorkbookRepository(
         }
     }
 
-    private suspend fun process(job: BackupJobEntity, uri: Uri) {
+    private suspend fun process(job: BackupJobEntity, uri: Uri): Boolean {
         val now = System.currentTimeMillis()
         try {
             writer.write(uri)
             jobs.updateStatus(job.stableJobId, "COMPLETED", "", now, now)
+            true
         } catch (error: Exception) {
             jobs.updateStatus(
                 job.stableJobId,
@@ -104,10 +111,21 @@ class BackupWorkbookRepository(
                 now,
                 null
             )
+            false
         }
+    }
+
+    private fun scheduleWorker() {
+        val request = OneTimeWorkRequestBuilder<BackupExportWorker>().build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_NAME,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request
+        )
     }
 
     companion object {
         private const val KEY_DESTINATION = "workbook_uri"
+        private const val WORK_NAME = "luckypet-local-workbook-backup"
     }
 }
