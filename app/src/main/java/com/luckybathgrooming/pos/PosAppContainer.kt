@@ -22,7 +22,7 @@ class PosAppContainer(context: Context) {
     val database: PosDatabase = PosDatabase.getInstance(context.applicationContext)
     val authRepository: AuthRepository =
         AuthRepository(database.staffUserDao(), database.auditEventDao(), database)
-    val backupWorkbookRepository: BackupWorkbookRepository = BackupWorkbookRepository(context.applicationContext, database, database.backupJobDao()) { authRepository.isCurrentSession(it) } { authRepository.isCurrentSession(it) }
+    val backupWorkbookRepository: BackupWorkbookRepository = BackupWorkbookRepository(context.applicationContext, database, database.backupJobDao()) { authRepository.isCurrentSession(it) }
     val customerCatRepository: CustomerCatRepository =
         CustomerCatRepository(database.customerCatDao(), database.auditEventDao(), { authRepository.isCurrentSession(it) }, enforceCurrentSession = true, database = database, onLocalMutation = { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) })
     val transactionRepository: TransactionRepository =
