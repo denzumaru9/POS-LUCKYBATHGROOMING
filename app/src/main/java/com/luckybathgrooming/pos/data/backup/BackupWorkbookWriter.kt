@@ -26,6 +26,7 @@ class BackupWorkbookWriter(
     private val sheets = linkedMapOf(
         "BackupInfo" to "SELECT 1 AS formatVersion, __DB_VERSION__ AS databaseVersion, __NOW__ AS createdAtEpochMillis",
         "StaffDirectory" to "SELECT userId, username, displayName, role, active, createdAtEpochMillis, updatedAtEpochMillis FROM staff_users",
+        "BusinessProfile" to "SELECT * FROM business_profile",
         "Customers" to "SELECT * FROM customers",
         "Cats" to "SELECT * FROM cats",
         "Transactions" to "SELECT * FROM pos_transactions",
