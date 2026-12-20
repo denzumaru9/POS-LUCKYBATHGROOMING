@@ -3,6 +3,7 @@ import com.luckybathgrooming.pos.data.local.*
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
+import java.util.Calendar
 /** Admin-only employee, wage, payout, and advance ledger; writes and audit events are atomic in Room. */
 class PayrollRepository(private val dao: PayrollDao, private val isCurrentSession: (AuthenticatedUser) -> Boolean) {
  fun observeEmployees(): Flow<List<EmployeeEntity>> = dao.observeEmployees()
@@ -38,6 +39,24 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
    "Perubahan upah ditolak atau karyawan tidak aktif."
   }
  }
+ /** Records the configured fixed daily wage once per employee per local calendar day. */
+ suspend fun recordDailyWage(actor: AuthenticatedUser, employeeId: Long, now: Long) {
+  requireAdmin(actor); require(employeeId > 0L && now >= 0L)
+  val employee = dao.getEmployee(employeeId) ?: throw IllegalArgumentException("Karyawan tidak ditemukan.")
+  require(employee.active && employee.dailyWageRupiah > 0L) { "Karyawan tidak aktif atau upah harian belum diatur." }
+  val calendar = Calendar.getInstance().apply { timeInMillis = now; set(Calendar.HOUR_OF_DAY,0); set(Calendar.MINUTE,0); set(Calendar.SECOND,0); set(Calendar.MILLISECOND,0) }
+  val start = calendar.timeInMillis
+  calendar.add(Calendar.DAY_OF_MONTH,1)
+  val end = calendar.timeInMillis
+  val saved = dao.recordDailyWageAuthorized(actor.userId,
+   WageLedgerEntity(employeeId=employeeId,sourceTransactionId=null,componentType="UPAH_HARIAN",
+    amountRupiah=employee.dailyWageRupiah,description="Upah harian tetap • ${calendarLabel(start)}",
+    occurredAtEpochMillis=now,recordedByUserId=actor.userId),start,end,
+   audit(actor,employeeId,"PAYROLL_DAILY_WAGE_ACCRUED","employeeId=$employeeId; amountRupiah=${employee.dailyWageRupiah}; day=$start",now))
+  require(saved) { "Upah harian hari ini sudah tercatat atau karyawan tidak aktif." }
+ }
+ private fun calendarLabel(epochMillis: Long): String =
+  java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date(epochMillis))
  /** Explicit Admin allocation only: no worker or transaction split is invented. */
  suspend fun recordWageComponent(actor: AuthenticatedUser, employeeId: Long, sourceTransactionId: Long?,
   componentType: String, amountRupiah: Long, description: String, now: Long): Long {
