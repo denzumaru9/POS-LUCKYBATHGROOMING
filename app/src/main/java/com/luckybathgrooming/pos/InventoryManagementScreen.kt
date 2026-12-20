@@ -193,7 +193,7 @@ fun InventoryManagementScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Penyesuaian stok / stok opname", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Gunakan untuk koreksi hasil hitung fisik, barang rusak/hilang, atau selisih stok. Setiap perubahan wajib beralasan dan tercatat di audit.")
+                    Text("Penyesuaian biasa untuk koreksi stok opname. Pilih Write-off khusus barang rusak/hilang; nilai modalnya dicatat sebagai beban non-kas dan stok dikurangi secara atomik.")
                     OutlinedButton(onClick = { adjustmentProductMenu = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(adjustmentProduct?.let { "#${it.productId} • ${it.displayName} • stok ${it.stockQuantity} ${it.unit}" } ?: "Pilih product lot untuk penyesuaian")
                     }
@@ -208,6 +208,7 @@ fun InventoryManagementScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = adjustmentDirection == "IN", onClick = { adjustmentDirection = "IN" }, label = { Text("Tambah stok") })
                         FilterChip(selected = adjustmentDirection == "OUT", onClick = { adjustmentDirection = "OUT" }, label = { Text("Kurangi stok") })
+                        FilterChip(selected = adjustmentDirection == "WRITEOFF", onClick = { adjustmentDirection = "WRITEOFF" }, label = { Text("Write-off") })
                     }
                     OutlinedTextField(
                         value = adjustmentQuantity,
@@ -235,7 +236,8 @@ fun InventoryManagementScreen(
                                     productId = adjustmentProduct!!.productId,
                                     quantityDelta = delta,
                                     reason = adjustmentReason,
-                                    nowEpochMillis = System.currentTimeMillis()
+                                    nowEpochMillis = System.currentTimeMillis(),
+                                    writeOff = adjustmentDirection == "WRITEOFF"
                                 )
                                 message = "Penyesuaian stok berhasil. Mutasi #$movementId."
                                 adjustmentQuantity = "1"
@@ -243,7 +245,7 @@ fun InventoryManagementScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (adjustmentDirection == "IN") "Simpan penambahan stok" else "Simpan pengurangan stok") }
+                    ) { Text(when (adjustmentDirection) { "IN" -> "Simpan penambahan stok"; "WRITEOFF" -> "Catat write-off"; else -> "Simpan pengurangan stok" }) }
                 }
             }
         }
@@ -283,6 +285,7 @@ fun InventoryManagementScreen(
                         "SALE_REVERSAL_IN" -> "Pemulihan stok pembatalan"
                         "ADJUSTMENT_IN" -> "Penyesuaian tambah"
                         "ADJUSTMENT_OUT" -> "Penyesuaian kurang"
+                        "WRITEOFF_OUT" -> "Write-off stok (rusak/hilang)"
                         else -> movement.movementType
                     }
                     Text("$movementLabel • ${product?.displayName ?: "Product #${movement.productId}"}", fontWeight = FontWeight.SemiBold)
