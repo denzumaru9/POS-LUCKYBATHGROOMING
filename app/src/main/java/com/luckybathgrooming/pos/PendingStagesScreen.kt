@@ -73,9 +73,9 @@ private val pendingUiModules = listOf(
         "Pengeluaran dan modal" to listOf("Pengeluaran dengan kategori, bukti, metode, dan pencatat", "Setoran/penarikan modal terpisah dari pendapatan/beban", "Kasir mengajukan; Admin memeriksa dan memutuskan"),
         "Kontrol dan rekonsiliasi" to listOf("Alokasi dana Kasir dan sisa yang dapat digunakan", "Realisasi wajib memiliki bukti", "Koreksi menggunakan reversal dan audit trail")
     )),
-    PendingUiModule(8, "Kalender & okupansi", "Tampilan jadwal penitipan per bulan dan per kamar", Icons.Default.CalendarMonth, listOf(
-        "Kalender bulanan" to listOf("Navigasi bulan dan ringkasan okupansi", "Penanda reservasi, check-in, checkout, dan batal"),
-        "Ketersediaan kamar" to listOf("Daftar kamar dan kapasitas dari Admin", "Peringatan jadwal bentrok dan kapasitas penuh", "Buka detail reservasi dari tanggal/kamar")
+    PendingUiModule(8, "Kalender & okupansi", "Kalender bulanan dan okupansi aktif sudah membaca data stay/kamar dari Room; reservasi terjadwal dan deteksi bentrok lintas tanggal masih perlu dilengkapi.", Icons.Default.CalendarMonth, listOf(
+        "Kalender bulanan" to listOf("Navigasi bulan dan daftar stay yang beririsan dengan periode sudah tersedia", "Nama customer, kucing, kelas, kamar, tanggal masuk/keluar, dan tarif snapshot ditampilkan"),
+        "Ketersediaan kamar" to listOf("Okupansi kamar aktif dan kapasitas dibaca dari Room", "Reservasi masa depan, peringatan bentrok, dan pembatalan masih belum tersedia")
     )),
     PendingUiModule(9, "Penyempurnaan upah & saldo kekurangan", "Dasar data karyawan, upah harian, ledger, pembayaran, dan kasbon sudah tersedia; tahap ini menyisakan absensi, alokasi transport, dan saldo defisit omzet.", Icons.Default.Payments, listOf(
         "Data pekerja" to listOf("Dasar profil, status, tarif upah harian, dan pencatatan harian sudah tersedia", "Riwayat absensi dan rekap periode masih perlu diimplementasikan"),
