@@ -465,7 +465,7 @@ abstract class PosDatabase : RoomDatabase() {
                 )""")
                 database.execSQL("""INSERT OR IGNORE INTO business_profile
                     (profileId, businessName, address, phone, email, bankAccount, receiptFooter, updatedByUserId, updatedAtEpochMillis)
-                    VALUES (1, 'Luckybath Grooming', '', '', '', '', 'Terima kasih telah mempercayakan perawatan hewan kesayangan Anda.', NULL, 0)""")
+                    VALUES (1, 'Lucky Cat Care', 'Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong', '083820592907', 'Luckybathgrooming@gmail.com', '', '', NULL, 0)""")
             }
         }
 
