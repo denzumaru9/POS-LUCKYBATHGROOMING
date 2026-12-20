@@ -167,7 +167,8 @@ interface TransactionDao {
         actorUserId: Long,
         actorRole: String,
         nowEpochMillis: Long,
-        audit: AuditEventEntity
+        audit: AuditEventEntity,
+        refundRequestId: Long? = null
     ): Long {
         require(actorRole in setOf("ADMIN", "CREATOR")) {
             "Hanya Admin/Creator yang dapat membatalkan bill dengan refund."
@@ -179,6 +180,16 @@ interface TransactionDao {
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        val pendingRequests = pendingRefundRequestCount(transactionId)
+        if (refundRequestId == null) {
+            require(pendingRequests == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
+        } else {
+            val request = getRefundRequest(refundRequestId)
+                ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
+            require(request.transactionId == transactionId && request.status == "PENDING" && pendingRequests == 1) {
+                "Permintaan refund tidak lagi valid."
+            }
+        }
         require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val refunded = getRefundTotal(transactionId)
@@ -265,6 +276,16 @@ interface TransactionDao {
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan." }
+        val pendingRequests = pendingRefundRequestCount(transactionId)
+        if (refundRequestId == null) {
+            require(pendingRequests == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
+        } else {
+            val request = getRefundRequest(refundRequestId)
+                ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
+            require(request.transactionId == transactionId && request.status == "PENDING" && pendingRequests == 1) {
+                "Permintaan refund tidak lagi valid."
+            }
+        }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val refunded = getRefundTotal(transactionId)
         val netPaid = Math.subtractExact(received, refunded)
@@ -343,7 +364,8 @@ interface TransactionDao {
         actorUserId: Long,
         actorRole: String,
         nowEpochMillis: Long,
-        audit: AuditEventEntity
+        audit: AuditEventEntity,
+        refundRequestId: Long? = null
     ): Long {
         require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menyetujui refund." }
         require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
