@@ -447,6 +447,8 @@ private fun TransactionScreen(
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
     var detailMessage by remember { mutableStateOf("") }
     var detailLoading by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) }
+    var cancelReason by remember { mutableStateOf("") }
     var customerExpanded by remember { mutableStateOf(false) }
     var customerQuery by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
@@ -846,6 +848,7 @@ private fun TransactionScreen(
                                 when (transaction.status) {
                                     "PAID" -> "LUNAS"
                                     "PARTIAL" -> "DP / SEBAGIAN"
+                                    "CANCELLED" -> "DIBATALKAN"
                                     else -> "BELUM BAYAR"
                                 },
                                 color = Green,
@@ -920,7 +923,7 @@ private fun TransactionScreen(
                     val outstanding = (selectedTransaction.totalAmount - paidForDetail).coerceAtLeast(0L)
                     SummaryRow("Sudah diterima", Rupiah.format(paidForDetail), false)
                     SummaryRow("Sisa tagihan", Rupiah.format(outstanding), true)
-                    if (outstanding > 0L) {
+                    if (outstanding > 0L && selectedTransaction.status != "CANCELLED") {
                         Text("Catat pembayaran lanjutan", color = Ink, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Tunai", "Transfer", "QRIS").forEach { method ->
@@ -988,8 +991,67 @@ private fun TransactionScreen(
                     if (detailMessage.isNotBlank()) {
                         Text(detailMessage, color = if (detailMessage.contains("berhasil")) Green else Color(0xFFB34F48), fontSize = 12.sp)
                     }
+                    if (selectedTransaction.status == "UNPAID" &&
+                        actor.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR)
+                    ) {
+                        OutlinedButton(onClick = { showCancelDialog = true }, enabled = !detailLoading, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Cancel, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Batalkan bill tanpa pembayaran")
+                        }
+                        Text("Bill dengan DP atau pembayaran lunas tidak dapat dibatalkan melalui tombol ini; proses refund harus dibuat melalui alur persetujuan Admin.", color = Muted, fontSize = 11.sp)
+                    }
                 }
             }
+        }
+        if (showCancelDialog && selectedTransaction != null) {
+            AlertDialog(
+                onDismissRequest = { if (!detailLoading) { showCancelDialog = false; cancelReason = "" } },
+                title = { Text("Batalkan bill tanpa pembayaran?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Stok barang dari bill ini akan dikembalikan ke product ID asal. Pembatalan dicatat dalam audit.")
+                        OutlinedTextField(
+                            value = cancelReason,
+                            onValueChange = { cancelReason = it },
+                            label = { Text("Alasan pembatalan (wajib)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !detailLoading
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !detailLoading && cancelReason.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                detailLoading = true
+                                try {
+                                    transactionRepository.cancelUnpaidBill(
+                                        transactionId = selectedTransaction.transactionId,
+                                        actor = actor,
+                                        reason = cancelReason,
+                                        nowEpochMillis = System.currentTimeMillis()
+                                    )
+                                    showCancelDialog = false
+                                    selectedTransactionId = null
+                                    cancelReason = ""
+                                    detailMessage = "Bill dibatalkan dan stok barang dipulihkan."
+                                } catch (error: Exception) {
+                                    detailMessage = error.message ?: "Pembatalan bill gagal."
+                                } finally {
+                                    detailLoading = false
+                                }
+                            }
+                        }
+                    ) { Text(if (detailLoading) "Memproses..." else "Konfirmasi pembatalan") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCancelDialog = false; cancelReason = "" }, enabled = !detailLoading) {
+                        Text("Kembali")
+                    }
+                }
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
