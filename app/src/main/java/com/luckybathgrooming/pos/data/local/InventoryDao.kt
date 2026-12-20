@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface InventoryDao {
-    @Query("SELECT * FROM inventory_products WHERE active = 1 AND stockQuantity > 0 ORDER BY displayName COLLATE NOCASE, unitCostRupiah, productId")
+    @Query("SELECT * FROM inventory_products WHERE active = 1 AND stockQuantity > 0 ORDER BY displayName COLLATE NOCASE, productId")
     fun observeAvailableProducts(): Flow<List<InventoryProductEntity>>
 
     @Query("SELECT * FROM inventory_products ORDER BY displayName COLLATE NOCASE, unitCostRupiah, productId")
