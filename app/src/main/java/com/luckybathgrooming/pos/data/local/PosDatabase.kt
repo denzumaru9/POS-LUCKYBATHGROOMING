@@ -473,7 +473,7 @@ abstract class PosDatabase : RoomDatabase() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL("""INSERT OR IGNORE INTO business_profile
                     (profileId, businessName, address, phone, email, bankAccount, receiptFooter, updatedByUserId, updatedAtEpochMillis)
-                    VALUES (1, 'Luckybath Grooming', '', '', '', '', 'Terima kasih telah mempercayakan perawatan hewan kesayangan Anda.', NULL, 0)""")
+                    VALUES (1, 'Lucky Cat Care', 'Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong', '083820592907', 'Luckybathgrooming@gmail.com', '', '', NULL, 0)""")
                 db.execSQL(
                     """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
                     BEFORE UPDATE ON audit_events
