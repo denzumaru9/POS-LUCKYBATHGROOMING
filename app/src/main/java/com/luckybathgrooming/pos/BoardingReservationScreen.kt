@@ -147,7 +147,24 @@ fun BoardingReservationScreen(
                 catName = allCats.firstOrNull { it.catId == reservation.catId }?.name ?: "Kucing #${reservation.catId}",
                 roomName = rooms.firstOrNull { it.roomId == reservation.roomId }?.name ?: "Kamar #${reservation.roomId}",
                 canCancel = canCancel && reservation.status == "BOOKED",
+                canReschedule = canCancel && reservation.status == "BOOKED",
                 canCheckIn = reservation.status == "BOOKED",
+                onReschedule = { newStart, newEnd ->
+                    scope.launch {
+                        busy = true
+                        message = try {
+                            val start = LocalDate.parse(newStart.trim(), dateFormatter).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            val end = LocalDate.parse(newEnd.trim(), dateFormatter).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            reservationRepository.reschedule(actor, reservation.reservationId, start, end, System.currentTimeMillis())
+                            "Jadwal reservasi #${reservation.reservationId} diperbarui. Tarif snapshot tetap dipertahankan."
+                        } catch (_: DateTimeParseException) {
+                            "Format tanggal harus YYYY-MM-DD."
+                        } catch (error: Exception) {
+                            error.message ?: "Perubahan jadwal gagal."
+                        }
+                        busy = false
+                    }
+                },
                 onCheckIn = {
                     scope.launch {
                         message = try {
@@ -176,11 +193,19 @@ private fun ReservationCard(
     catName: String,
     roomName: String,
     canCancel: Boolean,
+    canReschedule: Boolean,
     canCheckIn: Boolean,
+    onReschedule: (String, String) -> Unit,
     onCheckIn: () -> Unit,
     onCancel: () -> Unit
 ) {
     val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy") }
+    var editedStart by remember(reservation.reservationId, reservation.startAtEpochMillis) {
+        mutableStateOf(java.time.Instant.ofEpochMilli(reservation.startAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString())
+    }
+    var editedEnd by remember(reservation.reservationId, reservation.endAtEpochMillis) {
+        mutableStateOf(java.time.Instant.ofEpochMilli(reservation.endAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString())
+    }
     fun date(value: Long) = java.time.Instant.ofEpochMilli(value).atZone(ZoneId.systemDefault()).toLocalDate().format(formatter)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -188,6 +213,11 @@ private fun ReservationCard(
             Text("$roomName • ${reservation.boardingClass} • ${reservation.status}")
             Text("${date(reservation.startAtEpochMillis)} sampai ${date(reservation.endAtEpochMillis)}")
             Text("Tarif snapshot: Rp${reservation.dailyRateSnapshotRupiah} / hari")
+            if (canReschedule) {
+                OutlinedTextField(editedStart, { editedStart = it }, label = { Text("Tanggal mulai baru (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(editedEnd, { editedEnd = it }, label = { Text("Tanggal selesai baru (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                TextButton(onClick = { onReschedule(editedStart, editedEnd) }) { Text("Simpan perubahan jadwal") }
+            }
             if (canCheckIn) TextButton(onClick = onCheckIn) { Text("Check-in dari reservasi") }
             if (canCancel) TextButton(onClick = onCancel) { Text("Batalkan reservasi") }
         }
