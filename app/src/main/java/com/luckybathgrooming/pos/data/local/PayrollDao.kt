@@ -59,7 +59,7 @@ interface PayrollDao {
  }
  @Transaction suspend fun recordWageAuthorized(actorId: Long, entry: WageLedgerEntity, audit: AuditEventEntity): Long {
   if (activeAdminCount(actorId) != 1 || activeEmployeeCount(entry.employeeId) != 1 || entry.amountRupiah <= 0L ||
-   entry.recordedByUserId != actorId || entry.componentType !in setOf("UPAH_HARIAN","HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN")) {
+   entry.recordedByUserId != actorId || entry.componentType !in setOf("HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN")) {
    insertAudit(audit.copy(actorUserId = actorId, eventType = "PAYROLL_WAGE_ENTRY_DENIED")); return -1L
   }
   val id = insertWage(entry); insertAudit(audit.copy(actorUserId = actorId, subjectUserId = id)); return id
