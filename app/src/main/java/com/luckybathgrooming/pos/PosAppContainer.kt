@@ -33,7 +33,7 @@ class PosAppContainer(context: Context) {
         BoardingRoomRepository(database.boardingRoomDao()) { authRepository.isCurrentSession(it) }
     val calendarOccupancyDao = database.calendarOccupancyDao()
     val payrollDao = database.payrollDao()
-    val payrollRepository: PayrollRepository = PayrollRepository(database.payrollDao()) { authRepository.isCurrentSession(it) }
+    val payrollRepository: PayrollRepository = PayrollRepository(database.payrollDao(), { authRepository.isCurrentSession(it) }) { event, id -> backupWorkbookRepository.enqueueAfterMutation(event, id) }
     val financeReportDao = database.financeReportDao()
     val backupJobDao = database.backupJobDao()
     val financeEntryRepository: FinanceEntryRepository =
