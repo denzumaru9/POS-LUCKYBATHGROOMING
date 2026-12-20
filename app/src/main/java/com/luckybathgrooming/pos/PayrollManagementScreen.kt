@@ -130,6 +130,9 @@ fun PayrollManagementScreen(
                     }
                     selectedEmployee?.let { employee ->
                         Text("Upah harian tetap: ${rupiah.format(employee.dailyWageRupiah)}")
+                        Button(enabled = employee.active && employee.dailyWageRupiah > 0L, onClick = {
+                            submit { repository.recordDailyWage(actor, employee.employeeId, System.currentTimeMillis()) }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Catat upah harian hari ini") }
                         Text("Saldo upah tersedia: ${rupiah.format(wageBalance)}", fontWeight = FontWeight.Bold)
                         Text("Saldo kasbon: ${rupiah.format(advanceBalance)}", fontWeight = FontWeight.Bold)
                         OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) },
