@@ -44,8 +44,8 @@ fun InventoryManagementScreen(
     transactionRepository: TransactionRepository,
     onBack: () -> Unit
 ) {
-    val products by inventoryRepository.observeProducts().collectAsState(initial = emptyList())
-    val movements by inventoryRepository.observeRecentMovements().collectAsState(initial = emptyList())
+    val products by inventoryRepository.observeProducts(actor).collectAsState(initial = emptyList())
+    val movements by inventoryRepository.observeRecentMovements(actor).collectAsState(initial = emptyList())
     val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
@@ -61,7 +61,6 @@ fun InventoryManagementScreen(
     var sourceType by remember { mutableStateOf("CASH") }
     var paymentMethod by remember { mutableStateOf("TUNAI") }
     var sourceTransactionId by remember { mutableStateOf<Long?>(null) }
-    var transactionMenu by remember { mutableStateOf(false) }
     var transactionMenuExpanded by remember { mutableStateOf(false) }
     var notes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
