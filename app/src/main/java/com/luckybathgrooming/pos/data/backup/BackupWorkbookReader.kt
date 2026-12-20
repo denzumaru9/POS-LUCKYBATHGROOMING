@@ -22,7 +22,7 @@ class BackupWorkbookReader {
         "BackupInfo", "StaffDirectory", "Customers", "Cats", "Transactions",
         "TransactionItems", "Payments", "FinanceEntries", "AuditTrail", "Services",
         "HppSettings", "BoardingRates", "BoardingRooms", "BoardingStays",
-        "Reservations", "Employees", "Advances", "AdvanceRepayments", "WageLedger", "WagePayouts"
+        "Reservations", "InventoryProducts", "InventoryMovements", "Employees", "Advances", "AdvanceRepayments", "WageLedger", "WagePayouts"
     )
 
     fun read(file: File): BackupWorkbookSnapshot {
