@@ -29,7 +29,7 @@ Dokumen ini adalah sumber acuan tunggal untuk status layar, navigasi, dan batas 
 | 7 | Keuangan, kas, pengeluaran, modal, alokasi | `FinanceManagementScreen.kt`, `FinanceReportScreen.kt`, `FinanceEntryRepository.kt` | Input pengeluaran/modal dan approval Kasir→Admin terhubung ke Room; laporan penerimaan/kas harian-bulanan-tahunan tersedia | Rekonsiliasi lengkap, bukti/attachment lokal, ekspor, laporan laba-rugi, dan alokasi biaya/pendapatan berbasis keputusan bisnis |
 | 8 | Kalender dan okupansi | `BoardingCalendarScreen.kt`, `CalendarOccupancyDao.kt`, `BoardingStayScreen.kt` | Jadwal stay bulanan dan okupansi kamar aktif terhubung ke Room; nama customer/kucing, kamar, kelas, waktu, tarif snapshot tampil | Reservasi masa depan, deteksi bentrok reservasi, pembatalan, dan kalender grid per tanggal masih belum tersedia |
 | 9 | Upah dan absensi | `PayrollManagementScreen.kt`, `PayrollRepository.kt`, `PayrollDao.kt` | Data karyawan, upah harian tetap, komponen ledger, pembayaran, kasbon, cicilan/potongan kasbon, dan audit terhubung ke Room | Absensi, impor HPP/ongkos dari transaksi sumber, saldo kekurangan omzet carry-forward, dan rekap periode masih belum lengkap |
-| 10 | Dashboard laporan dan ekspor | `MainActivity.kt`, `FinanceReportScreen.kt`, `TransactionDao.kt`, `FinanceReportDao.kt` | Ringkasan dashboard harian dan laporan penerimaan/kas per periode terhubung ke query Room; laporan dibatasi Admin/Creator | Laba-rugi, laporan operasional rinci, ekspor laporan PDF/spreadsheet, dan rekonsiliasi penuh masih belum lengkap |
+| 10 | Dashboard laporan dan ekspor | `MainActivity.kt`, `FinanceReportScreen.kt`, `TransactionDao.kt`, `FinanceReportDao.kt` | Ringkasan dashboard harian dan laporan penerimaan/kas per periode terhubung ke query Room; laporan dibatasi Admin/Creator | Laba-rugi, laporan operasional rinci, ekspor laporan PDF/spreadsheet, dan rekonsiliasi penuh masih belum lengkap; ekspor CSV ringkasan kas/tagihan sudah tersedia |
 | 11 | Backup, restore, ketahanan offline | `PendingStagesScreen.kt` → Tahap 11 | Kerangka UI dan daftar bagian | SAF, ekspor workbook, antrean retry, anti-duplikasi, restore tervalidasi |
 | 12 | Acceptance test dan rilis | `PendingStagesScreen.kt` → Tahap 12 | Kerangka checklist UI | Eksekusi test, bukti vivo Y16, release APK, checksum |
 
@@ -265,3 +265,6 @@ Pemeriksaan source resource saja tidak memenuhi acceptance visual. Build APK pen
 
 
 - Review pengeluaran mendukung persetujuan dan penolakan; penolakan mewajibkan alasan dan menyimpan status, approver, waktu, serta audit event secara atomik.
+
+
+- `FinanceReportScreen.kt` juga menyediakan ekspor CSV lokal melalui Storage Access Framework untuk ringkasan tagihan/piutang, penerimaan per metode, pengeluaran, modal, dan perubahan kas bersih. Ekspor ini tidak mengubah data Room.
