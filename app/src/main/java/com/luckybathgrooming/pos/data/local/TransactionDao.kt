@@ -249,8 +249,8 @@ interface TransactionDao {
         nowEpochMillis: Long,
         audit: AuditEventEntity
     ): Long {
-        require(actorRole in setOf("ADMIN", "CREATOR", "KASIR")) {
-            "Role tidak diizinkan mengajukan refund."
+        require(actorRole == "KASIR") {
+            "Hanya Kasir yang dapat mengajukan permintaan refund; Admin/Creator menggunakan persetujuan langsung."
         }
         require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi petugas tidak aktif." }
         require(amountRupiah > 0L && method.isNotBlank() && method.length <= 40 && reference.length <= 120) {
