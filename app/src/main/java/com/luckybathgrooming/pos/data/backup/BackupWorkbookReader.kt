@@ -69,6 +69,7 @@ class BackupWorkbookReader {
     private fun parseSheet(input: java.io.InputStream): BackupSheet {
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
         parser.setInput(input, "UTF-8")
         val rows = mutableListOf<List<String?>>()
         var currentRow: MutableMap<Int, String?>? = null
