@@ -40,12 +40,12 @@ fun BusinessProfileScreen(
     val profile by repository.observeProfile(actor).collectAsState(initial = null)
     val scope = rememberCoroutineScope()
     val manager = actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)
-    var businessName by remember { mutableStateOf("Luckybath Grooming") }
-    var address by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var businessName by remember { mutableStateOf("Lucky Cat Care") }
+    var address by remember { mutableStateOf("Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong") }
+    var phone by remember { mutableStateOf("083820592907") }
+    var email by remember { mutableStateOf("Luckybathgrooming@gmail.com") }
     var bankAccount by remember { mutableStateOf("") }
-    var receiptFooter by remember { mutableStateOf("Terima kasih telah mempercayakan perawatan hewan kesayangan Anda.") }
+    var receiptFooter by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
 
