@@ -34,6 +34,7 @@ interface InventoryDao {
                ), 0) AS unallocatedAmount
         FROM pos_transactions t
         WHERE t.status != 'CANCELLED'
+        GROUP BY t.transactionId
         HAVING unallocatedAmount > 0
         ORDER BY t.createdAtEpochMillis DESC
     """)
