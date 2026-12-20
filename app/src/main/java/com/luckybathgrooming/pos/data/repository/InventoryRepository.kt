@@ -156,28 +156,63 @@ class InventoryRepository(
         productId: Long,
         quantityDelta: Long,
         reason: String,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        writeOff: Boolean = false
     ): Long {
         requireManager(actor)
-        require(quantityDelta != 0L && nowEpochMillis >= 0L && reason.isNotBlank()) {
+        require(quantityDelta != 0L && quantityDelta != Long.MIN_VALUE && nowEpochMillis >= 0L && reason.isNotBlank()) {
             "Jumlah penyesuaian, waktu, dan alasan wajib valid."
         }
-        val movementId = dao.adjustStockAuthorized(
-            actorId = actor.userId,
-            actorRole = actor.role.name,
-            productId = productId,
-            quantityDelta = quantityDelta,
-            reason = reason,
-            now = nowEpochMillis,
-            audit = AuditEventEntity(
-                actorUserId = actor.userId,
-                subjectUserId = productId,
-                eventType = "INVENTORY_STOCK_ADJUSTED",
-                details = "delta=$quantityDelta; reason=${reason.trim()}",
-                occurredAtEpochMillis = nowEpochMillis
+        require(!writeOff || quantityDelta < 0L) { "Write-off harus mengurangi stok." }
+        val movementId = database.withTransaction {
+            val product = dao.getProduct(productId)
+                ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
+            require(product.active) { "Product lot sudah nonaktif." }
+            val writeOffAmount = if (writeOff) {
+                Math.multiplyExact(product.unitCostRupiah, kotlin.math.abs(quantityDelta))
+            } else 0L
+            val id = dao.adjustStockAuthorized(
+                actorId = actor.userId,
+                actorRole = actor.role.name,
+                productId = productId,
+                quantityDelta = quantityDelta,
+                reason = reason,
+                now = nowEpochMillis,
+                audit = AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = productId,
+                    eventType = if (writeOff) "INVENTORY_STOCK_WRITEOFF" else "INVENTORY_STOCK_ADJUSTED",
+                    details = "delta=$quantityDelta; reason=${reason.trim()}",
+                    occurredAtEpochMillis = nowEpochMillis
+                ),
+                writeOff = writeOff
             )
-        )
-        runCatching { onLocalMutation("INVENTORY_STOCK_ADJUSTED", movementId) }
+            if (writeOff) {
+                financeDao.insertAuthorized(
+                    entry = FinanceEntryEntity(
+                        entryType = "STOCK_WRITEOFF",
+                        category = "PENYESUAIAN_STOK",
+                        amountRupiah = writeOffAmount,
+                        paymentMethod = "HASIL_TRANSAKSI",
+                        description = "Write-off stok product #$productId: ${reason.trim()}",
+                        sourceReference = "inventory_movement:$id",
+                        status = "POSTED",
+                        createdByUserId = actor.userId,
+                        createdAtEpochMillis = nowEpochMillis
+                    ),
+                    audit = AuditEventEntity(
+                        actorUserId = actor.userId,
+                        subjectUserId = id,
+                        eventType = "INVENTORY_WRITEOFF_EXPENSE_RECORDED",
+                        details = "movementId=$id; amount=$writeOffAmount",
+                        occurredAtEpochMillis = nowEpochMillis
+                    ),
+                    actorRole = actor.role.name
+                )
+            }
+            id
+        }
+        runCatching { onLocalMutation(if (writeOff) "INVENTORY_STOCK_WRITEOFF" else "INVENTORY_STOCK_ADJUSTED", movementId) }
         return movementId
     }
 
