@@ -1,12 +1,23 @@
 package com.luckybathgrooming.pos
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,12 +29,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.luckybathgrooming.pos.data.local.BusinessProfileEntity
 import com.luckybathgrooming.pos.data.local.PosTransactionEntity
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
+import java.io.OutputStream
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,7 +47,8 @@ import java.util.Locale
 fun InvoicePdfExportButton(
     transaction: PosTransactionEntity,
     lines: List<TransactionLineEntity>,
-    payments: List<TransactionPaymentEntity>
+    payments: List<TransactionPaymentEntity>,
+    profile: BusinessProfileEntity? = null
 ) {
     val context = LocalContext.current
     var message by remember(transaction.transactionId) { mutableStateOf("") }
@@ -47,7 +62,7 @@ fun InvoicePdfExportButton(
             scope.launch {
                 message = "Menyimpan faktur PDF…"
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { InvoicePdfWriter.write(context, uri, transaction, lines, payments) }
+                    runCatching { InvoicePdfWriter.write(context, uri, transaction, lines, payments, profile) }
                 }
                 message = result.fold(
                     onSuccess = { "Faktur PDF berhasil disimpan." },
@@ -56,12 +71,85 @@ fun InvoicePdfExportButton(
             }
         }
     }
-    OutlinedButton(
-        onClick = { launcher.launch("${transaction.transactionCode}.pdf") },
-        modifier = Modifier.fillMaxWidth(),
-        enabled = lines.isNotEmpty()
-    ) { Text("Simpan faktur PDF") }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = { launcher.launch("${transaction.transactionCode}.pdf") },
+            modifier = Modifier.weight(1f),
+            enabled = lines.isNotEmpty()
+        ) { Text("Simpan PDF") }
+        OutlinedButton(
+            onClick = {
+                val activity = context as? Activity
+                val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                if (activity == null || printManager == null) {
+                    message = "Layanan cetak Android tidak tersedia pada perangkat ini."
+                } else {
+                    runCatching {
+                        val attributes = PrintAttributes.Builder()
+                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(PrintAttributes.Resolution("LuckyPet", "300 dpi", 300, 300))
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .build()
+                        printManager.print(
+                            "LuckyPet-${transaction.transactionCode}",
+                            InvoicePrintAdapter(context, transaction, lines, payments, profile),
+                            attributes
+                        )
+                    }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
+                }
+            },
+            modifier = Modifier.weight(1f),
+            enabled = lines.isNotEmpty()
+        ) { Text("Cetak") }
+    }
     if (message.isNotBlank()) Text(message)
+}
+
+private class InvoicePrintAdapter(
+    private val context: Context,
+    private val transaction: PosTransactionEntity,
+    private val lines: List<TransactionLineEntity>,
+    private val payments: List<TransactionPaymentEntity>,
+    private val profile: BusinessProfileEntity?
+) : PrintDocumentAdapter() {
+    override fun onLayout(
+        oldAttributes: PrintAttributes?,
+        newAttributes: PrintAttributes?,
+        cancellationSignal: CancellationSignal,
+        callback: LayoutResultCallback,
+        extras: Bundle?
+    ) {
+        if (cancellationSignal.isCanceled) {
+            callback.onLayoutCancelled()
+            return
+        }
+        val info = PrintDocumentInfo.Builder("${transaction.transactionCode}.pdf")
+            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+            .setPageCount(1)
+            .build()
+        callback.onLayoutFinished(info, true)
+    }
+
+    override fun onWrite(
+        pages: Array<out PageRange>,
+        destination: ParcelFileDescriptor,
+        cancellationSignal: CancellationSignal,
+        callback: WriteResultCallback
+    ) {
+        if (cancellationSignal.isCanceled) {
+            callback.onWriteCancelled()
+            return
+        }
+        try {
+            FileOutputStream(destination.fileDescriptor).use { output ->
+                InvoicePdfWriter.writeTo(context, output, transaction, lines, payments, profile)
+            }
+            callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+        } catch (error: Exception) {
+            callback.onWriteFailed(error.message ?: "Gagal membuat dokumen untuk printer.")
+        }
+    }
 }
 
 private object InvoicePdfWriter {
@@ -70,37 +158,63 @@ private object InvoicePdfWriter {
         uri: Uri,
         transaction: PosTransactionEntity,
         lines: List<TransactionLineEntity>,
-        payments: List<TransactionPaymentEntity>
+        payments: List<TransactionPaymentEntity>,
+        profile: BusinessProfileEntity?
+    ) {
+        val output = context.contentResolver.openOutputStream(uri)
+            ?: throw IllegalStateException("Lokasi penyimpanan PDF tidak dapat dibuka.")
+        output.use { writeTo(context, it, transaction, lines, payments, profile) }
+    }
+
+    fun writeTo(
+        context: Context,
+        output: OutputStream,
+        transaction: PosTransactionEntity,
+        lines: List<TransactionLineEntity>,
+        payments: List<TransactionPaymentEntity>,
+        profile: BusinessProfileEntity?
     ) {
         require(lines.isNotEmpty()) { "Rincian transaksi tidak tersedia." }
         val paid = payments.fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val balance = (transaction.totalAmount - paid).coerceAtLeast(0L)
         val width = 595
-        val height = maxOf(842, 430 + lines.size * 34 + payments.size * 26)
+        val regular = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textSize = 10f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        }
+        val bold = Paint(regular).apply {
+            textSize = 13f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val small = Paint(regular).apply { textSize = 9f }
+        val profileName = profile?.businessName?.takeIf { it.isNotBlank() } ?: "Luckybath Grooming"
+        val profileLines = buildList {
+            profile?.address?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Alamat: $it", regular, 520f)) }
+            profile?.phone?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Telepon: $it", regular, 520f)) }
+            profile?.email?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Email: $it", regular, 520f)) }
+            profile?.bankAccount?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Rekening: $it", regular, 520f)) }
+        }
+        val footerLines = wrapText(profile?.receiptFooter?.takeIf { it.isNotBlank() } ?: "Terima kasih.", small, 520f)
+        val height = maxOf(842, 450 + profileLines.size * 14 + lines.size * 34 + payments.size * 26 + footerLines.size * 14)
         val document = PdfDocument()
         try {
             val page = document.startPage(PdfDocument.PageInfo.Builder(width, height, 1).create())
             val canvas = page.canvas
-            val regular = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.BLACK
-                textSize = 10f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
-            val bold = Paint(regular).apply {
-                textSize = 13f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val small = Paint(regular).apply { textSize = 9f }
             val rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
             val date = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("id", "ID"))
             fun drawRight(text: String, right: Float, baseline: Float, paint: Paint) {
                 canvas.drawText(text, right - paint.measureText(text), baseline, paint)
             }
             var y = 42f
-
-            canvas.drawText("LuckyPet POS", 32f, y, bold)
+            canvas.drawText(profileName.take(54), 32f, y, bold)
             canvas.drawText("FAKTUR PENJUALAN", 380f, y, bold)
-            y += 24f
+            y += 20f
+            profileLines.forEach { line ->
+                canvas.drawText(line, 32f, y, small)
+                y += 14f
+            }
+            y += 8f
             canvas.drawText("No. Faktur: ${transaction.transactionCode}", 32f, y, regular)
             canvas.drawText("Tanggal: ${date.format(Date(transaction.createdAtEpochMillis))}", 320f, y, regular)
             y += 20f
@@ -127,7 +241,7 @@ private object InvoicePdfWriter {
                 val item = (line.itemNameSnapshot + (line.catNameSnapshot?.let { " • $it" } ?: ""))
                     .let { if (it.length > 34) it.take(31) + "..." else it }
                 canvas.drawText((index + 1).toString(), 32f, y, regular)
-                canvas.drawText(line.catalogItemId?.toString() ?: "-", 58f, y, small)
+                canvas.drawText(line.inventoryProductId?.let { "P$it" } ?: line.catalogItemId?.toString() ?: "-", 58f, y, small)
                 canvas.drawText(item, 118f, y, regular)
                 canvas.drawText(line.quantity.toString(), 354f, y, regular)
                 drawRight(rupiah.format(line.unitPriceSnapshot), 480f, y, small)
@@ -164,14 +278,33 @@ private object InvoicePdfWriter {
             canvas.drawText("Sisa tagihan: ${rupiah.format(balance)}", 32f, y, bold)
             y += 26f
             canvas.drawText("Status: ${transaction.status}", 32f, y, regular)
-            canvas.drawText("Terima kasih.", 420f, y, regular)
+            y += 22f
+            footerLines.forEach { line ->
+                canvas.drawText(line, 32f, y, small)
+                y += 14f
+            }
 
             document.finishPage(page)
-            val output = context.contentResolver.openOutputStream(uri)
-                ?: throw IllegalStateException("Lokasi penyimpanan PDF tidak dapat dibuka.")
-            output.use { document.writeTo(it) }
+            document.writeTo(output)
         } finally {
             document.close()
         }
+    }
+
+    private fun wrapText(value: String, paint: Paint, maxWidth: Float): List<String> {
+        if (value.isBlank()) return emptyList()
+        val lines = mutableListOf<String>()
+        var current = ""
+        value.trim().split(Regex("\\s+")).forEach { word ->
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            if (paint.measureText(candidate) <= maxWidth || current.isEmpty()) {
+                current = candidate
+            } else {
+                lines += current
+                current = word
+            }
+        }
+        if (current.isNotEmpty()) lines += current
+        return lines
     }
 }
