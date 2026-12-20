@@ -53,7 +53,7 @@ fun FinanceReportScreen(
     var period by remember { mutableStateOf("HARIAN") }
     var receipts by remember { mutableStateOf<List<DailyReceiptSummary>>(emptyList()) }
     var billing by remember { mutableStateOf(DailyBillingSummary(0L, 0, 0L)) }
-    var profitLoss by remember { mutableStateOf(ProfitLossSummary(0L, 0L, 0L, 0L, 0L, 0L, 0)) }
+    var profitLoss by remember { mutableStateOf(ProfitLossSummary(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0)) }
     var entries by remember { mutableStateOf<List<DailyExpenseSummary>>(emptyList()) }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -138,10 +138,11 @@ fun FinanceReportScreen(
         SummaryCard("Total pendapatan tagihan", rupiah.format(profitLoss.totalRevenue))
         SummaryCard("HPP Grooming (snapshot transaksi)", rupiah.format(profitLoss.groomingHpp))
         SummaryCard("HPP Penitipan (snapshot transaksi)", rupiah.format(profitLoss.boardingHpp))
+        SummaryCard("Modal stok terjual (snapshot product ID, sementara)", rupiah.format(profitLoss.inventoryHppSnapshot))
         SummaryCard("Total HPP terukur", rupiah.format(profitLoss.totalHpp))
         SummaryCard("Beban operasional terposting", rupiah.format(profitLoss.postedOperatingExpense))
         SummaryCard("Hasil operasional terukur", rupiah.format(profitLoss.measuredOperatingResult))
-        Text("Catatan penting: angka ini belum merupakan laba-rugi final. HPP persediaan/barang dagang, biaya yang belum dicatat di buku kas, pajak, penyusutan, dan alokasi HPP/ongkos per karyawan belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP memakai snapshot HPP pada item transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
+        Text("Catatan penting: hasil operasional terukur belum merupakan laba-rugi final. Modal stok terjual ditampilkan terpisah dari hasil ini berdasarkan product ID yang dipilih; jangan gabungkan sebagai HPP final sebelum kebijakan valuasi disetujui. Biaya yang belum dicatat, pajak, penyusutan, dan alokasi HPP/ongkos per karyawan juga belum tercakup. Pendapatan memakai tanggal bill dibuat, HPP Grooming/Penitipan memakai snapshot transaksi, dan beban memakai tanggal pengeluaran dicatat.", fontSize = 12.sp)
         Text("Penerimaan berdasarkan metode", fontWeight = FontWeight.Bold)
         if (receipts.isEmpty()) Text("Belum ada penerimaan pada periode ini.")
         receipts.forEach { Text("${it.method}: ${rupiah.format(it.receivedAmount)} • ${it.paymentCount} pembayaran") }
@@ -213,6 +214,7 @@ private fun FinanceCsvExportButton(
                             add(listOf("Laba-rugi operasional (belum final)", "Pendapatan item lainnya", profitLoss.otherRevenue.toString(), ""))
                             add(listOf("Laba-rugi operasional (belum final)", "HPP Grooming", profitLoss.groomingHpp.toString(), ""))
                             add(listOf("Laba-rugi operasional (belum final)", "HPP Penitipan", profitLoss.boardingHpp.toString(), ""))
+                            add(listOf("Modal stok terjual (snapshot product ID, sementara)", "Tidak masuk hasil operasional terukur", profitLoss.inventoryHppSnapshot.toString(), ""))
                             add(listOf("Laba-rugi operasional (belum final)", "Beban operasional terposting", profitLoss.postedOperatingExpense.toString(), ""))
                             add(listOf("Laba-rugi operasional (belum final)", "Hasil operasional terukur", profitLoss.measuredOperatingResult.toString(), ""))
                             add(listOf("Penerimaan POS", "Total", totalReceipt.toString(), ""))
