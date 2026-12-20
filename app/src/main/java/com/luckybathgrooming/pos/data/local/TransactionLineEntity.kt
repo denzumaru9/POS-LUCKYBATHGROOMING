@@ -35,6 +35,8 @@ data class TransactionLineEntity(
     val transactionId: Long,
     val category: String,
     val itemNameSnapshot: String,
+    @ColumnInfo(defaultValue = "''") val itemCodeSnapshot: String = "",
+    @ColumnInfo(defaultValue = "''") val unitSnapshot: String = "",
     val quantity: Int,
     val unitPriceSnapshot: Long,
     val lineTotalSnapshot: Long,
