@@ -70,6 +70,7 @@ class BackupWorkbookRepository(
         )
         jobs.enqueue(job)
         if (uri != null && !database.inTransaction()) {
+            scheduleWorker()
             if (!process(job, uri)) scheduleWorker()
             retryPending()
         }
