@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `ac106b2dae0630338ea12bd72cea6fe21abb5204`
-- Commit dokumentasi roadmap terakhir sebelum baseline ini: `a44d56ceeba8cf38d15237051173eb0c6e79e986`
+- HEAD implementasi terakhir saat baseline diperbarui: `cc1a15772ada754ee45e94549c0a2debcb136a8e`
+- Commit dokumentasi roadmap terakhir: `974d0d298eb3ddbe563d4958c73b4cde6cafdc05`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -62,6 +62,12 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - `ROADMAP.md` dan `roadmap.txt` diperbarui agar status Tahap 6 dan 8 mencerminkan implementasi parsial ini.
 - Sisa Tahap 6/8: reschedule/perubahan tanggal reservasi, DP reservasi bila diperlukan oleh alur bisnis, sinkronisasi seluruh perubahan jadwal, dan acceptance (tetap ditunda).
 
+### Hasil operasional terukur (implementasi baru)
+- `FinanceReportDao.kt`: `ProfitLossSummary` dan query Room untuk pendapatan per kategori dari item bill, HPP Grooming/Penitipan berdasarkan snapshot numerik transaksi, jumlah transaksi, dan beban operasional terposting pada rentang periode.
+- `FinanceReportScreen.kt`: menampilkan pendapatan Grooming/Penitipan/item lain, total pendapatan, HPP snapshot, beban terposting, serta hasil operasional terukur; ekspor CSV juga menyertakan rincian ini.
+- Batasan ditampilkan langsung di UI: belum merupakan laba-rugi final karena HPP persediaan, biaya yang belum dicatat, pajak, penyusutan, dan alokasi payroll per karyawan belum tercakup. Jangan menghapus peringatan ini sebelum komponen-komponen tersebut diintegrasikan.
+- Pendapatan memakai waktu bill dibuat; beban memakai waktu pengeluaran dicatat. Laporan kas tetap dibedakan dari laporan hasil operasional.
+
 ### Laporan keuangan
 - `FinanceReportDao.kt`: query pembayaran diterima per metode, ringkasan tagihan/piutang berdasarkan tanggal transaksi dibuat, dan entri kas per jenis/status.
 - `FinanceReportScreen.kt`: laporan harian/bulanan/tahunan, penerimaan, pengeluaran terposting/pending, modal masuk/keluar, perubahan kas bersih, serta ekspor CSV melalui Storage Access Framework.
@@ -79,7 +85,7 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 1. Audit konsistensi nomor tahap dan status pada `ROADMAP.md`, `roadmap.txt`, `PendingStagesScreen.kt`; jangan mengubah status menjadi selesai tanpa implementasi domain penuh.
 2. Payroll: sambungkan sumber HPP Grooming/Penitipan dan ongkos pickup ke ledger berdasarkan aturan transaksi yang telah disetujui; implementasikan defisit upah harian carry-forward sesuai `SYSTEM_FLOW.md`; absensi dan kebijakan hari kerja perlu mengikuti spesifikasi yang sudah ada, jangan mengarang aturan.
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
-4. Laporan: implementasikan laporan laba-rugi dan rincian operasional dengan pemisahan pendapatan, HPP, biaya, modal, piutang, serta rekonsiliasi; jangan menyebut laporan kas saat ini sebagai laba-rugi.
+4. Laporan: hasil operasional terukur sudah ditambahkan dari pendapatan kategori, HPP snapshot Grooming/Penitipan, dan beban terposting; lanjutkan HPP persediaan, pajak, penyusutan, alokasi payroll, dan rekonsiliasi sebelum menyebutnya laba-rugi final.
 5. Reservasi penitipan: implementasi dasar sudah masuk (reservasi, konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); lanjutkan reschedule, DP reservasi bila dibutuhkan, dan audit integrasi jadwal.
 6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
 7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
