@@ -25,6 +25,18 @@ data class CalendarStayRow(
  val totalAmountSnapshotRupiah: Long?
 )
 
+data class CalendarReservationRow(
+ val reservationId: Long,
+ val customerName: String,
+ val catName: String,
+ val roomCode: String,
+ val boardingClass: String,
+ val startAtEpochMillis: Long,
+ val endAtEpochMillis: Long,
+ val status: String,
+ val dailyRateSnapshotRupiah: Long
+)
+
 @Dao
 interface CalendarOccupancyDao {
  @Query("""
@@ -59,4 +71,20 @@ interface CalendarOccupancyDao {
   ORDER BY s.checkInEpochMillis, s.stayId
  """)
  fun observeCalendarStays(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarStayRow>>
+
+ @Query("""
+  SELECT b.reservationId AS reservationId, cu.name AS customerName, c.name AS catName,
+         r.roomCode AS roomCode, b.boardingClass AS boardingClass,
+         b.startAtEpochMillis AS startAtEpochMillis, b.endAtEpochMillis AS endAtEpochMillis,
+         b.status AS status, b.dailyRateSnapshotRupiah AS dailyRateSnapshotRupiah
+  FROM boarding_reservations b
+  INNER JOIN customers cu ON cu.customerId = b.customerId
+  INNER JOIN cats c ON c.catId = b.catId
+  INNER JOIN boarding_rooms r ON r.roomId = b.roomId
+  WHERE b.status = 'BOOKED'
+    AND b.startAtEpochMillis < :rangeEnd
+    AND b.endAtEpochMillis > :rangeStart
+  ORDER BY b.startAtEpochMillis, b.reservationId
+ """)
+ fun observeCalendarReservations(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarReservationRow>>
 }
