@@ -49,7 +49,9 @@ fun BoardingReservationScreen(
     onBack: () -> Unit
 ) {
     val customers by customerRepository.observeCustomers().collectAsState(initial = emptyList())
-    val rooms by roomRepository.observeActiveRooms().collectAsState(initial = emptyList())
+    val rooms by roomRepository.observeRooms().collectAsState(initial = emptyList())
+    val activeRooms = rooms.filter { it.active }
+    val allCats by customerRepository.observeAllCats().collectAsState(initial = emptyList())
     val reservations by reservationRepository.observeReservations().collectAsState(initial = emptyList())
     var customerId by remember { mutableStateOf<Long?>(null) }
     val cats by customerRepository.observeCatsForCustomer(customerId ?: -1L).collectAsState(initial = emptyList())
@@ -97,10 +99,10 @@ fun BoardingReservationScreen(
             }
         }
         OutlinedButton(onClick = { roomMenu = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(rooms.firstOrNull { it.roomId == roomId }?.let { "${it.roomCode} • ${it.name} (kapasitas ${it.capacity})" } ?: "Pilih kamar")
+            Text(activeRooms.firstOrNull { it.roomId == roomId }?.let { "${it.roomCode} • ${it.name} (kapasitas ${it.capacity})" } ?: "Pilih kamar")
         }
         DropdownMenu(expanded = roomMenu, onDismissRequest = { roomMenu = false }) {
-            rooms.forEach { room ->
+            activeRooms.forEach { room ->
                 DropdownMenuItem(text = { Text("${room.roomCode} • ${room.name} • kapasitas ${room.capacity}") },
                     onClick = { roomId = room.roomId; roomMenu = false })
             }
@@ -142,10 +144,7 @@ fun BoardingReservationScreen(
             ReservationCard(
                 reservation = reservation,
                 customerName = customers.firstOrNull { it.customerId == reservation.customerId }?.name ?: "Customer #${reservation.customerId}",
-                catName = customers.firstOrNull { it.customerId == reservation.customerId }?.let { owner ->
-                    // Cat name is resolved from the selected owner's live cat list when available.
-                    if (owner.customerId == customerId) cats.firstOrNull { it.catId == reservation.catId }?.name else null
-                } ?: "Kucing #${reservation.catId}",
+                catName = allCats.firstOrNull { it.catId == reservation.catId }?.name ?: "Kucing #${reservation.catId}",
                 roomName = rooms.firstOrNull { it.roomId == reservation.roomId }?.name ?: "Kamar #${reservation.roomId}",
                 canCancel = canCancel && reservation.status == "BOOKED",
                 canCheckIn = reservation.status == "BOOKED",
