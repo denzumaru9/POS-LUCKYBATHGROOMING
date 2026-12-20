@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD saat baseline ini ditulis: `d25c074e0e7e8972c2cd042f591773c9c4e2a7d5`
-- Commit terakhir yang diketahui: `feat(payroll): select advances and show outstanding balances`
+- HEAD saat baseline ini ditulis: `a44d56ceeba8cf38d15237051173eb0c6e79e986`
+- Commit terakhir yang diketahui: `docs(roadmap): update boarding and calendar stage status`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -50,6 +50,18 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Potongan kasbon melalui upah membuat catatan pembayaran upah `POTONGAN_KASBON` agar saldo upah ikut berkurang.
 - Perubahan terbaru pada `PayrollManagementScreen.kt` (commit `d25c074e0e7e8972c2cd042f591773c9c4e2a7d5`): pilihan kasbon memakai dropdown dari data kasbon karyawan, menampilkan sisa saldo per kasbon, menyembunyikan kasbon lunas dari pilihan, dan menampilkan sisa saldo pada histori. Input ID kasbon manual dihapus.
 
+### Reservasi penitipan dan kalender (implementasi baru)
+- `BoardingReservationEntity.kt`: data reservasi masa depan dengan relasi customer, kucing, kamar, akun pembuat, tanggal mulai/selesai, status, tarif snapshot, dan relasi stay.
+- `BoardingReservationDao.kt`: query konflik tanggal per kucing, kapasitas kamar berdasarkan reservasi + stay aktif, operasi create/cancel/check-in dalam transaksi Room, serta audit penolakan/perubahan.
+- `BoardingReservationRepository.kt`: otorisasi sesi Admin/Creator/Kasir, validasi customer-kucing, rentang tanggal, tarif VIP/Normal, pembatalan Admin/Creator, dan konversi reservasi menjadi stay memakai tarif snapshot awal.
+- `BoardingReservationScreen.kt`: UI lokal untuk membuat, melihat, membatalkan, dan check-in dari reservasi.
+- `CalendarOccupancyDao.kt` dan `BoardingCalendarScreen.kt`: reservasi aktif ditampilkan pada kalender bulanan bersama stay.
+- `PosDatabase.kt`: schema Room dinaikkan dari versi 17 ke 18 melalui `MIGRATION_17_18`; tidak ada destructive migration.
+- `PosAppContainer.kt` dan `MainActivity.kt`: repository dan navigasi reservasi dihubungkan ke aplikasi.
+- `CustomerCatDao.kt` / `CustomerCatRepository.kt`: query lokal seluruh nama kucing untuk histori reservasi.
+- `ROADMAP.md` dan `roadmap.txt` diperbarui agar status Tahap 6 dan 8 mencerminkan implementasi parsial ini.
+- Sisa Tahap 6/8: reschedule/perubahan tanggal reservasi, DP reservasi bila diperlukan oleh alur bisnis, sinkronisasi seluruh perubahan jadwal, dan acceptance (tetap ditunda).
+
 ### Laporan keuangan
 - `FinanceReportDao.kt`: query pembayaran diterima per metode, ringkasan tagihan/piutang berdasarkan tanggal transaksi dibuat, dan entri kas per jenis/status.
 - `FinanceReportScreen.kt`: laporan harian/bulanan/tahunan, penerimaan, pengeluaran terposting/pending, modal masuk/keluar, perubahan kas bersih, serta ekspor CSV melalui Storage Access Framework.
@@ -68,7 +80,7 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 2. Payroll: sambungkan sumber HPP Grooming/Penitipan dan ongkos pickup ke ledger berdasarkan aturan transaksi yang telah disetujui; implementasikan defisit upah harian carry-forward sesuai `SYSTEM_FLOW.md`; absensi dan kebijakan hari kerja perlu mengikuti spesifikasi yang sudah ada, jangan mengarang aturan.
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
 4. Laporan: implementasikan laporan laba-rugi dan rincian operasional dengan pemisahan pendapatan, HPP, biaya, modal, piutang, serta rekonsiliasi; jangan menyebut laporan kas saat ini sebagai laba-rugi.
-5. Reservasi penitipan: lengkapi reservasi masa depan, validasi bentrok tanggal, kapasitas kamar, dan integrasi kalender/check-in/checkout.
+5. Reservasi penitipan: implementasi dasar sudah masuk (reservasi, konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); lanjutkan reschedule, DP reservasi bila dibutuhkan, dan audit integrasi jadwal.
 6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
 7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
 8. Backup/restore offline: audit `BackupJobDao.kt`, `BackupJobEntity.kt`, repository/worker, URI permission, validasi file, schema/migrasi, relasi, backup sebelum restore, rollback aman, dan audit. Saat ini keberadaan tabel/job saja bukan fitur backup/restore lengkap.
