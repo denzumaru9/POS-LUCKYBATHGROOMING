@@ -206,6 +206,7 @@ private fun FinanceCsvExportButton(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("") }
+    val totalRefund = refunds.sumOf { it.refundedAmount }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
