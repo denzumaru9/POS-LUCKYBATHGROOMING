@@ -41,6 +41,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transaction_refund_requests WHERE requestId = :requestId LIMIT 1")
     suspend fun getRefundRequest(requestId: Long): TransactionRefundRequestEntity?
 
+    @Query("SELECT COUNT(*) FROM transaction_refund_requests WHERE transactionId = :transactionId AND status = 'PENDING'")
+    suspend fun pendingRefundRequestCount(transactionId: Long): Int
+
     @Query("""
         UPDATE transaction_refund_requests
         SET status = :status, decidedByUserId = :actorId, decidedAtEpochMillis = :now,
@@ -267,6 +270,9 @@ interface TransactionDao {
         val netPaid = Math.subtractExact(received, refunded)
         require(netPaid > 0L && amountRupiah <= netPaid) {
             "Nominal permintaan melebihi pembayaran bersih yang diterima."
+        }
+        require(pendingRefundRequestCount(transactionId) == 0) {
+            "Masih ada permintaan refund yang menunggu keputusan untuk bill ini."
         }
         if (cancelBillAfterApproval) {
             require(amountRupiah == netPaid) {
