@@ -77,14 +77,14 @@ private val pendingUiModules = listOf(
         "Kalender bulanan" to listOf("Navigasi bulan dan ringkasan okupansi", "Penanda reservasi, check-in, checkout, dan batal"),
         "Ketersediaan kamar" to listOf("Daftar kamar dan kapasitas dari Admin", "Peringatan jadwal bentrok dan kapasitas penuh", "Buka detail reservasi dari tanggal/kamar")
     )),
-    PendingUiModule(9, "Upah & absensi", "Hak upah, pengambilan, biaya penjemputan, dan saldo berjalan", Icons.Default.Payments, listOf(
-        "Data pekerja" to listOf("Profil pekerja dan tarif upah harian dari Admin", "Riwayat absensi dan perhitungan per periode"),
-        "Komponen upah" to listOf("Rincian upah yang dapat ditelusuri ke transaksi", "Penjemputan Rp15.000 per kejadian/bill dibagi hanya kepada pekerja yang ikut", "Pengambilan upah dicatat sebagai entri tersendiri"),
-        "Saldo kekurangan" to listOf("Hak upah harian tetap tidak dikurangi", "Kekurangan dibawa sebagai saldo berjalan ke hari berikutnya", "Surplus berikutnya mengurangi saldo kekurangan; histori tetap tersimpan")
+    PendingUiModule(9, "Penyempurnaan upah & saldo kekurangan", "Dasar data karyawan, upah harian, ledger, pembayaran, dan kasbon sudah tersedia; tahap ini menyisakan absensi, alokasi transport, dan saldo defisit omzet.", Icons.Default.Payments, listOf(
+        "Data pekerja" to listOf("Dasar profil, status, tarif upah harian, dan pencatatan harian sudah tersedia", "Riwayat absensi dan rekap periode masih perlu diimplementasikan"),
+        "Komponen upah" to listOf("Ledger komponen, pembayaran/pengambilan, dan kasbon sudah tersedia", "Alokasi HPP per pekerja dan pembagian ongkos antar-jemput Rp15.000 per kejadian masih perlu diintegrasikan"),
+        "Saldo kekurangan" to listOf("Model saldo defisit omzet per pekerja masih perlu diselesaikan tanpa mengarang rumus alokasi", "Kekurangan dibawa sebagai saldo berjalan dan ditutup surplus berikutnya", "Riwayat perubahan saldo harus tetap dapat ditelusuri")
     )),
-    PendingUiModule(10, "Laporan & analitik", "Laporan operasional dan keuangan dengan rincian sumber", Icons.Default.Assessment, listOf(
+    PendingUiModule(10, "Laporan lanjutan & analitik", "Ringkasan penerimaan/kas sudah tersedia; laba-rugi, penelusuran sumber, dan ekspor masih perlu diselesaikan.", Icons.Default.Assessment, listOf(
         "Ringkasan operasional" to listOf("Grooming, penitipan, okupansi, dan transaksi", "Pembayaran tertunggak dan status bill"),
-        "Laporan keuangan Admin" to listOf("Laba-rugi dengan rincian pendapatan, HPP, dan beban", "Arus kas, modal, dan saldo dipisahkan", "Laporan harian, bulanan, dan tahunan"),
+        "Laporan keuangan Admin" to listOf("Ringkasan penerimaan POS, pengeluaran, pengajuan pending, dan modal per periode sudah tersedia", "Laba-rugi dengan rincian pendapatan, HPP, dan beban masih perlu diimplementasikan", "Arus kas dan modal harus tetap terpisah dari laba-rugi"),
         "Ekspor dan penelusuran" to listOf("Telusuri angka ke transaksi sumber", "Ekspor PDF dan spreadsheet secara offline", "Akses laporan penuh khusus Admin")
     )),
     PendingUiModule(11, "Backup, restore & offline", "Cadangan Excel lokal, pemulihan tervalidasi, dan status backup", Icons.Default.Backup, listOf(
