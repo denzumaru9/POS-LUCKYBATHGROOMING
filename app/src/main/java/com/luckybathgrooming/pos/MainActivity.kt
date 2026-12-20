@@ -107,7 +107,8 @@ private fun PosApp() {
     var showHppSettings by remember { mutableStateOf(false) }
     var showBoardingRates by remember { mutableStateOf(false) }
     var showBoardingStays by remember { mutableStateOf(false) }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false }
+    var showBoardingReservations by remember { mutableStateOf(false) }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -199,7 +200,16 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showBoardingCalendar) {
+                        if (showBoardingReservations) {
+                            BoardingReservationScreen(
+                                modifier = Modifier.padding(padding),
+                                actor = currentUser!!,
+                                customerRepository = repository,
+                                roomRepository = appContainer.boardingRoomRepository,
+                                reservationRepository = appContainer.boardingReservationRepository,
+                                onBack = { showBoardingReservations = false }
+                            )
+                        } else                         if (showBoardingCalendar) {
                             BoardingCalendarScreen(modifier = Modifier.padding(padding), dao = appContainer.calendarOccupancyDao, onBack = { showBoardingCalendar = false })
                         } else if (showFinanceManagement) {
                             FinanceManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.financeEntryRepository, onBack = { showFinanceManagement = false })
@@ -220,6 +230,7 @@ private fun PosApp() {
                         } else if (currentUser?.role == com.luckybathgrooming.pos.security.StaffRole.KASIR) {
                             Column(Modifier.padding(padding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompactAction("Penitipan / Boarding", "Check-in, lihat stay aktif, checkout dan buat bill", Icons.Default.Pets) { showBoardingStays = true }
+                                CompactAction("Reservasi penitipan", "Pesan kamar lebih awal dan cek bentrok jadwal", Icons.Default.EventAvailable) { showBoardingReservations = true }
                                 CompactAction("Kalender penitipan", "Jadwal stay dan okupansi kamar bulanan", Icons.Default.DateRange) { showBoardingCalendar = true }
                                 CompactAction("Catat pengeluaran", "Ajukan pengeluaran operasional untuk persetujuan Admin", Icons.Default.ReceiptLong) { showFinanceManagement = true }
                             }
@@ -252,6 +263,11 @@ private fun PosApp() {
                                     "Check-in, kelola stay aktif, checkout dan buat bill POS",
                                     Icons.Default.Settings
                                 ) { showBoardingStays = true }
+                                CompactAction(
+                                    "Reservasi penitipan",
+                                    "Buat reservasi tanggal mendatang dan cek kapasitas kamar",
+                                    Icons.Default.EventAvailable
+                                ) { showBoardingReservations = true }
                                 CompactAction(
                                     "Kalender penitipan",
                                     "Jadwal stay dan okupansi kamar bulanan",
