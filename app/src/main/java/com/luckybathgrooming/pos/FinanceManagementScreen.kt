@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -53,6 +54,7 @@ fun FinanceManagementScreen(
     var menu by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val rejectionReasons = remember { mutableStateMapOf<Long, String>() }
     val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
     val manager = actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)
 
@@ -117,10 +119,27 @@ fun FinanceManagementScreen(
                     Text(rupiah.format(entry.amountRupiah), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("${entry.status} • ${entry.paymentMethod} • ${entry.description}", fontSize = 12.sp)
                     if (entry.sourceReference.isNotBlank()) Text("Ref: ${entry.sourceReference}", fontSize = 12.sp)
-                    if (manager && entry.entryType == "EXPENSE" && entry.status == "PENDING") {
-                        Button(enabled = !busy && entry.createdByUserId != actor.userId, onClick = {
+                    if (manager && entry.entryType == "EXPENSE" && entry.status == "PENDING" && entry.createdByUserId != actor.userId) {
+                        Button(enabled = !busy, onClick = {
                             submit { repository.approveExpense(actor, entry.entryId, System.currentTimeMillis()) }
                         }, modifier = Modifier.fillMaxWidth()) { Text("Setujui pengeluaran #${entry.entryId}") }
+                        OutlinedTextField(
+                            value = rejectionReasons[entry.entryId].orEmpty(),
+                            onValueChange = { rejectionReasons[entry.entryId] = it.take(300) },
+                            label = { Text("Alasan penolakan wajib diisi") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !busy && !rejectionReasons[entry.entryId].isNullOrBlank(),
+                            onClick = {
+                                val reason = rejectionReasons[entry.entryId].orEmpty()
+                                submit {
+                                    repository.rejectExpense(actor, entry.entryId, reason, System.currentTimeMillis())
+                                    rejectionReasons.remove(entry.entryId)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Tolak pengajuan #${entry.entryId}") }
                     }
                 }
             }
