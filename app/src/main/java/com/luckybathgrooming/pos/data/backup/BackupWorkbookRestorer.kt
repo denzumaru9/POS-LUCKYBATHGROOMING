@@ -30,6 +30,7 @@ class BackupWorkbookRestorer(
         "Transactions" to "pos_transactions",
         "TransactionItems" to "transaction_lines",
         "Payments" to "transaction_payments",
+        "Refunds" to "transaction_refunds",
         "FinanceEntries" to "finance_entries",
         "BusinessProfile" to "business_profile",
         "AuditTrail" to "audit_events",
@@ -51,7 +52,7 @@ class BackupWorkbookRestorer(
     private val deleteOrder = listOf(
         "boarding_reservations", "boarding_stays", "inventory_movements",
         "employee_advance_repayments", "employee_advances", "wage_payouts",
-        "wage_ledger", "transaction_payments", "transaction_lines",
+        "wage_ledger", "transaction_refunds", "transaction_payments", "transaction_lines",
         "inventory_products", "pos_transactions", "finance_entries", "business_profile", "cats",
         "customers", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees"
@@ -60,13 +61,14 @@ class BackupWorkbookRestorer(
     private val insertOrder = listOf(
         "customers", "cats", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees", "inventory_products", "pos_transactions", "transaction_lines",
-        "transaction_payments", "inventory_movements", "finance_entries", "business_profile", "boarding_stays", "boarding_reservations",
+        "transaction_payments", "transaction_refunds", "inventory_movements", "finance_entries", "business_profile", "boarding_stays", "boarding_reservations",
         "employee_advances", "employee_advance_repayments", "wage_ledger", "wage_payouts",
         "audit_events"
     )
 
     private val requiredUserReferences = mapOf(
                 "boarding_reservations" to setOf("createdByUserId"),
+        "transaction_refunds" to setOf("approvedByUserId"),
         "finance_entries" to setOf("createdByUserId"),
         "employee_advances" to setOf("createdByUserId", "approvedByUserId"),
         "employee_advance_repayments" to setOf("recordedByUserId"),
