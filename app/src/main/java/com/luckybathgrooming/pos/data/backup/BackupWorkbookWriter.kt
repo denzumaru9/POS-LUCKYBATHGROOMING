@@ -10,6 +10,8 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -43,9 +45,6 @@ class BackupWorkbookWriter(
     )
 
     suspend fun write(destination: Uri) = withContext(Dispatchers.IO) {
-        val resolver = context.contentResolver
-        val output = resolver.openOutputStream(destination, "wt")
-            ?: throw IllegalStateException("Dokumen backup tidak dapat dibuka untuk ditulis.")
         val tableRows = sheets.entries.toList()
         val snapshotSheets = database.withTransaction {
             val sqlite = database.openHelper.readableDatabase
@@ -58,17 +57,25 @@ class BackupWorkbookWriter(
                 }
             }
         }
-        output.use { raw ->
-            ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
-                addText(zip, "[Content_Types].xml", contentTypes(tableRows.size))
-                addText(zip, "_rels/.rels", rootRelationships())
-                addText(zip, "xl/workbook.xml", workbookXml(tableRows))
-                addText(zip, "xl/_rels/workbook.xml.rels", workbookRelationships(tableRows.size))
-                addText(zip, "xl/styles.xml", stylesXml())
-                snapshotSheets.forEachIndexed { index, sheet ->
-                    addText(zip, "xl/worksheets/sheet${index + 1}.xml", sheet)
+        val temporaryFile = File(context.cacheDir, "luckypet-backup-${System.currentTimeMillis()}.xlsx")
+        try {
+            FileOutputStream(temporaryFile).use { file ->
+                ZipOutputStream(BufferedOutputStream(file)).use { zip ->
+                    addText(zip, "[Content_Types].xml", contentTypes(tableRows.size))
+                    addText(zip, "_rels/.rels", rootRelationships())
+                    addText(zip, "xl/workbook.xml", workbookXml(tableRows))
+                    addText(zip, "xl/_rels/workbook.xml.rels", workbookRelationships(tableRows.size))
+                    addText(zip, "xl/styles.xml", stylesXml())
+                    snapshotSheets.forEachIndexed { index, sheet ->
+                        addText(zip, "xl/worksheets/sheet${index + 1}.xml", sheet)
+                    }
                 }
             }
+            val output = context.contentResolver.openOutputStream(destination, "wt")
+                ?: throw IllegalStateException("Dokumen backup tidak dapat dibuka untuk ditulis.")
+            output.use { target -> temporaryFile.inputStream().use { source -> source.copyTo(target) } }
+        } finally {
+            temporaryFile.delete()
         }
     }
 
