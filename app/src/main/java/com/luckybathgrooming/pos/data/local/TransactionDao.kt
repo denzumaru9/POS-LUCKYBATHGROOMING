@@ -117,6 +117,38 @@ interface TransactionDao {
     @Query("UPDATE pos_transactions SET status = :status WHERE transactionId = :transactionId")
     suspend fun updateStatus(transactionId: Long, status: String)
 
+    @Query("UPDATE pos_transactions SET status = 'CANCELLED' WHERE transactionId = :transactionId AND status = 'UNPAID'")
+    suspend fun markCancelledUnpaid(transactionId: Long): Int
+
+    @Transaction
+    suspend fun cancelUnpaidTransactionAuthorized(
+        transactionId: Long,
+        actorUserId: Long,
+        actorRole: String,
+        nowEpochMillis: Long,
+        reason: String,
+        audit: AuditEventEntity
+    ): Boolean {
+        require(actorRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat membatalkan bill." }
+        require(countActiveActor(actorUserId, actorRole) == 1) { "Sesi Admin/Creator tidak aktif." }
+        require(nowEpochMillis >= 0L && reason.isNotBlank() && reason.trim().length <= 300) {
+            "Waktu atau alasan pembatalan tidak valid."
+        }
+        val transaction = getTransaction(transactionId)
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status == "UNPAID" && getPayments(transactionId).isEmpty()) {
+            "Hanya bill tanpa pembayaran yang dapat dibatalkan melalui alur ini. Bill DP/lunas memerlukan proses refund Admin."
+        }
+        require(audit.actorUserId == actorUserId) { "Aktor audit tidak sesuai." }
+        val changed = markCancelledUnpaid(transactionId)
+        if (changed != 1) return false
+        insertAuditEvent(audit.copy(
+            subjectUserId = transactionId,
+            details = "reason=${reason.trim()}; total=${transaction.totalAmount}"
+        ))
+        return true
+    }
+
     @Query("UPDATE pos_transactions SET subtotal = :total, totalAmount = :total, status = :status WHERE transactionId = :transactionId")
     suspend fun updateTotals(transactionId: Long, total: Long, status: String)
 
