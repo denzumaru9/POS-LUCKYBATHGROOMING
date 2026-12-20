@@ -56,6 +56,19 @@ class FinanceEntryRepository(
         require(approved) { "Pengajuan pengeluaran tidak berhasil disetujui." }
     }
 
+    suspend fun rejectExpense(actor: AuthenticatedUser, entryId: Long, reason: String, nowEpochMillis: Long) {
+        requireManager(actor)
+        require(entryId > 0L && nowEpochMillis >= 0L) { "ID atau waktu tidak valid." }
+        require(reason.isNotBlank() && reason.trim().length <= 300) { "Alasan penolakan wajib diisi (maksimal 300 karakter)." }
+        val rejected = dao.rejectExpense(
+            entryId, actor.userId, actor.role.name, nowEpochMillis, reason.trim(),
+            AuditEventEntity(actorUserId = actor.userId, subjectUserId = entryId,
+                eventType = "FINANCE_EXPENSE_REJECTED", details = "expense rejected",
+                occurredAtEpochMillis = nowEpochMillis)
+        )
+        require(rejected) { "Pengajuan pengeluaran tidak berhasil ditolak." }
+    }
+
     private suspend fun record(
         actor: AuthenticatedUser, type: String, category: String, amount: Long,
         method: String, description: String, source: String, now: Long
