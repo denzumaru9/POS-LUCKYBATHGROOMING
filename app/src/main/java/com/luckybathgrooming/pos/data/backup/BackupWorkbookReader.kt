@@ -3,7 +3,6 @@ package com.luckybathgrooming.pos.data.backup
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
-import java.io.FileInputStream
 import java.util.zip.ZipFile
 
 data class BackupSheet(
@@ -74,7 +73,6 @@ class BackupWorkbookReader {
         val rows = mutableListOf<List<String?>>()
         var currentRow: MutableMap<Int, String?>? = null
         var currentColumn = -1
-        var currentCellType = ""
         var currentValue = StringBuilder()
         var captureValue = false
         var event = parser.eventType
@@ -84,7 +82,6 @@ class BackupWorkbookReader {
                     "row" -> currentRow = mutableMapOf()
                     "c" -> {
                         currentColumn = columnIndex(parser.getAttributeValue(null, "r").orEmpty())
-                        currentCellType = parser.getAttributeValue(null, "t").orEmpty()
                         currentValue = StringBuilder()
                     }
                     "v", "t" -> captureValue = true
