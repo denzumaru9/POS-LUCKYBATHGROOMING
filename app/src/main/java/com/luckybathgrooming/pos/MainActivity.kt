@@ -9,6 +9,7 @@ import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
 import com.luckybathgrooming.pos.data.local.TransactionRefundEntity
+import com.luckybathgrooming.pos.data.local.TransactionRefundRequestEntity
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.data.repository.NewTransactionLine
 import com.luckybathgrooming.pos.data.repository.CatalogTransactionLine
@@ -457,6 +458,7 @@ private fun TransactionScreen(
     var detailLines by remember { mutableStateOf<List<TransactionLineEntity>>(emptyList()) }
     var detailPayments by remember { mutableStateOf<List<TransactionPaymentEntity>>(emptyList()) }
     var detailRefunds by remember { mutableStateOf<List<TransactionRefundEntity>>(emptyList()) }
+    var detailRefundRequests by remember { mutableStateOf<List<TransactionRefundRequestEntity>>(emptyList()) }
     var detailPaymentAmount by remember { mutableStateOf("") }
     var detailPaymentReference by remember { mutableStateOf("") }
     var detailPaymentMethod by remember { mutableStateOf("Tunai") }
@@ -465,6 +467,16 @@ private fun TransactionScreen(
     var showCancelDialog by remember { mutableStateOf(false) }
     var cancelReason by remember { mutableStateOf("") }
     var showRefundDialog by remember { mutableStateOf(false) }
+    var showRefundRequestDialog by remember { mutableStateOf(false) }
+    var refundRequestAmount by remember { mutableStateOf("") }
+    var refundRequestMethod by remember { mutableStateOf("Tunai") }
+    var refundRequestReference by remember { mutableStateOf("") }
+    var refundRequestReason by remember { mutableStateOf("") }
+    var refundRequestCancelBill by remember { mutableStateOf(false) }
+    var showRefundDecisionDialog by remember { mutableStateOf(false) }
+    var selectedRefundRequestId by remember { mutableStateOf<Long?>(null) }
+    var refundDecisionAction by remember { mutableStateOf("APPROVED") }
+    var refundDecisionReason by remember { mutableStateOf("") }
     var refundAmount by remember { mutableStateOf("") }
     var refundMethod by remember { mutableStateOf("Tunai") }
     var refundReference by remember { mutableStateOf("") }
@@ -526,6 +538,7 @@ private fun TransactionScreen(
                 detailLines = transactionRepository.getLines(id)
                 detailPayments = transactionRepository.getPayments(id)
                 detailRefunds = transactionRepository.getRefunds(id)
+                detailRefundRequests = transactionRepository.getRefundRequests(id)
                 detailMessage = ""
             } catch (error: Exception) {
                 detailMessage = error.message ?: "Detail transaksi gagal dimuat."
@@ -536,6 +549,7 @@ private fun TransactionScreen(
             detailLines = emptyList()
             detailPayments = emptyList()
             detailRefunds = emptyList()
+            detailRefundRequests = emptyList()
         }
     }
 
@@ -1128,6 +1142,7 @@ private fun TransactionScreen(
                                     )
                                     detailPayments = transactionRepository.getPayments(selectedTransaction.transactionId)
                                     detailRefunds = transactionRepository.getRefunds(selectedTransaction.transactionId)
+                                    detailRefundRequests = transactionRepository.getRefundRequests(selectedTransaction.transactionId)
                                     detailMessage = "Refund #$refundId disetujui dan dicatat."
                                     showRefundDialog = false
                                     refundAmount = ""
