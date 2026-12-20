@@ -1,0 +1,107 @@
+package com.luckybathgrooming.pos.data.backup
+
+import android.util.Xml
+import org.xmlpull.v1.XmlPullParser
+import java.io.File
+import java.io.FileInputStream
+import java.util.zip.ZipFile
+
+data class BackupSheet(
+    val columns: List<String>,
+    val rows: List<Map<String, String>>
+)
+
+data class BackupWorkbookSnapshot(
+    val formatVersion: Int,
+    val databaseVersion: Int,
+    val sheets: Map<String, BackupSheet>
+)
+
+class BackupWorkbookReader {
+    private val sheetOrder = listOf(
+        "BackupInfo", "StaffDirectory", "Customers", "Cats", "Transactions",
+        "TransactionItems", "Payments", "FinanceEntries", "AuditTrail", "Services",
+        "HppSettings", "BoardingRates", "BoardingRooms", "BoardingStays",
+        "Reservations", "Employees", "Advances", "AdvanceRepayments", "WageLedger", "WagePayouts"
+    )
+
+    fun read(file: File): BackupWorkbookSnapshot {
+        ZipFile(file).use { zip ->
+            require(zip.getEntry("[Content_Types].xml") != null && zip.getEntry("xl/workbook.xml") != null) {
+                "File bukan workbook Excel LuckyPet POS yang valid."
+            }
+            val parsed = linkedMapOf<String, BackupSheet>()
+            sheetOrder.forEachIndexed { index, name ->
+                val entry = zip.getEntry("xl/worksheets/sheet${index + 1}.xml")
+                    ?: throw IllegalArgumentException("Sheet $name tidak ditemukan.")
+                zip.getInputStream(entry).use { parsed[name] = parseSheet(it) }
+            }
+            val info = parsed["BackupInfo"]?.rows?.firstOrNull()
+                ?: throw IllegalArgumentException("Metadata backup tidak ditemukan.")
+            val formatVersion = info["formatVersion"]?.toIntOrNull()
+                ?: throw IllegalArgumentException("Versi format backup tidak valid.")
+            val databaseVersion = info["databaseVersion"]?.toIntOrNull()
+                ?: throw IllegalArgumentException("Versi database backup tidak valid.")
+            require(formatVersion == 1) { "Versi format backup tidak didukung." }
+            return BackupWorkbookSnapshot(formatVersion, databaseVersion, parsed)
+        }
+    }
+
+    private fun parseSheet(input: java.io.InputStream): BackupSheet {
+        val parser = Xml.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+        parser.setInput(input, "UTF-8")
+        val rows = mutableListOf<List<String?>>()
+        var currentRow: MutableMap<Int, String?>? = null
+        var currentColumn = -1
+        var currentCellType = ""
+        var currentValue = StringBuilder()
+        var captureValue = false
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "row" -> currentRow = mutableMapOf()
+                    "c" -> {
+                        currentColumn = columnIndex(parser.getAttributeValue(null, "r").orEmpty())
+                        currentCellType = parser.getAttributeValue(null, "t").orEmpty()
+                        currentValue = StringBuilder()
+                    }
+                    "v", "t" -> captureValue = true
+                }
+                XmlPullParser.TEXT -> if (captureValue) currentValue.append(parser.text)
+                XmlPullParser.END_TAG -> when (parser.name) {
+                    "v", "t" -> captureValue = false
+                    "c" -> {
+                        currentRow?.set(currentColumn, currentValue.toString())
+                        currentColumn = -1
+                    }
+                    "row" -> {
+                        val row = currentRow.orEmpty()
+                        val maxColumn = row.keys.maxOrNull() ?: -1
+                        rows += (0..maxColumn).map { row[it] }
+                        currentRow = null
+                    }
+                }
+            }
+            event = parser.next()
+        }
+        require(rows.isNotEmpty()) { "Sheet backup tidak memiliki header." }
+        val columns = rows.first().map { it.orEmpty() }
+        require(columns.isNotEmpty() && columns.all(String::isNotBlank)) { "Header kolom backup tidak valid." }
+        val dataRows = rows.drop(1).map { values ->
+            columns.mapIndexedNotNull { index, column ->
+                values.getOrNull(index)?.let { column to it }
+            }.toMap()
+        }
+        return BackupSheet(columns, dataRows)
+    }
+
+    private fun columnIndex(reference: String): Int {
+        val letters = reference.takeWhile(Char::isLetter)
+        require(letters.isNotBlank()) { "Referensi sel workbook tidak valid." }
+        var value = 0
+        letters.forEach { char -> value = value * 26 + (char.uppercaseChar().code - 'A'.code + 1) }
+        return value - 1
+    }
+}
