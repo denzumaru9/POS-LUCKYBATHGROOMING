@@ -12,7 +12,12 @@ class FinanceEntryRepository(
     private val dao: FinanceEntryDao,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean
 ) {
-    fun observeEntries(): Flow<List<FinanceEntryEntity>> = dao.observeAll()
+    fun observeEntries(actor: AuthenticatedUser): Flow<List<FinanceEntryEntity>> {
+        require(isCurrentSession(actor)) { "Sesi petugas tidak valid." }
+        require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR, StaffRole.KASIR)) { "Role tidak diizinkan." }
+        return if (actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) dao.observeAll()
+        else dao.observeByCreator(actor.userId)
+    }
 
     suspend fun recordExpense(
         actor: AuthenticatedUser,
