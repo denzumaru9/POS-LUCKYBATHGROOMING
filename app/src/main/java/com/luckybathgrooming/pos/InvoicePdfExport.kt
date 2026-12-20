@@ -84,6 +84,9 @@ private object InvoicePdfWriter {
             val small = Paint(regular).apply { textSize = 9f }
             val rupiah = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
             val date = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("id", "ID"))
+            fun drawRight(text: String, right: Float, baseline: Float, paint: Paint) {
+                canvas.drawText(text, right - paint.measureText(text), baseline, paint)
+            }
             var y = 42f
 
             canvas.drawText("LuckyPet POS", 32f, y, bold)
@@ -118,8 +121,8 @@ private object InvoicePdfWriter {
                 canvas.drawText(line.catalogItemId?.toString() ?: "-", 58f, y, small)
                 canvas.drawText(item, 118f, y, regular)
                 canvas.drawText(line.quantity.toString(), 354f, y, regular)
-                canvas.drawText(rupiah.format(line.unitPriceSnapshot), 394f, y, small)
-                canvas.drawText(rupiah.format(line.lineTotalSnapshot), 495f, y, small)
+                drawRight(rupiah.format(line.unitPriceSnapshot), 480f, y, small)
+                drawRight(rupiah.format(line.lineTotalSnapshot), 563f, y, small)
                 y += 30f
             }
 
@@ -127,10 +130,10 @@ private object InvoicePdfWriter {
             canvas.drawLine(32f, y, 563f, y, regular)
             y += 22f
             canvas.drawText("Subtotal", 370f, y, regular)
-            canvas.drawText(rupiah.format(transaction.subtotal), 475f, y, bold)
+            drawRight(rupiah.format(transaction.subtotal), 563f, y, bold)
             y += 20f
             canvas.drawText("Total tagihan", 370f, y, bold)
-            canvas.drawText(rupiah.format(transaction.totalAmount), 475f, y, bold)
+            drawRight(rupiah.format(transaction.totalAmount), 563f, y, bold)
             y += 28f
             canvas.drawText("RIWAYAT PEMBAYARAN", 32f, y, bold)
             y += 20f
@@ -141,7 +144,7 @@ private object InvoicePdfWriter {
                 payments.forEach { payment ->
                     val paymentDate = date.format(Date(payment.receivedAtEpochMillis))
                     canvas.drawText("$paymentDate • ${payment.method}", 32f, y, small)
-                    canvas.drawText(rupiah.format(payment.amount), 440f, y, regular)
+                    drawRight(rupiah.format(payment.amount), 563f, y, regular)
                     y += 20f
                 }
             }
