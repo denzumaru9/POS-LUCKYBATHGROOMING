@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.repository.InventoryRepository
-import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.launch
@@ -41,12 +40,11 @@ fun InventoryManagementScreen(
     modifier: Modifier = Modifier,
     actor: AuthenticatedUser,
     inventoryRepository: InventoryRepository,
-    transactionRepository: TransactionRepository,
     onBack: () -> Unit
 ) {
     val products by inventoryRepository.observeProducts(actor).collectAsState(initial = emptyList())
     val movements by inventoryRepository.observeRecentMovements(actor).collectAsState(initial = emptyList())
-    val transactions by transactionRepository.observeTransactions().collectAsState(initial = emptyList())
+    val fundingTransactions by inventoryRepository.observeFundingTransactions(actor).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
     val manager = actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)
@@ -67,7 +65,7 @@ fun InventoryManagementScreen(
     var busy by remember { mutableStateOf(false) }
 
     val selectedProduct = products.firstOrNull { it.productId == selectedProductId }
-    val selectedSourceTransaction = transactions.firstOrNull { it.transactionId == sourceTransactionId }
+    val selectedSourceTransaction = fundingTransactions.firstOrNull { it.transactionId == sourceTransactionId }
 
     fun runAction(action: suspend () -> Unit) {
         scope.launch {
@@ -152,9 +150,9 @@ fun InventoryManagementScreen(
                             Text(selectedSourceTransaction?.transactionCode ?: "Pilih transaksi sumber")
                         }
                         DropdownMenu(expanded = transactionMenuExpanded, onDismissRequest = { transactionMenuExpanded = false }) {
-                            transactions.filter { it.status != "CANCELLED" }.forEach { transaction ->
+                            fundingTransactions.forEach { transaction ->
                                 DropdownMenuItem(
-                                    text = { Text("${transaction.transactionCode} • ${rupiah.format(transaction.totalAmount)} • ${transaction.status}") },
+                                    text = { Text("${transaction.transactionCode} • dana tersedia ${rupiah.format(transaction.unallocatedAmount)}") },
                                     onClick = { sourceTransactionId = transaction.transactionId; transactionMenuExpanded = false }
                                 )
                             }
