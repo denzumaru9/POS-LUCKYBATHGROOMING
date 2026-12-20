@@ -58,8 +58,9 @@ fun BackupManagementScreen(
             scope.launch {
                 busy = true
                 try {
-                    repository.retryPending()
-                    message = "Workbook tujuan disimpan. Antrean backup diproses."
+                    val complete = repository.retryPending()
+                    message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
+                        else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
                 } catch (error: Exception) {
                     message = error.message ?: "Gagal memproses antrean backup."
                 } finally {
@@ -112,7 +113,7 @@ fun BackupManagementScreen(
         ) { Text(if (busy) "Memproses…" else "Ekspor workbook sekarang") }
         OutlinedButton(
             enabled = manager && !busy,
-            onClick = { runBackup { repository.retryPending() } },
+            onClick = { runBackup { if (!repository.retryPending()) throw IllegalStateException("Sebagian ekspor gagal. Retry otomatis telah dijadwalkan.") } },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Coba ulang antrean tertunda") }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
