@@ -51,7 +51,7 @@ class BackupWorkbookRestorer(
         "boarding_reservations", "boarding_stays", "inventory_movements",
         "employee_advance_repayments", "employee_advances", "wage_payouts",
         "wage_ledger", "transaction_payments", "transaction_lines",
-        "inventory_products", "pos_transactions", "finance_entries", "cats",
+        "inventory_products", "pos_transactions", "finance_entries", "business_profile", "cats",
         "customers", "service_catalog", "hpp_settings", "boarding_rate_settings",
         "boarding_rooms", "employees"
     )
