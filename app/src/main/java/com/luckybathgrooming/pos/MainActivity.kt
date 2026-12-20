@@ -3,6 +3,8 @@ package com.luckybathgrooming.pos
 import android.os.Bundle
 import com.luckybathgrooming.pos.data.local.CatEntity
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.data.local.TransactionDao
+import com.luckybathgrooming.pos.data.local.DashboardDailySummary
 import com.luckybathgrooming.pos.data.local.TransactionLineEntity
 import com.luckybathgrooming.pos.data.local.ServiceCatalogCategory
 import com.luckybathgrooming.pos.data.local.TransactionPaymentEntity
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.Calendar
 import java.util.Date
 import java.text.SimpleDateFormat
 
@@ -163,7 +166,11 @@ private fun PosApp() {
                 }
             ) { padding ->
                 when (selectedTab) {
-                    0 -> DashboardScreen(Modifier.padding(padding)) { moduleTitle ->
+                    0 -> DashboardScreen(
+                        modifier = Modifier.padding(padding),
+                        transactionDao = database.transactionDao(),
+                        showFinancials = currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN
+                    ) { moduleTitle ->
                         selectedTab = dashboardModuleDestination(moduleTitle, tabs.size)
                     }
                     1 -> if (currentUser?.role != com.luckybathgrooming.pos.security.StaffRole.KARYAWAN) {
@@ -257,7 +264,26 @@ private fun PosApp() {
 }
 
 @Composable
-private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (String) -> Unit = {}) {
+private fun DashboardScreen(
+    modifier: Modifier = Modifier,
+    transactionDao: TransactionDao,
+    showFinancials: Boolean,
+    onModuleClick: (String) -> Unit = {}
+) {
+    val dayRange = remember {
+        val start = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val startMillis = start.timeInMillis
+        start.add(Calendar.DAY_OF_YEAR, 1)
+        startMillis to start.timeInMillis
+    }
+    val summary by transactionDao.observeDashboardDailySummary(dayRange.first, dayRange.second)
+        .collectAsState(initial = DashboardDailySummary(0L, 0, 0L, 0L))
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -265,12 +291,12 @@ private fun DashboardScreen(modifier: Modifier = Modifier, onModuleClick: (Strin
         Text("Dashboard", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text("Point of Sale • Pet Care Management", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompactMetric("Omzet hari ini", "Belum tersedia", Modifier.weight(1f))
-            CompactMetric("Transaksi", "Belum tersedia", Modifier.weight(1f))
+            CompactMetric("Omzet hari ini", if (showFinancials) Rupiah.format(summary.omzetRupiah) else "Terbatas", Modifier.weight(1f))
+            CompactMetric("Transaksi", if (showFinancials) summary.transactionCount.toString() else "Terbatas", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompactMetric("Grooming", "Belum tersedia", Modifier.weight(1f))
-            CompactMetric("Penitipan", "Belum tersedia", Modifier.weight(1f))
+            CompactMetric("Grooming", if (showFinancials) Rupiah.format(summary.groomingRupiah) else "Terbatas", Modifier.weight(1f))
+            CompactMetric("Penitipan", if (showFinancials) Rupiah.format(summary.boardingRupiah) else "Terbatas", Modifier.weight(1f))
         }
         CompactAction("Transaksi Baru", "Buat bill gabungan", Icons.Default.PointOfSale) { onModuleClick("Transaksi baru") }
         CompactAction("Customer & Kucing", "Cari atau daftarkan customer", Icons.Default.Pets) { onModuleClick("Customer & kucing") }
