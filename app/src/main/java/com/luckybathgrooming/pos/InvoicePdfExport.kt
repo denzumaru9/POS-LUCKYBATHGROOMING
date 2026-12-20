@@ -196,7 +196,7 @@ private object InvoicePdfWriter {
             profile?.bankAccount?.takeIf { it.isNotBlank() }?.let { addAll(wrapText("Rekening: $it", regular, 520f)) }
         }
         val footerLines = profile?.receiptFooter?.takeIf { it.isNotBlank() }?.let { wrapText(it, small, 520f) } ?: emptyList()
-        val height = maxOf(842, 450 + profileLines.size * 14 + lines.size * 34 + payments.size * 26 + footerLines.size * 14)
+        val height = maxOf(842, 450 + profileLines.size * 14 + lines.size * 34 + payments.size * 26 + refunds.size * 26 + footerLines.size * 14)
         val document = PdfDocument()
         try {
             val page = document.startPage(PdfDocument.PageInfo.Builder(width, height, 1).create())
