@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `b8f8293395b7e91dc7ee6e7edbb4bbb0c8f32a8a`
-- Commit dokumentasi roadmap terakhir: `b8f8293395b7e91dc7ee6e7edbb4bbb0c8f32a8a`
+- HEAD implementasi terakhir saat baseline diperbarui: `d864a817f6741e8976f88fc0dac543517b346d6b`
+- Commit dokumentasi roadmap terakhir: `6b2fef863a83cf2a478b74d070c46108de802129`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -76,11 +76,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - File baru `BackupManagementScreen.kt` terhubung di `MainActivity.kt`; hanya menu Admin/Creator yang menampilkan kontrol pemilihan workbook, ekspor manual, status dan retry.
 - Hook backup pasca-mutasi ditambahkan ke `TransactionRepository.kt` (bill, pembayaran, append item), `CustomerCatRepository.kt` (customer/kucing), `FinanceEntryRepository.kt` (buku kas/approval), `PayrollRepository.kt`, `BoardingStayRepository.kt`, dan `BoardingReservationRepository.kt`. `PosAppContainer.kt` memasang callback. Jika tidak ada tujuan, job disimpan WAITING_DESTINATION; memilih tujuan memicu retry.
 - `BackupJobDao.kt` menyediakan job pending/recent. `app/build.gradle.kts` menambahkan WorkManager 2.10.1.
-- Restore sudah diimplementasikan melalui `BackupWorkbookReader.kt` + `BackupWorkbookRestorer.kt`: validasi format v1/schema database 18/kolom identik, batas ukuran arsip dan rasio ekspansi, parse XML dengan DTD nonaktif, mapping user ID ke akun lokal berdasarkan username, autentikasi ulang kata sandi Admin/Creator, backup kondisi saat ini ke URI terpisah, restore atomik dalam Room transaction, foreign-key check, dan rollback otomatis saat gagal.
+- Restore sudah diimplementasikan melalui `BackupWorkbookReader.kt` + `BackupWorkbookRestorer.kt`: validasi format v1/schema database melalui konstanta `POS_DATABASE_VERSION`/kolom identik, batas ukuran arsip dan rasio ekspansi, parse XML dengan DTD nonaktif, mapping user ID ke akun lokal berdasarkan username, autentikasi ulang kata sandi Admin/Creator, backup kondisi saat ini ke URI terpisah, restore atomik dalam Room transaction, foreign-key check, dan rollback otomatis saat gagal.
 - Restore tidak mengimpor `staff_users`/hash/salt. Akun lokal dipertahankan; referensi aktor yang wajib harus cocok dengan username lokal. Audit append-only tidak dihapus; event backup digabung dengan deduplikasi berdasarkan event type/details/timestamp/actor/subject, lalu event `BACKUP_RESTORED` dicatat.
 - UI restore mewajibkan file sumber dan file pre-restore terpisah serta kata sandi ulang. Setelah restore berhasil, pilihan customer/kucing aktif di UI direset.
-- Risiko belum terverifikasi: workbook dibuka oleh Excel/Sheets, restore data nyata dan foreign-key integrity, provider SAF, worker retry saat proses dihentikan, serta restore lintas perangkat dengan akun yang berbeda. Tahap 11 tetap belum acceptance sampai pengujian diizinkan.
-- Risiko yang belum diuji: kompatibilitas workbook dengan aplikasi spreadsheet, izin SAF setelah restart/reinstall, retry provider yang gagal, dan performa workbook saat data membesar. Seluruh tes/build tetap ditunda.
+- Risiko belum terverifikasi: workbook dibuka oleh Excel/Sheets, restore data nyata dan foreign-key integrity, provider SAF, worker retry saat proses dihentikan, restore lintas perangkat dengan akun yang berbeda, izin SAF setelah restart/reinstall, dan performa workbook saat data membesar. Tahap 11 belum acceptance sampai pengujian diizinkan.
 
 ### Hasil operasional terukur (implementasi baru)
 - `FinanceReportDao.kt`: `ProfitLossSummary` dan query Room untuk pendapatan per kategori dari item bill, HPP Grooming/Penitipan berdasarkan snapshot numerik transaksi, jumlah transaksi, dan beban operasional terposting pada rentang periode.
