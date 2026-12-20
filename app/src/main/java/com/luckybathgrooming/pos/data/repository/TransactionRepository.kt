@@ -28,6 +28,8 @@ data class NewTransactionLine(
     val unitPrice: Long,
     val catId: Long? = null,
     val catalogItemId: Long? = null,
+    val itemCodeSnapshot: String = "",
+    val unitSnapshot: String = "",
     val hppEligibleSnapshot: Boolean = false,
     val hppRateSnapshot: Int = 0,
     val hppBasisSnapshot: Long = 0L,
@@ -80,6 +82,8 @@ class TransactionRepository(
                     unitPrice = item.priceRupiah,
                     catId = requested.catId,
                     catalogItemId = item.itemId,
+                    itemCodeSnapshot = item.itemCode,
+                    unitSnapshot = item.unit,
                     hppEligibleSnapshot = hppEligible,
                     hppRateSnapshot = if (hppEligible) hppRate else 0,
                     hppBasisSnapshot = if (hppEligible) Math.multiplyExact(requested.quantity.toLong(), item.priceRupiah) else 0L,
@@ -97,6 +101,8 @@ class TransactionRepository(
                     itemName = product.displayName,
                     quantity = requested.quantity,
                     unitPrice = product.salePriceRupiah,
+                    itemCodeSnapshot = "P${product.productId}",
+                    unitSnapshot = product.unit,
                     inventoryProductId = product.productId
                 )
             }
@@ -184,23 +190,43 @@ class TransactionRepository(
                         "Kucing tidak terdaftar pada customer transaksi ini."
                     }
                 }
-                val inventoryCost = line.inventoryProductId?.let { productId ->
+                val product = line.inventoryProductId?.let { productId ->
                     val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
-                    val product = stockDao.getProduct(productId)
+                    val resolved = stockDao.getProduct(productId)
                         ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
-                    require(product.active && product.salePriceRupiah == line.unitPrice) {
+                    require(resolved.active && resolved.salePriceRupiah == line.unitPrice) {
                         "Harga produk berubah atau product lot sudah nonaktif. Muat ulang pilihan barang."
                     }
-                    require(product.stockQuantity >= line.quantity.toLong()) { "Stok ${product.displayName} tidak mencukupi." }
-                    product.unitCostRupiah
-                } ?: line.inventoryUnitCostSnapshotRupiah
-                line.copy(category = category, inventoryUnitCostSnapshotRupiah = inventoryCost)
+                    require(resolved.stockQuantity >= line.quantity.toLong()) { "Stok ${resolved.displayName} tidak mencukupi." }
+                    resolved
+                }
+                val catalog = line.catalogItemId?.let { serviceCatalogDao.findById(it) }
+                val inventoryCost = product?.unitCostRupiah ?: line.inventoryUnitCostSnapshotRupiah
+                val unit = line.unitSnapshot.ifBlank {
+                    catalog?.unit ?: product?.unit ?: when (category) {
+                        ServiceCatalogCategory.GROOMING -> "ekor"
+                        ServiceCatalogCategory.PENITIPAN -> "hari"
+                        else -> "unit"
+                    }
+                }
+                val code = line.itemCodeSnapshot.ifBlank {
+                    catalog?.itemCode ?: product?.let { "P${it.productId}" }
+                        ?: line.catalogItemId?.let { "C$it" } ?: "-"
+                }
+                line.copy(
+                    category = category,
+                    itemCodeSnapshot = code,
+                    unitSnapshot = unit,
+                    inventoryUnitCostSnapshotRupiah = inventoryCost
+                )
             }
             val entities = enriched.map { line ->
                 TransactionLineEntity(
                     transactionId = transactionId,
                     category = line.category,
                     itemNameSnapshot = line.itemName.trim(),
+                    itemCodeSnapshot = line.itemCodeSnapshot,
+                    unitSnapshot = line.unitSnapshot,
                     quantity = line.quantity,
                     unitPriceSnapshot = line.unitPrice,
                     lineTotalSnapshot = line.lineTotal,
@@ -375,18 +401,34 @@ class TransactionRepository(
         val effectiveActorId = actor?.userId ?: actorUserId
         val transactionId = database.withTransaction {
             val enrichedLines = normalizedLines.map { line ->
-                val productId = line.inventoryProductId
-                if (productId == null) line else {
+                val product = line.inventoryProductId?.let { productId ->
                     val stockDao = inventoryDao ?: throw IllegalStateException("Modul inventori belum terhubung.")
-                    val product = stockDao.getProduct(productId)
+                    val resolved = stockDao.getProduct(productId)
                         ?: throw IllegalArgumentException("Product lot tidak ditemukan.")
                     require(actor != null) { "Penjualan barang stok memerlukan sesi petugas aktif." }
-                    require(product.active && product.salePriceRupiah == line.unitPrice) {
+                    require(resolved.active && resolved.salePriceRupiah == line.unitPrice) {
                         "Harga produk berubah atau product lot sudah nonaktif. Muat ulang pilihan barang."
                     }
-                    require(product.stockQuantity >= line.quantity.toLong()) { "Stok ${product.displayName} tidak mencukupi." }
-                    line.copy(inventoryUnitCostSnapshotRupiah = product.unitCostRupiah)
+                    require(resolved.stockQuantity >= line.quantity.toLong()) { "Stok ${resolved.displayName} tidak mencukupi." }
+                    resolved
                 }
+                val catalog = line.catalogItemId?.let { serviceCatalogDao.findById(it) }
+                val unit = line.unitSnapshot.ifBlank {
+                    catalog?.unit ?: product?.unit ?: when (line.category) {
+                        ServiceCatalogCategory.GROOMING -> "ekor"
+                        ServiceCatalogCategory.PENITIPAN -> "hari"
+                        else -> "unit"
+                    }
+                }
+                val code = line.itemCodeSnapshot.ifBlank {
+                    catalog?.itemCode ?: product?.let { "P${it.productId}" }
+                        ?: line.catalogItemId?.let { "C$it" } ?: "-"
+                }
+                line.copy(
+                    itemCodeSnapshot = code,
+                    unitSnapshot = unit,
+                    inventoryUnitCostSnapshotRupiah = product?.unitCostRupiah ?: line.inventoryUnitCostSnapshotRupiah
+                )
             }
             val subtotal = enrichedLines.fold(0L) { total, line -> Math.addExact(total, line.lineTotal) }
             require(paymentAmount == 0L || paymentMethod.isNotBlank()) { "Metode pembayaran wajib dipilih." }
