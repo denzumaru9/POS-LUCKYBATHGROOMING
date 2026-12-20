@@ -111,8 +111,9 @@ private fun PosApp() {
     var showBoardingStays by remember { mutableStateOf(false) }
     var showBoardingReservations by remember { mutableStateOf(false) }
     var showBackupManagement by remember { mutableStateOf(false) }
+    var showInventoryManagement by remember { mutableStateOf(false) }
     LaunchedEffect(currentUser?.userId) { if (currentUser != null) runCatching { appContainer.backupWorkbookRepository.retryPending() } }
-    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false }
+    LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false; showInventoryManagement = false }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
@@ -205,7 +206,9 @@ private fun PosApp() {
                         )
                     }
                     3 -> if (currentUser?.role in setOf(com.luckybathgrooming.pos.security.StaffRole.ADMIN, com.luckybathgrooming.pos.security.StaffRole.CREATOR, com.luckybathgrooming.pos.security.StaffRole.KASIR)) {
-                        if (showBackupManagement) {
+                        if (showInventoryManagement) {
+                            InventoryManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, inventoryRepository = appContainer.inventoryRepository, transactionRepository = transactionRepository, onBack = { showInventoryManagement = false })
+                        } else if (showBackupManagement) {
                             BackupManagementScreen(modifier = Modifier.padding(padding), actor = currentUser!!, repository = appContainer.backupWorkbookRepository, restorer = appContainer.backupWorkbookRestorer, onBack = { showBackupManagement = false }, onRestoreCompleted = { selectedCustomerId = 0L; selectedCatId = 0L; selectedTab = 0; showBackupManagement = false })
                         } else if (showBoardingReservations) {
                             BoardingReservationScreen(
@@ -295,6 +298,11 @@ private fun PosApp() {
                                     "Akun Kasir/Karyawan dan riwayat aktivitas",
                                     Icons.Default.People
                                 ) { showStaffManagement = true }
+                                CompactAction(
+                                    "Stok & persediaan",
+                                    "Product lot per harga modal, pembelian, sumber dana, stok dan mutasi",
+                                    Icons.Default.Inventory
+                                ) { showInventoryManagement = true }
                                 CompactAction(
                                     "Pengupahan & kasbon karyawan",
                                     "Upah harian, komponen upah, pembayaran, kasbon dan cicilan",
