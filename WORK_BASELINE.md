@@ -5,8 +5,8 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
 - Branch kerja: `feature/android-ui-foundation`
-- HEAD implementasi terakhir saat baseline diperbarui: `d864a817f6741e8976f88fc0dac543517b346d6b`
-- Commit dokumentasi roadmap terakhir: `6b2fef863a83cf2a478b74d070c46108de802129`
+- HEAD implementasi terakhir saat baseline diperbarui: `eda569875a6f7e71bde566cea622d85491e4ba63`
+- Commit dokumentasi roadmap terakhir: `0da8603074b291e08c78df7d7d6454b4807ad030`
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -81,6 +81,17 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - UI restore mewajibkan file sumber dan file pre-restore terpisah serta kata sandi ulang. Setelah restore berhasil, pilihan customer/kucing aktif di UI direset.
 - Risiko belum terverifikasi: workbook dibuka oleh Excel/Sheets, restore data nyata dan foreign-key integrity, provider SAF, worker retry saat proses dihentikan, restore lintas perangkat dengan akun yang berbeda, izin SAF setelah restart/reinstall, dan performa workbook saat data membesar. Tahap 11 belum acceptance sampai pengujian diizinkan.
 
+### Persediaan product lot dan POS stock integration (implementasi baru, schema v19)
+- File baru `InventoryProductEntity.kt` dan `InventoryMovementEntity.kt`: satu product ID memiliki modal tetap, harga jual, stok sendiri; movement ledger menyimpan purchase-in/sale-out, snapshot modal, sumber dana, referensi transaksi, aktor dan waktu.
+- File baru `InventoryDao.kt`: otorisasi Admin/Creator untuk membuat lot, menerima stok, edit harga jual, aktivasi; validasi sumber transaksi, saldo penerimaan belum dialokasikan, stok tidak negatif, serta audit mutasi. Product lot dengan nama+satuan+modal sama tidak boleh dibuat duplikat; gunakan ID yang sama untuk restock. Modal berbeda membuat ID baru.
+- File baru `InventoryRepository.kt` + `InventoryManagementScreen.kt`: UI master product lot, penerimaan stok dari kas/rekening atau hasil transaksi, pengeluaran ke finance ledger, perubahan harga jual/status, dan histori. Finance entry kategori `PEMBELIAN_PERSEDIAAN` dikecualikan dari beban operasional; sumber hasil transaksi ditautkan ke transactionId dan dibatasi sebesar penerimaan yang belum dialokasikan.
+- `TransactionLineEntity.kt` menyimpan `inventoryProductId` dan `inventoryUnitCostSnapshotRupiah`. `TransactionRepository.kt` + `MainActivity.kt` mendukung bill campuran katalog dan barang stok; pengurangan stok dan penyimpanan bill berada dalam transaksi Room yang sama. Kasir hanya menerima DTO opsi jual tanpa harga modal; harga modal hanya terlihat pada layar Admin/Creator.
+- `FinanceReportDao.kt` + `FinanceReportScreen.kt` menampilkan modal barang terjual berdasarkan product ID secara terpisah dari hasil operasional terukur; belum diakui sebagai HPP final sampai kebijakan akuntansi disahkan.
+- `PosDatabase.kt`: schema v19 dan `MIGRATION_18_19` menambahkan inventory_products, inventory_movements, dan kolom snapshot inventory pada transaction_lines. `PosAppContainer.kt` menghubungkan repositori.
+- Backup/restore XLSX diperbarui agar menyertakan InventoryProducts dan InventoryMovements, validasi skema v19, serta urutan pemulihan foreign-key.
+- Gap kritis sebelum fitur pembatalan bill diaktifkan: reversal stok untuk pembatalan/refund belum tersedia. Jangan membatalkan/menghapus bill barang langsung melalui database. Stock adjustment/write-off/retur pembelian juga belum tersedia.
+- Belum ada tes/build/CI untuk modul ini; pengujian tetap ditunda sesuai instruksi.
+
 ### Hasil operasional terukur (implementasi baru)
 - `FinanceReportDao.kt`: `ProfitLossSummary` dan query Room untuk pendapatan per kategori dari item bill, HPP Grooming/Penitipan berdasarkan snapshot numerik transaksi, jumlah transaksi, dan beban operasional terposting pada rentang periode.
 - `FinanceReportScreen.kt`: menampilkan pendapatan Grooming/Penitipan/item lain, total pendapatan, HPP snapshot, beban terposting, serta hasil operasional terukur; ekspor CSV juga menyertakan rincian ini.
@@ -106,9 +117,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 3. Payroll: tinjau konsistensi potongan kasbon, saldo upah kotor/bersih, pembayaran parsial, serta histori lintas periode. Jangan sampai ada pembayaran negatif atau pengurangan ganda.
 4. Laporan: hasil operasional terukur sudah ditambahkan dari pendapatan kategori, HPP snapshot Grooming/Penitipan, dan beban terposting; lanjutkan HPP persediaan, pajak, penyusutan, alokasi payroll, dan rekonsiliasi sebelum menyebutnya laba-rugi final.
 5. Reservasi penitipan: implementasi dasar dan reschedule Admin/Creator sudah masuk (konflik tanggal, kapasitas, snapshot tarif, cancel, check-in, kalender); DP khusus reservasi dan audit integrasi masih tersisa.
+6. Persediaan: product lot dengan modal tetap per ID, penerimaan dana, pengurangan stok atomik pada bill, snapshot modal, dan backup sudah masuk. Tambahkan reversal stok untuk pembatalan/refund sebelum alur pembatalan bill diaktifkan; stock adjustment/retur pembelian masih tersisa.
 6. Master data/profil usaha: selesaikan pengaturan profil usaha, layanan, tarif, kapasitas, metode pembayaran, dan template nota berdasarkan aturan pemilik.
 7. Printer: lengkapi alur nota dan dukungan printer 58/80 mm/Bluetooth bila termasuk scope roadmap.
-8. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan pada kode; lakukan review statis lebih lanjut dan tunggu otorisasi pengujian untuk verifikasi workbook/restore, SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
+8. Backup/restore offline: ekspor XLSX otomatis dan restore tervalidasi sudah diimplementasikan pada kode, termasuk sheet product lot dan inventory movement; tunggu otorisasi pengujian untuk verifikasi workbook/restore, SAF, WorkManager, lintas perangkat, dan uninstall/reinstall.
 9. Integrasi lintas modul: audit otorisasi Admin/Kasir/Karyawan, audit trail, snapshot harga/transaksi, pembayaran DP/multi-metode, offline persistence, dan navigasi.
 10. Pertahankan isu UI acceptance historis: logo/branding, splash screen, launcher icon; jangan klaim lolos perangkat.
 11. Setelah seluruh kode selesai, tunggu instruksi eksplisit untuk tes dan build APK.
