@@ -15,7 +15,8 @@ class CustomerCatRepository(
     private val auditDao: AuditEventDao? = null,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
     private val enforceCurrentSession: Boolean = false,
-    private val database: PosDatabase? = null
+    private val database: PosDatabase? = null,
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     fun observeCustomers(): Flow<List<CustomerEntity>> = dao.observeCustomers()
 
@@ -58,7 +59,9 @@ class CustomerCatRepository(
             ))
             return customerId
         }
-        return if (database != null) database.withTransaction { persist() } else persist()
+        val customerId = if (database != null) database.withTransaction { persist() } else persist()
+        runCatching { onLocalMutation("CUSTOMER_CREATED", customerId) }
+        return customerId
     }
 
     suspend fun addCat(
@@ -97,7 +100,9 @@ class CustomerCatRepository(
             ))
             return catId
         }
-        return if (database != null) database.withTransaction { persist() } else persist()
+        val catId = if (database != null) database.withTransaction { persist() } else persist()
+        runCatching { onLocalMutation("CAT_CREATED", catId) }
+        return catId
     }
 
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
