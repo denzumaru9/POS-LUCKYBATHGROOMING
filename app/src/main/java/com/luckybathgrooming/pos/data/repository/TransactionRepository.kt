@@ -333,7 +333,7 @@ class TransactionRepository(
                 ?: throw IllegalArgumentException("Permintaan refund tidak ditemukan.")
             require(request.status == "PENDING") { "Permintaan refund sudah diproses." }
             require(request.requestedByUserId != actor.userId) { "Pemohon tidak boleh menyetujui permintaannya sendiri." }
-                        if (request.cancelBillAfterApproval) {
+            if (request.cancelBillAfterApproval) {
                 val lines = transactionDao.getLines(request.transactionId)
                 val refundedAmount = transactionDao.cancelTransactionWithRefundAuthorized(
                     transactionId = request.transactionId,
@@ -418,7 +418,6 @@ class TransactionRepository(
             )
         }
         runCatching { onLocalMutation("REFUND_REQUEST_APPROVED", requestId) }
-        return result
     }
 
     suspend fun rejectRefundRequest(
