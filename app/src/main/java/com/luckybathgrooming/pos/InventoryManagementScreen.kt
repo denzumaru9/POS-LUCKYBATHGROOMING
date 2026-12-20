@@ -191,23 +191,26 @@ fun InventoryManagementScreen(
         Text("Daftar product lot", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (products.isEmpty()) Text("Belum ada product lot.")
         products.forEach { product ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("#${product.productId} • ${product.displayName}", fontWeight = FontWeight.SemiBold)
-                    Text("Satuan: ${product.unit} • Status: ${if (product.active) "Aktif" else "Nonaktif"}")
-                    Text("Modal: ${rupiah.format(product.unitCostRupiah)} • Jual: ${rupiah.format(product.salePriceRupiah)}")
-                    Text("Stok: ${product.stockQuantity}")
-                    if (manager) {
-                        TextButton(onClick = {
-                            runAction {
-                                inventoryRepository.setActive(actor, product.productId, !product.active, System.currentTimeMillis())
-                                message = "Status product lot #${product.productId} diperbarui."
-                            }
-                        }, enabled = !busy) { Text(if (product.active) "Nonaktifkan" else "Aktifkan") }
+            InventoryProductCard(
+                product = product,
+                manager = manager,
+                rupiah = rupiah,
+                enabled = !busy,
+                onUpdateSalePrice = { price ->
+                    runAction {
+                        inventoryRepository.updateSalePrice(actor, product.productId, price, System.currentTimeMillis())
+                        message = "Harga jual product lot #${product.productId} diperbarui."
+                    }
+                },
+                onToggleActive = {
+                    runAction {
+                        inventoryRepository.setActive(actor, product.productId, !product.active, System.currentTimeMillis())
+                        message = "Status product lot #${product.productId} diperbarui."
                     }
                 }
-            }
+            )
         }
+
         Text("Riwayat mutasi stok", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (movements.isEmpty()) Text("Belum ada mutasi stok.")
         movements.forEach { movement ->
@@ -223,5 +226,46 @@ fun InventoryManagementScreen(
             }
         }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun InventoryProductCard(
+    product: com.luckybathgrooming.pos.data.local.InventoryProductEntity,
+    manager: Boolean,
+    rupiah: NumberFormat,
+    enabled: Boolean,
+    onUpdateSalePrice: (Long) -> Unit,
+    onToggleActive: () -> Unit
+) {
+    var editedSalePrice by remember(product.productId, product.salePriceRupiah) {
+        mutableStateOf(product.salePriceRupiah.toString())
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("#${product.productId} • ${product.displayName}", fontWeight = FontWeight.SemiBold)
+            Text("Satuan: ${product.unit} • Status: ${if (product.active) "Aktif" else "Nonaktif"}")
+            Text("Modal tetap: ${rupiah.format(product.unitCostRupiah)} • Harga jual: ${rupiah.format(product.salePriceRupiah)}")
+            Text("Stok: ${product.stockQuantity}")
+            if (manager) {
+                OutlinedTextField(
+                    value = editedSalePrice,
+                    onValueChange = { editedSalePrice = it.filter(Char::isDigit) },
+                    label = { Text("Ubah harga jual (Rp)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = enabled && product.active
+                )
+                Button(
+                    enabled = enabled && product.active && (editedSalePrice.toLongOrNull() ?: 0L) > 0L &&
+                        editedSalePrice.toLongOrNull() != product.salePriceRupiah,
+                    onClick = { editedSalePrice.toLongOrNull()?.let(onUpdateSalePrice) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Simpan harga jual") }
+                TextButton(onClick = onToggleActive, enabled = enabled) {
+                    Text(if (product.active) "Nonaktifkan product lot" else "Aktifkan product lot")
+                }
+            }
+        }
     }
 }
