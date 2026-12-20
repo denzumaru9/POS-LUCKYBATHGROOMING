@@ -53,6 +53,31 @@ interface FinanceEntryDao {
         return id
     }
 
+    @Query("UPDATE finance_entries SET status = 'REJECTED', approvedByUserId = :approverId, approvedAtEpochMillis = :rejectedAt WHERE entryId = :entryId AND status = 'PENDING'")
+    suspend fun markRejected(entryId: Long, approverId: Long, rejectedAt: Long): Int
+
+    @Transaction
+    suspend fun rejectExpense(
+        entryId: Long,
+        approverId: Long,
+        approverRole: String,
+        rejectedAt: Long,
+        reason: String,
+        audit: AuditEventEntity
+    ): Boolean {
+        require(approverRole in setOf("ADMIN", "CREATOR")) { "Hanya Admin/Creator yang dapat menolak pengeluaran." }
+        require(activeActorCount(approverId, approverRole) == 1) { "Akun penyetuju tidak aktif atau role tidak valid." }
+        require(reason.isNotBlank() && reason.trim().length <= 300) { "Alasan penolakan wajib diisi (maksimal 300 karakter)." }
+        val pending = getById(entryId) ?: throw IllegalArgumentException("Pengajuan tidak ditemukan.")
+        require(pending.status == "PENDING" && pending.entryType == "EXPENSE") { "Pengajuan bukan pengeluaran yang menunggu persetujuan." }
+        require(pending.createdByUserId != approverId) { "Pengaju tidak boleh menolak pengajuannya sendiri." }
+        require(audit.actorUserId == approverId) { "Aktor audit tidak sesuai." }
+        val changed = markRejected(entryId, approverId, rejectedAt)
+        if (changed != 1) return false
+        insertAudit(audit.copy(subjectUserId = entryId, details = "reason=${reason.trim()}"))
+        return true
+    }
+
     @Transaction
     suspend fun approveExpense(
         entryId: Long,
