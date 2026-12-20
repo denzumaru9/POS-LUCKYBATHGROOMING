@@ -51,6 +51,9 @@ fun BoardingCalendarScreen(
     val stays by remember(monthRange.first, monthRange.second) {
         dao.observeCalendarStays(monthRange.first, monthRange.second)
     }.collectAsState(initial = emptyList())
+    val reservations by remember(monthRange.first, monthRange.second) {
+        dao.observeCalendarReservations(monthRange.first, monthRange.second)
+    }.collectAsState(initial = emptyList())
     val occupancy by dao.observeCurrentRoomOccupancy().collectAsState(initial = emptyList())
     val titleFormat = remember { SimpleDateFormat("MMMM yyyy", Locale("id", "ID")) }
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy • HH:mm", Locale("id", "ID")) }
@@ -74,6 +77,19 @@ fun BoardingCalendarScreen(
                 Column(Modifier.fillMaxWidth().padding(10.dp)) {
                     Text("${room.roomCode} • ${room.roomName}", fontWeight = FontWeight.SemiBold)
                     Text("${room.occupiedCount} / ${room.capacity} terisi")
+                }
+            }
+        }
+        Text("Jadwal reservasi mendatang", fontWeight = FontWeight.Bold)
+        if (reservations.isEmpty()) Text("Tidak ada reservasi aktif pada periode ini.")
+        reservations.forEach { reservation ->
+            Card(colors = CardDefaults.cardColors()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("${reservation.catName} • ${reservation.customerName}", fontWeight = FontWeight.SemiBold)
+                    Text("${reservation.boardingClass} • Kamar ${reservation.roomCode} • Reservasi")
+                    Text("Mulai: ${dateFormat.format(Date(reservation.startAtEpochMillis))}", fontSize = 12.sp)
+                    Text("Selesai: ${dateFormat.format(Date(reservation.endAtEpochMillis))}", fontSize = 12.sp)
+                    Text("Tarif snapshot: ${rupiah.format(reservation.dailyRateSnapshotRupiah)} / hari", fontSize = 12.sp)
                 }
             }
         }
