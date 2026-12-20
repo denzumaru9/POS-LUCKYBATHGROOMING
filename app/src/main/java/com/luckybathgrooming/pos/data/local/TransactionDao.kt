@@ -285,9 +285,6 @@ interface TransactionDao {
         require(netPaid > 0L && amountRupiah <= netPaid) {
             "Nominal permintaan melebihi pembayaran bersih yang diterima."
         }
-        require(pendingRefundRequestCount(transactionId) == 0) {
-            "Masih ada permintaan refund yang menunggu keputusan untuk bill ini."
-        }
         if (cancelBillAfterApproval) {
             require(amountRupiah == netPaid) {
                 "Permintaan pembatalan bill harus mengembalikan seluruh pembayaran bersih."
