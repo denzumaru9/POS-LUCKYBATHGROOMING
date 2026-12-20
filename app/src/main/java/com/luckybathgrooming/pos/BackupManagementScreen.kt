@@ -134,7 +134,7 @@ fun BackupManagementScreen(
                     onClick = { destinationPicker.launch("LuckyPet_POS_Backup.xlsx") },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Pilih / buat workbook Excel") }
-                Text("Workbook menyimpan customer, kucing, transaksi, rincian item, pembayaran, buku kas, audit, master layanan, penitipan, dan pengupahan. Kredensial akun tidak diekspor. Fitur restore tervalidasi masih dalam pengerjaan.")
+                Text("Workbook menyimpan customer, kucing, transaksi, rincian item, pembayaran, buku kas, audit, master layanan, penitipan, dan pengupahan. Kredensial akun tidak diekspor. Restore tersedia dengan validasi format, backup-before-restore, pemetaan akun, dan rollback transaksi; wajib diuji sebelum digunakan.")
             }
         }
         Button(
