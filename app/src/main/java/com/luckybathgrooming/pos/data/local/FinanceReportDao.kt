@@ -14,6 +14,7 @@ data class ProfitLossSummary(
  val otherRevenue: Long,
  val groomingHpp: Long,
  val boardingHpp: Long,
+ val inventoryHppSnapshot: Long,
  val postedOperatingExpense: Long,
  val transactionCount: Int
 ) {
@@ -63,6 +64,8 @@ interface FinanceReportDao {
       THEN (l.hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0) AS groomingHpp,
    COALESCE(SUM(CASE WHEN l.category = 'Penitipan' AND l.hppEligibleSnapshot = 1
       THEN (l.hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0) AS boardingHpp,
+   COALESCE(SUM(CASE WHEN l.inventoryProductId IS NOT NULL
+      THEN l.quantity * l.inventoryUnitCostSnapshotRupiah ELSE 0 END), 0) AS inventoryHppSnapshot,
    COUNT(DISTINCT t.transactionId) AS transactionCount,
    (SELECT COALESCE(SUM(e.amountRupiah), 0) FROM finance_entries e
       WHERE e.entryType = 'EXPENSE' AND e.status = 'POSTED' AND e.category != 'PEMBELIAN_PERSEDIAAN'
