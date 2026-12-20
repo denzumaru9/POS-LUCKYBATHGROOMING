@@ -5,7 +5,7 @@ import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
 /** Admin-only employee, wage, payout, and advance ledger; writes and audit events are atomic in Room. */
-class PayrollRepository(private val dao: PayrollDao, private val isCurrentSession: (AuthenticatedUser) -> Boolean) {
+class PayrollRepository(private val dao: PayrollDao, private val isCurrentSession: (AuthenticatedUser) -> Boolean, private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }) {
  fun observeEmployees(): Flow<List<EmployeeEntity>> = dao.observeEmployees()
  fun observeWageLedger(employeeId: Long) = dao.observeWageLedger(employeeId)
  fun observePayouts(employeeId: Long) = dao.observePayouts(employeeId)
@@ -23,7 +23,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
   val id=dao.createEmployeeAuthorized(actor.userId,EmployeeEntity(employeeCode=normalized,displayName=name.trim(),active=true,
    createdAtEpochMillis=now,updatedAtEpochMillis=now,dailyWageRupiah=dailyWageRupiah),
    audit(actor,null,"PAYROLL_EMPLOYEE_CREATED","employeeCode=$normalized; dailyWageRupiah=$dailyWageRupiah",now))
-  require(id>0L) { "Pembuatan data karyawan ditolak." }; return id
+  require(id>0L) { "Pembuatan data karyawan ditolak." }; runCatching { onLocalMutation("EMPLOYEE_CREATED", id) }; return id
  }
  suspend fun setEmployeeActive(actor: AuthenticatedUser, employeeId: Long, active: Boolean, now: Long) {
   requireAdmin(actor); require(employeeId>0L && now>=0L)
@@ -31,6 +31,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
    if(active) "PAYROLL_EMPLOYEE_REACTIVATED" else "PAYROLL_EMPLOYEE_DEACTIVATED","employeeId=$employeeId; active=$active",now))) {
    "Perubahan status karyawan ditolak."
   }
+  runCatching { onLocalMutation("EMPLOYEE_STATUS", employeeId) }
  }
  suspend fun updateDailyWage(actor: AuthenticatedUser, employeeId: Long, amountRupiah: Long, now: Long) {
   requireAdmin(actor); require(employeeId>0L && amountRupiah>=0L && now>=0L)
@@ -38,6 +39,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
    audit(actor,employeeId,"PAYROLL_DAILY_WAGE_CHANGED","employeeId=$employeeId; dailyWageRupiah=$amountRupiah",now))) {
    "Perubahan upah ditolak atau karyawan tidak aktif."
   }
+  runCatching { onLocalMutation("DAILY_WAGE_CHANGED", employeeId) }
  }
  /** Records the configured fixed daily wage once per employee per local calendar day. */
  suspend fun recordDailyWage(actor: AuthenticatedUser, employeeId: Long, now: Long) {
@@ -54,6 +56,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
     occurredAtEpochMillis=now,recordedByUserId=actor.userId),start,end,
    audit(actor,employeeId,"PAYROLL_DAILY_WAGE_ACCRUED","employeeId=$employeeId; amountRupiah=${employee.dailyWageRupiah}; day=$start",now))
   require(saved) { "Upah harian hari ini sudah tercatat atau karyawan tidak aktif." }
+  runCatching { onLocalMutation("DAILY_WAGE_ACCRUED", employeeId) }
  }
  private fun calendarLabel(epochMillis: Long): String =
   java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date(epochMillis))
@@ -66,7 +69,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
   val id=dao.recordWageAuthorized(actor.userId,WageLedgerEntity(employeeId=employeeId,sourceTransactionId=sourceTransactionId,
    componentType=componentType,amountRupiah=amountRupiah,description=description.trim(),occurredAtEpochMillis=now,recordedByUserId=actor.userId),
    audit(actor,employeeId,"PAYROLL_WAGE_COMPONENT_RECORDED","employeeId=$employeeId; sourceTransactionId=$sourceTransactionId; component=$componentType; amount=$amountRupiah",now))
-  require(id>0L) { "Pencatatan komponen upah ditolak." }; return id
+  require(id>0L) { "Pencatatan komponen upah ditolak." }; runCatching { onLocalMutation("WAGE_COMPONENT", id) }; return id
  }
  /** Partial withdrawals are supported; payout cannot exceed the available wage balance. */
  suspend fun recordPayout(actor: AuthenticatedUser, employeeId: Long, amountRupiah: Long, paymentMethod: String, reference: String="", now: Long) {
@@ -77,6 +80,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
    audit(actor,employeeId,"PAYROLL_PAYOUT_RECORDED","employeeId=$employeeId; amountRupiah=$amountRupiah; method=$paymentMethod",now))) {
    "Pembayaran ditolak: nominal melebihi saldo upah tersedia atau akun/karyawan tidak aktif."
   }
+  runCatching { onLocalMutation("WAGE_PAYOUT", employeeId) }
  }
  /** No configured maximum: advances are limited only by positive Long storage. */
  suspend fun recordAdvance(actor: AuthenticatedUser, employeeId: Long, amountRupiah: Long, description: String, now: Long): Long {
@@ -84,7 +88,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
   val id=dao.recordAdvanceAuthorized(actor.userId,EmployeeAdvanceEntity(employeeId=employeeId,amountRupiah=amountRupiah,
    description=description.trim(),createdAtEpochMillis=now,createdByUserId=actor.userId,approvedByUserId=actor.userId),
    audit(actor,employeeId,"EMPLOYEE_ADVANCE_RECORDED","employeeId=$employeeId; amountRupiah=$amountRupiah",now))
-  require(id>0L) { "Kasbon ditolak: pastikan akun Admin aktif dan karyawan aktif." }; return id
+  require(id>0L) { "Kasbon ditolak: pastikan akun Admin aktif dan karyawan aktif." }; runCatching { onLocalMutation("EMPLOYEE_ADVANCE", id) }; return id
  }
  suspend fun recordAdvanceRepayment(actor: AuthenticatedUser, advanceId: Long, employeeId: Long, amountRupiah: Long,
   paymentMethod: String, reference: String="", availableWageRupiah: Long?=null, now: Long) {
@@ -98,6 +102,7 @@ class PayrollRepository(private val dao: PayrollDao, private val isCurrentSessio
    audit(actor,advanceId,"EMPLOYEE_ADVANCE_REPAID","employeeId=$employeeId; advanceId=$advanceId; amountRupiah=$amountRupiah; method=$paymentMethod",now))) {
    "Cicilan ditolak: nominal melebihi saldo kasbon, kasbon tidak ditemukan, atau akun/karyawan tidak aktif."
   }
+  runCatching { onLocalMutation("ADVANCE_REPAYMENT", advanceId) }
  }
  private fun requireAdmin(actor: AuthenticatedUser) {
   require(isCurrentSession(actor) && actor.role in setOf(StaffRole.ADMIN,StaffRole.CREATOR)) {
