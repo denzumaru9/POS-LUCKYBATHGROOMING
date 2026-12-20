@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+const val POS_DATABASE_VERSION = 18
+
 @Database(
     entities = [
         CustomerEntity::class,
@@ -30,7 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WagePayoutEntity::class,
         BackupJobEntity::class
     ],
-    version = 18,
+    version = POS_DATABASE_VERSION,
     exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
