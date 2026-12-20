@@ -22,16 +22,18 @@ interface InventoryDao {
 
     @Query("""
         SELECT t.transactionId AS transactionId, t.transactionCode AS transactionCode,
-               t.totalAmount AS totalAmount, COALESCE(SUM(p.amount), 0) AS receivedAmount,
-               COALESCE(SUM(p.amount), 0) - COALESCE((
+               t.totalAmount AS totalAmount,
+               COALESCE((SELECT SUM(p.amount) FROM transaction_payments p WHERE p.transactionId = t.transactionId), 0)
+                 - COALESCE((SELECT SUM(r.amountRupiah) FROM transaction_refunds r WHERE r.transactionId = t.transactionId), 0) AS receivedAmount,
+               COALESCE((SELECT SUM(p.amount) FROM transaction_payments p WHERE p.transactionId = t.transactionId), 0)
+                 - COALESCE((SELECT SUM(r.amountRupiah) FROM transaction_refunds r WHERE r.transactionId = t.transactionId), 0)
+                 - COALESCE((
                    SELECT SUM(m.totalCostSnapshotRupiah) FROM inventory_movements m
                    WHERE m.sourceTransactionId = t.transactionId
                      AND m.sourceType = 'TRANSACTION_PROCEEDS' AND m.movementType = 'PURCHASE_IN'
                ), 0) AS unallocatedAmount
         FROM pos_transactions t
-        LEFT JOIN transaction_payments p ON p.transactionId = t.transactionId
         WHERE t.status != 'CANCELLED'
-        GROUP BY t.transactionId
         HAVING unallocatedAmount > 0
         ORDER BY t.createdAtEpochMillis DESC
     """)
@@ -55,7 +57,12 @@ interface InventoryDao {
     @Query("SELECT COUNT(*) FROM inventory_movements WHERE transactionId = :transactionId AND productId = :productId AND movementType = 'SALE_REVERSAL_IN'")
     suspend fun reversalMovementCount(transactionId: Long, productId: Long): Int
 
-    @Query("SELECT COALESCE(SUM(amount), 0) FROM transaction_payments WHERE transactionId = :transactionId")
+    @Query("""
+        SELECT COALESCE(SUM(p.amount), 0) - COALESCE((
+            SELECT SUM(r.amountRupiah) FROM transaction_refunds r WHERE r.transactionId = :transactionId
+        ), 0)
+        FROM transaction_payments p WHERE p.transactionId = :transactionId
+    """)
     suspend fun receivedAmountForTransaction(transactionId: Long): Long
 
     @Query("SELECT COALESCE(SUM(totalCostSnapshotRupiah), 0) FROM inventory_movements WHERE sourceTransactionId = :transactionId AND sourceType = 'TRANSACTION_PROCEEDS' AND movementType = 'PURCHASE_IN'")
