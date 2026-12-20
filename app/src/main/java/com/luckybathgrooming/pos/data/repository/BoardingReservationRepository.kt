@@ -20,6 +20,7 @@ class BoardingReservationRepository(
     private val customerDao: CustomerCatDao,
     private val ratesDao: BoardingRateSettingsDao,
     private val database: PosDatabase,
+    private val stayRepository: BoardingStayRepository,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean
 ) {
     fun observeReservations(): Flow<List<BoardingReservationEntity>> = dao.observeAll()
@@ -79,6 +80,42 @@ class BoardingReservationRepository(
             "Reservasi ditolak: kamar penuh pada rentang tanggal tersebut atau kucing memiliki jadwal yang bentrok."
         }
         id
+    }
+
+    suspend fun checkInReservation(
+        actor: AuthenticatedUser,
+        reservationId: Long,
+        nowEpochMillis: Long
+    ): Long = database.withTransaction {
+        requireOperator(actor)
+        val reservation = dao.getById(reservationId)
+            ?: throw IllegalArgumentException("Reservasi tidak ditemukan.")
+        require(reservation.status == "BOOKED") { "Reservasi sudah diproses atau dibatalkan." }
+        require(nowEpochMillis >= reservation.startAtEpochMillis && nowEpochMillis < reservation.endAtEpochMillis) {
+            "Check-in hanya dapat dilakukan pada rentang tanggal reservasi."
+        }
+        val boardingClass = runCatching { BoardingClass.valueOf(reservation.boardingClass) }.getOrNull()
+            ?: throw IllegalArgumentException("Kelas penitipan pada reservasi tidak valid.")
+        val stayId = stayRepository.checkIn(
+            actor = actor,
+            customerId = reservation.customerId,
+            catId = reservation.catId,
+            boardingClass = boardingClass,
+            nowEpochMillis = nowEpochMillis,
+            roomId = reservation.roomId,
+            rateSnapshotOverride = reservation.dailyRateSnapshotRupiah
+        )
+        require(dao.markCheckedIn(reservationId, stayId) == 1) {
+            "Reservasi gagal diubah menjadi stay; operasi dibatalkan."
+        }
+        dao.insertAudit(AuditEventEntity(
+            actorUserId = actor.userId,
+            subjectUserId = reservationId,
+            eventType = "BOARDING_RESERVATION_CHECKED_IN",
+            details = "reservationId=$reservationId; stayId=$stayId",
+            occurredAtEpochMillis = nowEpochMillis
+        ))
+        stayId
     }
 
     suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
