@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.Flow
 /** First offline finance ledger foundation. POS receipts are deliberately not duplicated here. */
 class FinanceEntryRepository(
     private val dao: FinanceEntryDao,
-    private val isCurrentSession: (AuthenticatedUser) -> Boolean
+    private val isCurrentSession: (AuthenticatedUser) -> Boolean,
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     fun observeEntries(actor: AuthenticatedUser): Flow<List<FinanceEntryEntity>> {
         require(isCurrentSession(actor)) { "Sesi petugas tidak valid." }
@@ -54,6 +55,7 @@ class FinanceEntryRepository(
                 occurredAtEpochMillis = nowEpochMillis)
         )
         require(approved) { "Pengajuan pengeluaran tidak berhasil disetujui." }
+        runCatching { onLocalMutation("FINANCE_APPROVED", entryId) }
     }
 
     suspend fun rejectExpense(actor: AuthenticatedUser, entryId: Long, reason: String, nowEpochMillis: Long) {
@@ -67,6 +69,7 @@ class FinanceEntryRepository(
                 occurredAtEpochMillis = nowEpochMillis)
         )
         require(rejected) { "Pengajuan pengeluaran tidak berhasil ditolak." }
+        runCatching { onLocalMutation("FINANCE_REJECTED", entryId) }
     }
 
     private suspend fun record(
@@ -80,7 +83,7 @@ class FinanceEntryRepository(
         require(method in setOf("TUNAI", "TRANSFER", "QRIS")) { "Metode harus Tunai, Transfer, atau QRIS." }
         require(description.length <= 500 && source.length <= 120) { "Keterangan terlalu panjang." }
         val status = if (actor.role == StaffRole.KASIR) "PENDING" else "POSTED"
-        return dao.insertAuthorized(
+        val entryId = dao.insertAuthorized(
             FinanceEntryEntity(entryType = type, category = category.trim(), amountRupiah = amount,
                 paymentMethod = method, description = description.trim(), sourceReference = source.trim(),
                 status = status, createdByUserId = actor.userId, createdAtEpochMillis = now),
@@ -90,6 +93,8 @@ class FinanceEntryRepository(
                 occurredAtEpochMillis = now),
             actor.role.name
         )
+        runCatching { onLocalMutation("FINANCE_ENTRY", entryId) }
+        return entryId
     }
 
     private fun requireManager(actor: AuthenticatedUser) {
