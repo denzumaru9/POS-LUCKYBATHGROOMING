@@ -308,8 +308,8 @@ private fun PosApp() {
                                     Icons.Default.Assessment
                                 ) { showFinanceReport = true }
                                 CompactAction(
-                                    "Backup & restore workbook",
-                                    "Ekspor otomatis Excel, status antrean, dan retry backup lokal",
+                                    "Backup Excel workbook",
+                                    "Ekspor otomatis Excel, status antrean, dan retry backup lokal; restore menyusul",
                                     Icons.Default.Backup
                                 ) { showBackupManagement = true }
                                 PendingStagesScreen()
