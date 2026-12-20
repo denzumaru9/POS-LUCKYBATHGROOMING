@@ -24,7 +24,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Perangkat acuan utama: **vivo Y16** (profil acuan Android 12 / Funtouch OS 12, layar 6,51 inci HD+; varian RAM 3 GB/4 GB perlu diperhatikan).
 - Konfigurasi proyek saat ini: minSdk 26, targetSdk 36, compileSdk 36. Android 12 memenuhi minimum SDK, tetapi kecocokan final harus dibuktikan pada perangkat fisik.
 - Sesuaikan layout Compose untuk layar perangkat acuan dan jaga penggunaan memori agar wajar pada varian RAM rendah.
-- Siapkan antarmuka printer (printer abstraction) agar modul transaksi tidak bergantung pada merek/model printer.
+- Abstraksi `InvoicePrinter` dan implementasi `AndroidPrintFrameworkPrinter` telah dibuat agar layar transaksi tidak bergantung pada merek/model printer. Pemilihan printer dilakukan lewat dialog print service Android.
 - Hasil: aplikasi dapat dibangun, dipasang, dibuka, dan menjalankan alur dasar pada vivo Y16; keberhasilan build saja tidak memenuhi hasil tahap.
 
 ## Tahap 3 — Database lokal dan keamanan
@@ -42,9 +42,9 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 4 — Master data
 - Customer dan kontak; profil kucing; layanan dan harga; tipe kamar dan kapasitas; karyawan dan pengaturan upah.
-- Pengaturan identitas usaha untuk nota/laporan: nama usaha, alamat, telepon, email, dan nomor rekening bank; simpan nilai aktual secara lokal.
+- Profil usaha lokal telah memiliki Room entity/DAO/repository, layar Admin/Creator, audit perubahan, backup/restore, dan dipakai pada PDF faktur. Nilai awal mengikuti referensi nota: Lucky Cat Care, alamat Jl. Situdarma No. 2, Kel. Cijagra, Kec. Lengkong, telepon 083820592907, email Luckybathgrooming@gmail.com; nomor rekening dapat diisi Admin. Nilai aktual tetap tersimpan lokal.
 - Admin mengatur tarif upah dan aturan alokasi/distribusi pekerja.
-- Pengaturan printer: jenis koneksi yang didukung, perangkat terpasang, lebar kertas 58/80 mm jika kompatibel, jumlah salinan, dan opsi cetak otomatis/manual.
+- Pengaturan printer yang masih tersisa: preferensi koneksi/perangkat, lebar kertas 58/80 mm, jumlah salinan, opsi cetak otomatis/manual, dan dukungan printer thermal Bluetooth/USB. Implementasi saat ini mengirim PDF A4 ke Android Print Framework; belum ada protokol ESC/POS langsung.
 - Pengelolaan akun pengguna/kasir oleh admin: nama pengguna unik dan pengaturan akses akun.
 - Hasil: CRUD master data dan validasi duplikasi.
 
@@ -58,8 +58,8 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Nomor transaksi otomatis; customer, satu atau lebih kucing, layanan, treatment, transport.
 - Hitung subtotal dan total; sistem mengambil persentase HPP aktif dari Pengaturan HPP dan menghitung otomatis HPP pada jasa grooming saja (bukan add-on). Simpan snapshot persentase, dasar hitung, dan nominal HPP agar perubahan konfigurasi tidak mengubah transaksi lama.
 - Riwayat pembayaran dan nota.
-- Sediakan pratinjau nota, cetak ulang, serta ekspor/simpan nota PDF.
-- Gunakan format faktur standar dari `nota vanilla.pdf`: header logo/nama usaha dan kontak; customer; nama satu atau lebih kucing; judul faktur; tabel No, Kode, Nama, Satuan, Qty, Harga, Jumlah; subtotal; biaya tambahan (misalnya ongkos kirim) bila ada; dan total.
+- PDF faktur dapat disimpan dan dikirim ke dialog cetak Android dari riwayat transaksi. Pratinjau khusus dalam aplikasi dan pengaturan cetak ulang/otomatis masih tersisa.
+- PDF faktur telah menampilkan identitas usaha, header logo bergaya Lucky Cat Care, kontak/rekening, customer, nama kucing, nomor/tanggal faktur, tabel No/Kode/Nama/Satuan/Qty/Harga/Jumlah dari snapshot transaksi, subtotal, total, riwayat pembayaran, dan sisa tagihan. Logo saat ini berupa gambar vektor sederhana, belum artwork persis; biaya tambahan/ongkos kirim belum memiliki field header transaksi terpisah.
 - Nomor/tanggal transaksi, diskon bila ada, rincian pembayaran, metode, sisa, dan status pembayaran ikut ditampilkan bila tersedia/relevan.
 - Hasil: transaksi grooming end-to-end dan uji hitung/cetak.
 
