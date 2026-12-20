@@ -11,6 +11,9 @@ import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+data class InventorySaleOption(val productId: Long, val displayName: String, val unit: String, val salePriceRupiah: Long, val stockQuantity: Long)
 
 class InventoryRepository(
     private val dao: InventoryDao,
@@ -19,9 +22,24 @@ class InventoryRepository(
     private val isCurrentSession: (AuthenticatedUser) -> Boolean,
     private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
-    fun observeProducts(): Flow<List<InventoryProductEntity>> = dao.observeAllProducts()
-    fun observeAvailableProducts(): Flow<List<InventoryProductEntity>> = dao.observeAvailableProducts()
-    fun observeRecentMovements(): Flow<List<InventoryMovementEntity>> = dao.observeRecentMovements()
+    fun observeProducts(actor: AuthenticatedUser): Flow<List<InventoryProductEntity>> {
+        requireManager(actor)
+        return dao.observeAllProducts()
+    }
+
+    fun observeAvailableProducts(actor: AuthenticatedUser): Flow<List<InventorySaleOption>> {
+        require(isCurrentSession(actor) && actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR, StaffRole.KASIR)) {
+            "Sesi petugas tidak valid untuk melihat barang yang dapat dijual."
+        }
+        return dao.observeAvailableProducts().map { rows ->
+            rows.map { InventorySaleOption(it.productId, it.displayName, it.unit, it.salePriceRupiah, it.stockQuantity) }
+        }
+    }
+
+    fun observeRecentMovements(actor: AuthenticatedUser): Flow<List<InventoryMovementEntity>> {
+        requireManager(actor)
+        return dao.observeRecentMovements()
+    }
 
     suspend fun createProductLot(
         actor: AuthenticatedUser,
@@ -128,6 +146,7 @@ class InventoryRepository(
 
     suspend fun updateSalePrice(actor: AuthenticatedUser, productId: Long, newPrice: Long, nowEpochMillis: Long) {
         requireManager(actor)
+        require(newPrice > 0L && nowEpochMillis >= 0L) { "Harga jual atau waktu tidak valid." }
         val changed = dao.updateSalePriceAuthorized(
             actor.userId, actor.role.name, productId, newPrice, nowEpochMillis,
             AuditEventEntity(actorUserId = actor.userId, subjectUserId = productId,
@@ -140,6 +159,7 @@ class InventoryRepository(
 
     suspend fun setActive(actor: AuthenticatedUser, productId: Long, active: Boolean, nowEpochMillis: Long) {
         requireManager(actor)
+        require(nowEpochMillis >= 0L) { "Waktu perubahan status tidak valid." }
         val changed = dao.updateActiveAuthorized(
             actor.userId, actor.role.name, productId, active, nowEpochMillis,
             AuditEventEntity(actorUserId = actor.userId, subjectUserId = productId,
