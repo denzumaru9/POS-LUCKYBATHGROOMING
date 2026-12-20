@@ -7,6 +7,7 @@ import com.luckybathgrooming.pos.data.local.FinanceEntryEntity
 import com.luckybathgrooming.pos.data.local.InventoryDao
 import com.luckybathgrooming.pos.data.local.InventoryProductEntity
 import com.luckybathgrooming.pos.data.local.InventoryMovementEntity
+import com.luckybathgrooming.pos.data.local.InventoryFundingTransaction
 import com.luckybathgrooming.pos.data.local.PosDatabase
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
@@ -40,6 +41,11 @@ class InventoryRepository(
     fun observeRecentMovements(actor: AuthenticatedUser): Flow<List<InventoryMovementEntity>> {
         if (!isCurrentSession(actor) || actor.role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) return flowOf(emptyList())
         return dao.observeRecentMovements()
+    }
+
+    fun observeFundingTransactions(actor: AuthenticatedUser): Flow<List<InventoryFundingTransaction>> {
+        if (!isCurrentSession(actor) || actor.role !in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) return flowOf(emptyList())
+        return dao.observeFundingTransactions()
     }
 
     suspend fun createProductLot(
