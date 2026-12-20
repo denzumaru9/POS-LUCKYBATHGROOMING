@@ -123,7 +123,7 @@ class BackupWorkbookRestorer(
             }
 
             val snapshot = withContext(Dispatchers.IO) { reader.read(sourceCopy) }
-            require(snapshot.formatVersion == 1 && snapshot.databaseVersion == POS_DATABASE_VERSION) {
+            require(snapshot.formatVersion == 1 && snapshot.databaseVersion in (POS_DATABASE_VERSION - 1)..POS_DATABASE_VERSION) {
                 "Versi backup tidak cocok dengan skema aplikasi saat ini. Restore dibatalkan."
             }
             require(snapshot.sheets.keys.containsAll(listOf("BackupInfo", "StaffDirectory") + sheetToTable.keys)) {
@@ -181,7 +181,7 @@ class BackupWorkbookRestorer(
                         actorUserId = actor.userId,
                         subjectUserId = null,
                         eventType = "BACKUP_RESTORED",
-                        details = "restoredRows=$restoredRows; sourceFormat=1; sourceDatabaseVersion=$POS_DATABASE_VERSION",
+                        details = "restoredRows=$restoredRows; sourceFormat=1; sourceDatabaseVersion=${snapshot.databaseVersion}",
                         occurredAtEpochMillis = nowEpochMillis
                     )
                 )
