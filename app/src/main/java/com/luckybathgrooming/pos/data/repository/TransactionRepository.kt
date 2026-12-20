@@ -40,7 +40,8 @@ class TransactionRepository(
     private val serviceCatalogDao: ServiceCatalogDao,
     private val database: PosDatabase,
     private val isCurrentSession: (AuthenticatedUser) -> Boolean = { true },
-    private val enforceCurrentSession: Boolean = false
+    private val enforceCurrentSession: Boolean = false,
+    private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }
 ) {
     /** Resolves bill lines from active catalog records so transaction prices are sourced
      * from local master data and copied into immutable transaction snapshots. */
@@ -113,7 +114,7 @@ class TransactionRepository(
     ): Long {
         requireCurrentSession(actor)
         require(method.isNotBlank()) { "Metode pembayaran wajib dipilih." }
-        return transactionDao.appendPayment(
+        val paymentId = transactionDao.appendPayment(
             transactionId = transactionId,
             amount = amount,
             method = method,
@@ -123,6 +124,8 @@ class TransactionRepository(
             audit = AuditEventEntity(actorUserId = actor?.userId ?: actorUserId, subjectUserId = transactionId, eventType = "POS_PAYMENT_RECORDED", details = "amount=$amount; method=${method.trim()}", occurredAtEpochMillis = receivedAtEpochMillis),
             actorRole = actor?.role?.name
         )
+        onLocalMutation("PAYMENT", paymentId)
+        return paymentId
     }
 
     /** Append additional category lines to an existing unpaid/partial bill without creating a second transaction. */
@@ -169,7 +172,7 @@ class TransactionRepository(
                 hppAmountNumeratorSnapshot = line.hppAmountNumeratorSnapshot
             )
         }
-        return transactionDao.appendLinesToBill(
+        val updatedTransactionId = transactionDao.appendLinesToBill(
             transactionId = transactionId,
             lines = normalized,
             actorUserId = actor.userId,
@@ -182,6 +185,8 @@ class TransactionRepository(
                 occurredAtEpochMillis = nowEpochMillis
             )
         )
+        onLocalMutation("BILL_UPDATED", updatedTransactionId)
+        return updatedTransactionId
     }
 
     private fun requireCurrentSession(actor: AuthenticatedUser?) {
@@ -287,7 +292,7 @@ class TransactionRepository(
             )
         } else null
         val effectiveActorId = actor?.userId ?: actorUserId
-        return transactionDao.insertCompleteBill(
+        val transactionId = transactionDao.insertCompleteBill(
             transaction = header,
             lines = lineEntities,
             payment = payment,
@@ -295,5 +300,7 @@ class TransactionRepository(
             actorUserId = effectiveActorId,
             actorRole = actor?.role?.name
         )
+        onLocalMutation("BILL_CREATED", transactionId)
+        return transactionId
     }
 }
