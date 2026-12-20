@@ -426,6 +426,7 @@ interface TransactionDao {
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan; pembayaran tidak dapat ditambahkan." }
+        require(pendingRefundRequestCount(transactionId) == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
         val received = getPayments(transactionId).fold(0L) { total, payment -> Math.addExact(total, payment.amount) }
         val alreadyPaid = Math.subtractExact(received, getRefundTotal(transactionId))
         val newPaid = Math.addExact(alreadyPaid, amount)
@@ -462,6 +463,8 @@ interface TransactionDao {
         require(lines.isNotEmpty()) { "Minimal satu item harus ditambahkan ke bill." }
         val transaction = getTransaction(transactionId)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
+        require(transaction.status != "CANCELLED") { "Bill sudah dibatalkan; item tidak dapat ditambahkan." }
+        require(pendingRefundRequestCount(transactionId) == 0) { "Bill memiliki permintaan refund yang menunggu keputusan." }
         require(transaction.status != "PAID") {
             "Item tidak dapat ditambahkan ke bill yang sudah lunas."
         }
