@@ -276,10 +276,10 @@ class AuthRepositoryRoomTest {
         repository.createFirstAdmin("Admin Utama", "admin", "rahasia1234".toCharArray(), 1L)
         val result = repository.login("not-a-user", "salah12345".toCharArray(), 2L)
         assertTrue(result is LoginResult.Rejected)
-        val event = database.auditEventDao().latest(10).first { it.eventType == "LOGIN_FAILED_UNKNOWN_USER" }
+        val event = database.auditEventDao().latest(10).first { it.eventType == "LOGIN_FAILED_UNKNOWN_USERNAME" }
         assertEquals(null, event.actorUserId)
         assertEquals(null, event.subjectUserId)
-        assertEquals("unknown username", event.details)
+        assertEquals("Unknown username login attempt", event.details)
         assertFalse(event.details.contains("not-a-user") || event.details.contains("salah12345"))
     }
 
