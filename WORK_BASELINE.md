@@ -218,3 +218,15 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Semua commit batch memakai penanda `[skip ci]`. Tidak ada test, build, APK, CI, emulator, atau acceptance yang dijalankan.
 - Risiko tersisa: GitHub masih melaporkan PR `mergeable=false` / `dirty` setelah pembaruan file; jangan merge atau membuat merge commit tanpa persetujuan. 16 commit dari main perlu dipastikan seluruhnya terwakili oleh merge PR. Audit kode lintas modul masih berlangsung. Implementasi retur pemasok/pelanggan belum boleh dibuat dengan asumsi perlakuan kas/refund yang belum disepakati.
 - HEAD setelah pembaruan baseline: `9b84a74cc1cec86ada77a1c78c0df2283fadffbd`.
+
+
+## Pembaruan sesi 2026-12-22 — laporan keuangan dan rekonsiliasi refund
+- HEAD sebelum pembaruan ini: `5502bd9131a6e32af1784b8d4e0d5693c5ea91b5`.
+- Commit implementasi: `9e61adad5ae1d7bea770ecb9807cccc456a66d73`.
+- File kode diubah: `app/src/main/java/com/luckybathgrooming/pos/FinanceReportScreen.kt`.
+- Laporan sebelumnya menampilkan nilai bill menurut tanggal pembuatan sebagai “Pendapatan” dan menghitung “Hasil operasional terukur”, padahal keputusan pemilik menetapkan pengakuan pendapatan basis kas berdasarkan tanggal pembayaran diterima. Karena satu pembayaran dapat mencakup beberapa kategori dan aturan alokasi penerimaan ke kategori belum diputuskan, angka bill/HPP tersebut tidak boleh ditampilkan sebagai laba-rugi.
+- Perbaikan: label UI dan CSV sekarang membedakan nilai bill menurut tanggal dibuat, snapshot biaya transaksi, refund menurut tanggal refund, beban terposting, dan akrual payroll. Kartu hasil operasional gabungan dihapus agar tidak memberi kesan sebagai laba-rugi basis kas. Penerimaan kas tetap ditampilkan terpisah menurut tanggal dan metode.
+- Pekerjaan lanjutan laporan: definisikan/implementasikan alokasi penerimaan per kategori hanya setelah kebijakan pemilik jelas; rekonsiliasi HPP dan beban sesuai basis pengakuan; jangan menyatakan laporan laba-rugi final sebelum komponen dan aturan lengkap.
+- Koreksi audit baseline: alur permintaan refund Kasir sebenarnya sudah ada pada HEAD ini, bukan sekadar gap. `TransactionRefundRequestEntity.kt`, migrasi Room 22→23, DAO otorisasi pemohon Kasir dan approver Admin/Creator berbeda dari pemohon, repository approve/reject atomik, UI riwayat/aksi keputusan di `MainActivity.kt`, serta sheet `RefundRequests` pada backup/restore telah terhubung. Backup v21/v22 tetap membuat sheet kosong sintetis untuk kompatibilitas. Jangan mengulang implementasi modul tersebut; lanjutkan audit autentikasi ulang persetujuan dan integrasi sumber data.
+- PR #9 tetap Draft, base `main`, head `security/auth-audit-current-base`; pada pemeriksaan sesi ini PR masih `mergeable=false`, `mergeable_state=dirty`. Tidak dibuat merge commit, tidak merge, dan tidak force-push.
+- Tidak menjalankan test, build APK, CI, emulator, atau acceptance. Seluruh larangan pengujian tetap berlaku.
