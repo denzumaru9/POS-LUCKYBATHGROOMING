@@ -281,3 +281,8 @@ Hierarki otoritas ditetapkan: **CREATOR → ADMIN → KASIR / KARYAWAN**.
 - Audit trail append-only dari sisi aplikasi. Koreksi dilakukan melalui catatan koreksi/reversal baru; setiap peristiwa mencatat aktor, peran, waktu, tindakan, objek, alasan, dan nilai sebelum/sesudah bila relevan. Kredensial tidak boleh dicatat.
 
 Keputusan ini adalah standar keamanan final lintas-modul, bukan item aturan bisnis yang masih menunggu konfirmasi.
+
+## Addendum konsolidasi aturan relasi customer-kucing
+- Satu customer dapat memiliki banyak kucing; setiap kucing wajib terhubung ke tepat satu customer melalui customer_id yang valid.
+- Customer dan kucing merupakan satu kesatuan operasional. Kasir boleh menambah keduanya, tetapi customer harus dipilih atau didaftarkan sebelum input kucing disimpan.
+- Sistem wajib menolak penyimpanan kucing tanpa customer_id valid dan mengarahkan pengguna membuat customer terlebih dahulu bila belum tersedia.
