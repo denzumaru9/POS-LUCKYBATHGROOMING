@@ -5,6 +5,18 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+data class PayrollPeriodSummary(
+ val dailyWage: Long,
+ val groomingHpp: Long,
+ val boardingHpp: Long,
+ val transport: Long,
+ val adjustments: Long,
+ val paid: Long
+) {
+ val grossEarned: Long get() = dailyWage + groomingHpp + boardingHpp + transport + adjustments
+ val remaining: Long get() = (grossEarned - paid).coerceAtLeast(0L)
+}
+
 @Dao
 interface PayrollDao {
  @Query("SELECT * FROM employees ORDER BY active DESC, displayName") fun observeEmployees(): Flow<List<EmployeeEntity>>
@@ -13,6 +25,17 @@ interface PayrollDao {
  @Query("SELECT * FROM wage_payouts WHERE employeeId = :employeeId ORDER BY paidAtEpochMillis DESC, payoutId DESC") fun observePayouts(employeeId: Long): Flow<List<WagePayoutEntity>>
  @Query("SELECT * FROM employee_advances WHERE employeeId = :employeeId ORDER BY createdAtEpochMillis DESC, advanceId DESC") fun observeAdvances(employeeId: Long): Flow<List<EmployeeAdvanceEntity>>
  @Query("SELECT * FROM employee_advance_repayments WHERE employeeId = :employeeId ORDER BY paidAtEpochMillis DESC, repaymentId DESC") fun observeAdvanceRepayments(employeeId: Long): Flow<List<EmployeeAdvanceRepaymentEntity>>
+ @Query("""
+  SELECT
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'UPAH_HARIAN' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive), 0) AS dailyWage,
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'HPP_GROOMING' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive), 0) AS groomingHpp,
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'HPP_PENITIPAN' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive), 0) AS boardingHpp,
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'ONGKOS_ANTAR_JEMPUT' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive), 0) AS transport,
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_ledger WHERE employeeId = :employeeId AND componentType = 'PENYESUAIAN' AND occurredAtEpochMillis >= :startInclusive AND occurredAtEpochMillis < :endExclusive), 0) AS adjustments,
+   COALESCE((SELECT SUM(amountRupiah) FROM wage_payouts WHERE employeeId = :employeeId AND paidAtEpochMillis >= :startInclusive AND paidAtEpochMillis < :endExclusive), 0) AS paid
+ """)
+ fun observePeriodSummary(employeeId: Long, startInclusive: Long, endExclusive: Long): Flow<PayrollPeriodSummary>
+
  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertEmployee(employee: EmployeeEntity): Long
  @Query("UPDATE employees SET dailyWageRupiah = :amount, updatedAtEpochMillis = :now WHERE employeeId = :employeeId AND active = 1") suspend fun updateDailyWage(employeeId: Long, amount: Long, now: Long): Int
  @Query("UPDATE employees SET active = :active, updatedAtEpochMillis = :now WHERE employeeId = :employeeId") suspend fun updateEmployeeActive(employeeId: Long, active: Boolean, now: Long): Int
