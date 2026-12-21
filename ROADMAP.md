@@ -105,6 +105,12 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Nominal contoh: upah harian Rp50.000 + HPP Grooming Rp80.000 + HPP Penitipan Rp20.000 + ongkos Rp15.000 = upah kotor Rp165.000; contoh potongan kasbon Rp40.000 menghasilkan pembayaran Rp125.000. Angka contoh bukan tarif global yang di-hardcode.
 - Hasil: rincian upah, saldo kekurangan, saldo kasbon, pembayaran, dan laporan periode dapat ditelusuri per karyawan.
 
+### Tambahan implementasi Tahap 9 — rekap upah per periode
+- Layar Pengupahan menyediakan rekap harian, mingguan (Senin–Minggu), dan bulanan per karyawan.
+- Rekap memisahkan upah harian, HPP Grooming, HPP Penitipan, ongkos antar-jemput, penyesuaian, total upah kotor, pembayaran/pengambilan, dan sisa periode.
+- Rekap membaca ledger/payout yang sudah tersimpan; tidak mengalokasikan HPP atau ongkos otomatis ke pekerja. Alokasi tetap dicatat Admin dengan referensi transaksi sesuai aturan bisnis.
+- Tidak ada pengujian/build untuk perubahan ini sesuai mode implementasi.
+
 ## Tahap 10 — Dashboard dan laporan
 - Sediakan laporan harian, bulanan, dan tahunan khusus Admin untuk seluruh ringkasan keuangan dan laba-rugi. Kasir hanya dapat mengakses laporan/catatan pengeluaran harian.
 - Hitung laba/rugi berdasarkan pendapatan, HPP/biaya langsung, dan beban operasional; tampilkan rumus dan rincian sumber.
