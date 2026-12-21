@@ -4,9 +4,9 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 
 ## Identitas dan posisi repository
 - Repository: `denzumaru9/POS-LUCKYBATHGROOMING`
-- Branch kerja: `feature/android-ui-foundation`
-- HEAD/checkpoint terbaru setelah refund, laporan, dan penyesuaian stok: `91ba6ed7e6989b37e5f62137500b957098c3a62e`
-- Commit dokumentasi roadmap terbaru: `91ba6ed7e6989b37e5f62137500b957098c3a62e`
+- Branch kerja/PR konsolidasi aktif: `security/auth-audit-current-base` (PR #9 menuju `main`).
+- HEAD/checkpoint historis sebelum konsolidasi: `91ba6ed7e6989b37e5f62137500b957098c3a62e`; lihat bagian catatan terbaru untuk HEAD aktual.
+- Commit dokumentasi roadmap historis: `91ba6ed7e6989b37e5f62137500b957098c3a62e`; lihat catatan konsolidasi terbaru.
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
 - Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
 
@@ -207,3 +207,14 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Snapshot GitHub setelah retarget: 825 commits, 145 changed files, +18,091/-26; PR tetap Draft dan belum di-merge.
 - GitHub melaporkan `mergeable=false` setelah retarget. Jangan merge dan jangan menganggap konflik terselesaikan. Langkah berikutnya adalah mengidentifikasi serta menyelesaikan konflik secara terkontrol dengan mempertahankan seluruh progres branch pengembangan dan perubahan main yang relevan.
 - Tidak ada test, build APK, CI, atau acceptance yang dijalankan. Tetap tunda sampai seluruh implementasi tahap selesai dan pemilik memberi instruksi pengujian.
+
+## Audit dan rekonsiliasi PR #9 — 2026-12-21
+- PR #9 tetap satu-satunya jalur konsolidasi: https://github.com/denzumaru9/POS-LUCKYBATHGROOMING/pull/9. Base `main`, head `security/auth-audit-current-base`; jangan merge sebelum GitHub menyatakan mergeable dan pemilik mengizinkan.
+- Audit menemukan `PosDatabase.kt` sudah pada schema v23, sedangkan `scripts/verify-room-schema.sh` dan artefak workflow sebelumnya masih menunjuk v17. Script dan path artefak kini diselaraskan ke v23.
+- Workflow Android kini hanya berjalan melalui `workflow_dispatch`; trigger otomatis push/pull_request dihilangkan agar tidak menjalankan CI/test/build selama mode implementasi-terlebih-dahulu. JVM test dan APK tetap hanya tersedia sebagai input manual pada checkpoint setelah izin pemilik.
+- Konflik dokumentasi terhadap perubahan `main` direkonsiliasi dengan mempertahankan aturan relasi customer-kucing, alur validasi, serta panduan workflow pengembangan pada `RULES.md`; mode implementasi-terlebih-dahulu di Bagian 13 tetap menjadi override aktif dari pemilik.
+- File yang diubah pada batch ini: `.github/workflows/android-build.yml`, `scripts/verify-room-schema.sh`, `RULES.md`, `BUSINESS_RULES_PENDING.md`, `SYSTEM_FLOW.md`, `roadmap.txt`, dan `WORK_BASELINE.md`.
+- Commit batch: `99e0efdb072b80441bf53e9af1964b47248140c2` (workflow manual-only), `62516b3fc4e442bfeecf84a3eb14ff4690747b20` (schema guard v23), `2f642feb2b68f2f88261eef82d8edfaea1aa4116` (RULES), `eb40b22b7bc128a1b54b08cd6ae8f5a6d6d04a46` (business rules), `8e6bc743eed5ac89ca9e68ffc16470dcc9a605dc` (system flow), `77dc5918498a050a844e34b9d68a2295e97d9359` (roadmap).
+- Semua commit batch memakai penanda `[skip ci]`. Tidak ada test, build, APK, CI, emulator, atau acceptance yang dijalankan.
+- Risiko tersisa: periksa ulang status konflik PR setelah rekonsiliasi file; 16 commit dari main perlu dipastikan seluruhnya terwakili oleh merge PR. Audit kode lintas modul masih berlangsung. Implementasi retur pemasok/pelanggan belum boleh dibuat dengan asumsi perlakuan kas/refund yang belum disepakati.
+- HEAD tepat sebelum pembaruan baseline ini: `77dc5918498a050a844e34b9d68a2295e97d9359`.
