@@ -582,3 +582,10 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 9. Riwayat karyawan menampilkan komponen upah, saldo kekurangan, kasbon masuk, potongan/cicilan, pembayaran, dan saldo akhir secara terpisah.
 
 Contoh ilustrasi: Rp50.000 upah harian + Rp80.000 HPP Grooming + Rp20.000 HPP Penitipan + Rp15.000 ongkos = Rp165.000 upah kotor. Jika Admin memotong kasbon Rp40.000, pembayaran bersih Rp125.000. Nilai ini contoh, bukan tarif default yang di-hardcode.
+
+## Validasi relasi customer-kucing — detail operasional
+1. Pengguna mencari dan memilih customer yang sudah ada atau mendaftarkan customer baru terlebih dahulu.
+2. Alur input kucing hanya dibuka setelah Customer ID tersedia.
+3. Sistem memvalidasi bahwa Customer ID benar-benar ada dan aktif sesuai aturan master data.
+4. Jika Customer ID kosong atau tidak valid, penyimpanan ditolak dan pengguna diminta memilih atau mendaftarkan customer.
+5. Jika valid, simpan kucing dengan Customer ID tersebut; satu kucing hanya terhubung ke satu customer.
