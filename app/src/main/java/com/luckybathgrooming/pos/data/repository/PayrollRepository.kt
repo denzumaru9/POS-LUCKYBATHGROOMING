@@ -7,6 +7,8 @@ import java.util.Calendar
 /** Admin-only employee, wage, payout, and advance ledger; writes and audit events are atomic in Room. */
 class PayrollRepository(private val dao: PayrollDao, private val isCurrentSession: (AuthenticatedUser) -> Boolean, private val onLocalMutation: suspend (String, Long) -> Unit = { _, _ -> }) {
  fun observeEmployees(): Flow<List<EmployeeEntity>> = dao.observeEmployees()
+ fun observePeriodSummary(employeeId: Long, startInclusive: Long, endExclusive: Long): Flow<PayrollPeriodSummary> =
+  dao.observePeriodSummary(employeeId, startInclusive, endExclusive)
  fun observeWageLedger(employeeId: Long) = dao.observeWageLedger(employeeId)
  fun observePayouts(employeeId: Long) = dao.observePayouts(employeeId)
  fun observeAdvances(employeeId: Long) = dao.observeAdvances(employeeId)
