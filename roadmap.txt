@@ -1,7 +1,7 @@
 LUCKYPET POS — ROADMAP RINGKAS
 Repo: denzumaru9/POS-LUCKYBATHGROOMING
-Branch kerja aktif: feature/android-ui-foundation
-Patokan kode terbaru: WORK_BASELINE.md; selalu baca branch ref sebelum pengerjaan.
+Branch kerja aktif: security/auth-audit-current-base (head PR #9)
+Patokan kode terbaru: WORK_BASELINE.md pada branch security/auth-audit-current-base; selalu baca branch ref sebelum pengerjaan.
 
 ACUAN
 - ROADMAP.md = roadmap terperinci, aturan bisnis, dependency dan acceptance gate.
