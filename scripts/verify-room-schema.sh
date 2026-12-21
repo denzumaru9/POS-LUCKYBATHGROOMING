@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Room exports each database version under its fully-qualified database class.
-SCHEMA_FILE="app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/17.json"
+# Keep this value aligned with POS_DATABASE_VERSION in PosDatabase.kt.
+SCHEMA_VERSION=23
+SCHEMA_FILE="app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/${SCHEMA_VERSION}.json"
 
 if [[ ! -s "$SCHEMA_FILE" ]]; then
   echo "::error::Room schema snapshot missing or empty: $SCHEMA_FILE"
-  echo "Check KSP room.schemaLocation and PosDatabase exportSchema=true."
-  echo "Generated Room schemas are stored below app/schemas/<database-class>/."
+  echo "Generate the schema from the current Room database definition before validation."
   exit 1
 fi
 
-if ! grep -Eq '"version"[[:space:]]*:[[:space:]]*17' "$SCHEMA_FILE"; then
-  echo "::error::Room schema snapshot does not declare database version 17."
+if ! grep -Eq '"version"[[:space:]]*:[[:space:]]*${SCHEMA_VERSION}([,}])' "$SCHEMA_FILE"; then
+  echo "::error::Room schema snapshot does not declare database version ${SCHEMA_VERSION}."
   exit 1
 fi
 
