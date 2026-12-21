@@ -190,3 +190,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - HEAD sebelum batch rekap adalah `5e417e629dbcfc62c1c18334eb1b744ef691ae24`; tiga commit kode di atas menyusul.
 - Catatan lama tentang antrean refund Kasir dan write-off sudah superseded: implementasi keduanya tercatat pada commit sebelum HEAD tersebut. Verifikasi kode aktual melalui `TransactionRefundRequestEntity.kt`, DAO/repository/UI refund, dan movement `WRITEOFF_OUT`.
 - Sisa: carry-forward defisit upah harian dengan definisi omzet/funding yang belum cukup terumus; alokasi HPP/ongkos per karyawan hanya melalui input Admin yang tertaut sumber; retur pemasok/pelanggan beserta perlakuan kas/refund dan pembalikan HPP; pajak/penyusutan; printer thermal/ESC-POS setelah perangkat ditentukan; audit integrasi lintas modul.
+
+
+### Auth audit PR rebase/consolidation — 2026-12-21
+- Original PR #4 branch `feature/auth-audit-completeness` was 590 commits behind `feature/android-ui-foundation` and GitHub reported it as non-mergeable (`dirty`); avoid merging its stale branch directly.
+- Current base already includes transactional audit coverage for debug Creator bootstrap and an unknown-username login audit test, but uses event name `LOGIN_FAILED_UNKNOWN_USER` and terse details.
+- Fresh branch `security/auth-audit-current-base` from current working branch standardizes event type to `LOGIN_FAILED_UNKNOWN_USERNAME` and details to `Unknown username login attempt`; aligned existing Room test assertions. This is a minimal current-base port, not the original outdated PR's whole diff.
+- No tests/build/CI were run per owner instruction; do not merge until the owner authorizes testing and required validation is reviewed.
