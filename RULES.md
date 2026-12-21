@@ -382,3 +382,16 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 5. Setelah implementasi semua tahap selesai, berhenti pada checkpoint implementasi dan tunggu instruksi pemilik untuk memulai rangkaian pengujian.
 6. Jangan mengirim laporan kemajuan sementara. Laporan operasional disampaikan setelah pengujian diizinkan dan APK terbukti siap dioperasikan.
 7. Aturan ini bersifat sementara dan hanya dapat diakhiri oleh instruksi pemilik.
+
+## 17. Workflow pengembangan efisien — Batch Development & Final Testing (2026-12-19)
+
+1. Tujuan workflow ini adalah mengurangi waktu tunggu pengembangan tanpa menurunkan kualitas, integritas data, keamanan, atau kriteria kesiapan rilis.
+2. Audit kebutuhan, struktur proyek, dependensi, dan acceptance criteria sebelum implementasi batch besar. Rencanakan urutan fitur dan titik integrasi agar perubahan saling kompatibel.
+3. Implementasikan kode secara terkelompok dan berurutan sampai lingkup fitur/checkpoint yang direncanakan selesai. Hindari menghentikan setiap perubahan kecil untuk menjalankan full JVM test atau build APK.
+4. Perubahan kecil/UI dapat menggunakan review, pemeriksaan statis, atau compile/check terarah jika tersedia dan relevan. Perubahan domain, database, rumus keuangan, keamanan, atau integrasi tetap harus mendapat pengujian terarah yang memadai pada tahap implementasi terkait.
+5. Jalankan full JVM test, pengujian integrasi, dan build APK pada checkpoint besar serta setelah batch implementasi utama selesai; jalankan lagi bila perbaikan berdampak pada hasil pengujian.
+6. Hindari clean build dan build APK penuh berulang jika tidak diperlukan. Manfaatkan Gradle cache dan hasil pemeriksaan yang masih valid; jangan mengulang pemeriksaan tanpa alasan teknis.
+7. Pengujian akhir wajib mencakup acceptance criteria fitur yang diimplementasikan, alur transaksi gabungan, pembayaran parsial/DP dan pelunasan, refund/cancel sesuai hak akses, integritas data, backup/restore, serta kompatibilitas perangkat/printer sesuai lingkup rilis.
+8. Jika pengujian menemukan error, lakukan diagnosis, perbaikan terkelompok, lalu ulangi pengujian yang terdampak dan verifikasi akhir. Jangan menyatakan lulus berdasarkan build saja.
+9. Pengujian tidak dihapus, tidak dianggap opsional, dan tidak boleh ditunda melewati keputusan rilis. Aplikasi tidak dinyatakan siap rilis sebelum pengujian relevan dan acceptance akhir lulus serta bukti/statusnya dilaporkan.
+10. Workflow ini mengatur frekuensi dan pengelompokan pengujian; tidak mengubah aturan bisnis, keamanan, Definition of Done, atau kewajiban persetujuan yang sudah tercantum dalam RULES.md.
