@@ -57,7 +57,7 @@ fun PayrollManagementScreen(
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var dailyWage by remember { mutableStateOf("") }
-    var componentType by remember { mutableStateOf("UPAH_HARIAN") }
+    var componentType by remember { mutableStateOf("HPP_GROOMING") }
     var componentAmount by remember { mutableStateOf("") }
     var componentDescription by remember { mutableStateOf("") }
     var sourceTransactionId by remember { mutableStateOf("") }
@@ -69,10 +69,37 @@ fun PayrollManagementScreen(
     var repaymentAmount by remember { mutableStateOf("") }
     var repaymentMethod by remember { mutableStateOf("TUNAI") }
     var menu by remember { mutableStateOf("") }
+    var periodKey by remember { mutableStateOf("BULANAN") }
     var wageBalance by remember { mutableStateOf(0L) }
     var advanceBalance by remember { mutableStateOf(0L) }
     var advanceBalances by remember { mutableStateOf<Map<Long, Long>>(emptyMap()) }
     val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
+    val periodRange = remember(periodKey) {
+        val calendar = java.util.Calendar.getInstance()
+        calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        calendar.set(java.util.Calendar.MINUTE, 0)
+        calendar.set(java.util.Calendar.SECOND, 0)
+        calendar.set(java.util.Calendar.MILLISECOND, 0)
+        when (periodKey) {
+            "HARIAN" -> Unit
+            "MINGGUAN" -> {
+                val day = calendar.get(java.util.Calendar.DAY_OF_WEEK)
+                val offset = (day + 5) % 7
+                calendar.add(java.util.Calendar.DAY_OF_MONTH, -offset)
+            }
+            else -> calendar.set(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        val start = calendar.timeInMillis
+        when (periodKey) {
+            "HARIAN" -> calendar.add(java.util.Calendar.DAY_OF_MONTH, 1)
+            "MINGGUAN" -> calendar.add(java.util.Calendar.WEEK_OF_YEAR, 1)
+            else -> calendar.add(java.util.Calendar.MONTH, 1)
+        }
+        start to calendar.timeInMillis
+    }
+    val periodSummary by (selectedEmployee?.let {
+        repository.observePeriodSummary(it.employeeId, periodRange.first, periodRange.second)
+    } ?: kotlinx.coroutines.flow.flowOf(null)).collectAsState(initial = null)
 
     LaunchedEffect(selectedEmployee?.employeeId, wageLedger, payouts, advances, repayments) {
         selectedEmployee?.let {
@@ -137,7 +164,25 @@ fun PayrollManagementScreen(
                         Button(enabled = employee.active && employee.dailyWageRupiah > 0L, onClick = {
                             submit { repository.recordDailyWage(actor, employee.employeeId, System.currentTimeMillis()) }
                         }, modifier = Modifier.fillMaxWidth()) { Text("Catat upah harian hari ini") }
-                        Text("Saldo upah tersedia: ${rupiah.format(wageBalance)}", fontWeight = FontWeight.Bold)
+                        Text("Saldo upah tersedia (akumulasi): ${rupiah.format(wageBalance)}", fontWeight = FontWeight.Bold)
+                        Text("Rekap upah karyawan", fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("HARIAN", "MINGGUAN", "BULANAN").forEach { key ->
+                                OutlinedButton(onClick = { periodKey = key }) {
+                                    Text(if (periodKey == key) "• $key" else key)
+                                }
+                            }
+                        }
+                        periodSummary?.let { summary ->
+                            Text("Upah harian: ${rupiah.format(summary.dailyWage)}")
+                            Text("HPP Grooming: ${rupiah.format(summary.groomingHpp)}")
+                            Text("HPP Penitipan: ${rupiah.format(summary.boardingHpp)}")
+                            Text("Ongkos antar-jemput: ${rupiah.format(summary.transport)}")
+                            Text("Penyesuaian: ${rupiah.format(summary.adjustments)}")
+                            Text("Upah kotor periode: ${rupiah.format(summary.grossEarned)}", fontWeight = FontWeight.Bold)
+                            Text("Pembayaran/pengambilan: ${rupiah.format(summary.paid)}")
+                            Text("Sisa upah periode: ${rupiah.format(summary.remaining)}", fontWeight = FontWeight.Bold)
+                        }
                         Text("Saldo kasbon: ${rupiah.format(advanceBalance)}", fontWeight = FontWeight.Bold)
                         OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) },
                             label = { Text("Ubah upah harian (Rp)") }, modifier = Modifier.fillMaxWidth())
