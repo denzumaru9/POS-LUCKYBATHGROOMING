@@ -175,3 +175,18 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 4. Pilih pekerjaan implementasi berikutnya yang paling kritis dan tidak memerlukan keputusan pemilik.
 5. Lakukan perubahan kode secara bertahap dan catat commit/file/keputusan baru di dokumen ini.
 6. Jangan jalankan tes, CI, atau build APK sampai pemilik mengizinkan.
+
+
+## Implementasi terbaru — rekap upah per periode (2026-12-21)
+- Commit kode: `00218e102d2e4413f41ca00b8d26e9d26fed83b6`, `8c5e3931fbc5904013b058ceaebf01fdfd778452`, `66c05cdc51364bc2aaf29b3fecbb2349a614367f`.
+- `PayrollDao.kt`: query rekap rentang waktu untuk upah harian, HPP Grooming, HPP Penitipan, ongkos antar-jemput, penyesuaian, dan payout. Subquery terpisah mencegah penggandaan nominal akibat join.
+- `PayrollRepository.kt`: expose Flow rekap periode per karyawan.
+- `PayrollManagementScreen.kt`: pilihan harian, mingguan (awal pekan Senin), bulanan; rincian upah kotor, pembayaran/pengambilan, dan sisa periode. Saldo akumulasi ditampilkan terpisah.
+- Rekap hanya membaca ledger/payout yang benar-benar tercatat; tidak mengarang alokasi HPP, ongkos, atau kehadiran. Batas periode memakai timestamp lokal dan akhir eksklusif.
+- Pilihan komponen awal UI diperbaiki menjadi `HPP_GROOMING`, nilai yang diterima endpoint komponen manual.
+- Tidak ada test, build, CI, emulator, atau APK dijalankan.
+
+## Sinkronisasi catatan lama terhadap HEAD 2026-12-21
+- HEAD sebelum batch rekap adalah `5e417e629dbcfc62c1c18334eb1b744ef691ae24`; tiga commit kode di atas menyusul.
+- Catatan lama tentang antrean refund Kasir dan write-off sudah superseded: implementasi keduanya tercatat pada commit sebelum HEAD tersebut. Verifikasi kode aktual melalui `TransactionRefundRequestEntity.kt`, DAO/repository/UI refund, dan movement `WRITEOFF_OUT`.
+- Sisa: carry-forward defisit upah harian dengan definisi omzet/funding yang belum cukup terumus; alokasi HPP/ongkos per karyawan hanya melalui input Admin yang tertaut sumber; retur pemasok/pelanggan beserta perlakuan kas/refund dan pembalikan HPP; pajak/penyusutan; printer thermal/ESC-POS setelah perangkat ditentukan; audit integrasi lintas modul.
