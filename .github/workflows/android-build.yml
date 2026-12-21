@@ -1,66 +1,32 @@
 name: Android Build
 
+# Validation is deliberately manual while implementation-first mode is active.
+# Do not add push/pull_request triggers until the owner authorizes testing.
 on:
   workflow_dispatch:
     inputs:
       run_jvm_tests:
-        description: "Run the full JVM unit-test suite (use at a coherent logic/security/database checkpoint)"
+        description: "Run the full JVM unit-test suite at an explicitly approved checkpoint"
         required: false
         type: boolean
         default: false
       build_apk:
-        description: "Build and upload debug APK; automatically runs the full JVM suite first"
+        description: "Build and upload debug APK; automatically runs JVM tests first"
         required: false
         type: boolean
         default: false
-  push:
-    branches:
-      - feature/android-ui-foundation
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - 'scripts/**'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'settings.gradle'
-      - 'settings.gradle.kts'
-      - 'build.gradle'
-      - 'build.gradle.kts'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android-build.yml'
-  pull_request:
-    branches:
-      - main
-      - feature/android-ui-foundation
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - 'scripts/**'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'settings.gradle'
-      - 'settings.gradle.kts'
-      - 'build.gradle'
-      - 'build.gradle.kts'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
 
-# Keep in-progress validation alive. New commits queue instead of cancelling
-# a useful JVM test run; avoid unnecessary pushes to keep the queue short.
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   assemble-debug:
-    name: Fast compile validation; optional full JVM tests and APK
+    name: Explicit Android validation checkpoint
+    if: inputs.run_jvm_tests == true || inputs.build_apk == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -87,8 +53,6 @@ jobs:
       - name: Verify splash asset configuration
         run: bash scripts/verify-splash-asset.sh
 
-      # Every push/PR compiles production Kotlin and JVM test sources without
-      # executing the slower Robolectric/JVM test suite.
       - name: Compile production and JVM test sources
         run: gradle --no-daemon compileDebugKotlin compileDebugUnitTestKotlin compileDebugUnitTestJavaWithJavac
 
@@ -98,23 +62,21 @@ jobs:
       - name: Upload Room schema snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: room-schema-v17
-          path: app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/17.json
+          name: room-schema-v23
+          path: app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/23.json
           if-no-files-found: error
           retention-days: 7
 
-      # Execute the full suite only at an explicit checkpoint. Building an APK
-      # always implies a full test run first.
-      - name: Run full JVM unit tests (manual checkpoint)
-        if: (github.event_name == 'workflow_dispatch' && (inputs.run_jvm_tests == true || inputs.build_apk == true)) || (github.event_name == 'pull_request' && github.event.pull_request.number == 7)
+      - name: Run full JVM unit tests
+        if: inputs.run_jvm_tests == true || inputs.build_apk == true
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK (manual checkpoint only)
-        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'pull_request' && github.event.pull_request.number == 7)
+      - name: Build debug APK
+        if: inputs.build_apk == true
         run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
-        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'pull_request' && github.event.pull_request.number == 7)
+        if: inputs.build_apk == true
         uses: actions/upload-artifact@v4
         with:
           name: luckybathgrooming-debug-apk
