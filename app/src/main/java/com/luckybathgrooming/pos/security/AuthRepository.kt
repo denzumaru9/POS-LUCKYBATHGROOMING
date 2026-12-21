@@ -181,7 +181,7 @@ class AuthRepository(
             val user = dao.findByUsername(username.trim().lowercase())
                 ?: run {
                     password.fill('\u0000')
-                    recordAudit("LOGIN_FAILED_UNKNOWN_USER", now, details = "unknown username")
+                    recordAudit("LOGIN_FAILED_UNKNOWN_USERNAME", now, details = "Unknown username login attempt")
                     return@withTransaction LoginResult.Rejected("Username atau kata sandi salah.")
                 }
             if (!user.active) {
