@@ -275,3 +275,17 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Query sekarang menambahkan scalar subquery terpisah (tidak ikut join transaksi/baris bill): `wageAccrual` menjumlah `UPAH_HARIAN`, `ONGKOS_ANTAR_JEMPUT`, `PENYESUAIAN`; `manualHppPayroll` menjumlah `HPP_GROOMING` dan `HPP_PENITIPAN`, masing-masing berdasarkan rentang `occurredAtEpochMillis`. Komponen manual HPP tetap ditampilkan sebagai referensi dan tidak dimasukkan otomatis ke laporan laba-rugi.
 - Commit: `7bf075deced1023a2a0eec96cb6edad642554044`.
 - Tidak menjalankan test, build, CI, emulator, acceptance, atau APK. Perlu verifikasi Room query/JVM pada tahap pengujian setelah diizinkan.
+
+
+### Validasi sumber dan batas alokasi komponen payroll (2026-12-26)
+- File diubah: `data/local/PayrollDao.kt`, `data/repository/PayrollRepository.kt`, `PayrollManagementScreen.kt`.
+- Alokasi manual `HPP_GROOMING` dan `HPP_PENITIPAN` kini wajib menyertakan ID bill aktif; DAO memvalidasi bill tidak dibatalkan, memvalidasi adanya baris kategori yang sesuai, dan memastikan jumlah seluruh alokasi HPP untuk bill/komponen tersebut tidak melebihi total HPP snapshot bill. Perhitungan sumber memakai rumus pembulatan yang sama dengan ringkasan HPP transaksi.
+- Komponen `ONGKOS_ANTAR_JEMPUT` kini wajib tertaut ke bill sumber aktif; `PENYESUAIAN` tetap dapat tanpa bill. Bila ID sumber untuk komponen opsional diisi, ID tersebut tetap harus menunjuk bill aktif. Audit denial mencatat employee/source/component tanpa data sensitif.
+- UI menandai ID sumber wajib/opsional sesuai komponen dan menjelaskan batas alokasi HPP. Tidak ada distribusi otomatis ke karyawan, tidak ada migration.
+- Commits: `7852938a1d686d4117965ad15de67961903ea391` (DAO source/cap validation), `72af416a08a28254b8f31233f6554e64c91ff18c` (repository guard), `0a9ad04a55b8c3642f95e750fb756eb8e5c7fd6e` (UI input guidance), `188922d58a44bd91a39d71cf984d7ff1bfbcc3d4` (roadmap detail).
+- Tidak menjalankan tes JVM/tes lain/build/CI/APK. Payroll source validation masih harus diverifikasi pada checkpoint pengujian yang diizinkan.
+
+### Checkpoint repository setelah batch aktif
+- HEAD branch saat pencatatan ini: `188922d58a44bd91a39d71cf984d7ff1bfbcc3d4`.
+- PR #9: state `open`, Draft `true`, mergeable `false`, 145 changed files, 836 commits. Perbandingan branch: `diverged`, `854` ahead / `16` behind main. Izin merge sudah diberikan tetapi PR tetap belum mergeable; jangan merge sebelum branch disinkronkan dan konflik selesai.
+- PR #9 tetap satu-satunya PR aktif. Jangan menjalankan build APK, tes JVM, test lain, CI, emulator, atau acceptance sampai ada instruksi baru.
