@@ -19,6 +19,7 @@ import com.luckybathgrooming.pos.data.repository.BusinessProfileRepository
 import com.luckybathgrooming.pos.data.repository.TransactionRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -118,6 +119,30 @@ private fun PosApp() {
     var showBusinessProfile by remember { mutableStateOf(false) }
     LaunchedEffect(currentUser?.userId) { if (currentUser != null) runCatching { appContainer.backupWorkbookRepository.retryPending() } }
     LaunchedEffect(currentUser?.role) { selectedTab = 0; showStaffManagement = false; showServiceCatalog = false; showHppSettings = false; showBoardingRates = false; showBoardingStays = false; showPayroll = false; showFinanceReport = false; showFinanceManagement = false; showBoardingCalendar = false; showBoardingReservations = false; showBackupManagement = false; showInventoryManagement = false; showBusinessProfile = false }
+
+    // System Back returns from an open module first, then from secondary tabs to Beranda.
+    val hasOpenModule = showBusinessProfile || showInventoryManagement || showBackupManagement ||
+        showBoardingReservations || showBoardingCalendar || showFinanceManagement || showFinanceReport ||
+        showPayroll || showBoardingStays || showBoardingRates || showHppSettings || showServiceCatalog ||
+        showStaffManagement
+    BackHandler(enabled = currentUser != null && (hasOpenModule || selectedTab != 0)) {
+        when {
+            showBusinessProfile -> showBusinessProfile = false
+            showInventoryManagement -> showInventoryManagement = false
+            showBackupManagement -> showBackupManagement = false
+            showBoardingReservations -> showBoardingReservations = false
+            showBoardingCalendar -> showBoardingCalendar = false
+            showFinanceManagement -> showFinanceManagement = false
+            showFinanceReport -> showFinanceReport = false
+            showPayroll -> showPayroll = false
+            showBoardingStays -> showBoardingStays = false
+            showBoardingRates -> showBoardingRates = false
+            showHppSettings -> showHppSettings = false
+            showServiceCatalog -> showServiceCatalog = false
+            showStaffManagement -> showStaffManagement = false
+            else -> selectedTab = 0
+        }
+    }
 
     MaterialTheme {
         if (hasUsers == null || (currentUser == null && hasUsers == null)) {
