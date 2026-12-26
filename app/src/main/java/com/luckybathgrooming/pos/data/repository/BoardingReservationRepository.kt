@@ -148,42 +148,47 @@ class BoardingReservationRepository(
         require(newStartAtEpochMillis >= nowEpochMillis - 60_000L && newEndAtEpochMillis > newStartAtEpochMillis) {
             "Rentang tanggal baru tidak valid atau berada di masa lalu."
         }
-        val reservation = dao.getById(reservationId)
-            ?: throw IllegalArgumentException("Reservasi tidak ditemukan.")
-        require(reservation.status == "BOOKED") { "Hanya reservasi aktif yang dapat diubah." }
-        val previousDays = BoardingDurationCalculator.billableDays(
-            reservation.startAtEpochMillis, reservation.endAtEpochMillis
-        )
-        val newDays = BoardingDurationCalculator.billableDays(newStartAtEpochMillis, newEndAtEpochMillis)
-        val previousTotal = Math.multiplyExact(previousDays, reservation.dailyRateSnapshotRupiah)
-        val newTotal = Math.multiplyExact(newDays, reservation.dailyRateSnapshotRupiah)
-        val difference = Math.subtractExact(newTotal, previousTotal)
-        val saved = dao.rescheduleAuthorized(
-            actor.userId,
-            actor.role.name,
-            reservationId,
-            newStartAtEpochMillis,
-            newEndAtEpochMillis,
-            previousTotal,
-            newTotal,
-            difference,
-            AuditEventEntity(
-                actorUserId = actor.userId,
-                subjectUserId = reservationId,
-                eventType = "BOARDING_RESERVATION_RESCHEDULED",
-                details = "schedule change request",
-                occurredAtEpochMillis = nowEpochMillis
+        val result = database.withTransaction {
+            val reservation = dao.getById(reservationId)
+                ?: throw IllegalArgumentException("Reservasi tidak ditemukan.")
+            require(reservation.status == "BOOKED") { "Hanya reservasi aktif yang dapat diubah." }
+            val previousDays = BoardingDurationCalculator.billableDays(
+                reservation.startAtEpochMillis, reservation.endAtEpochMillis
             )
-        )
-        require(saved) { "Perubahan jadwal ditolak: reservasi tidak aktif, kucing bentrok, atau kapasitas kamar tidak mencukupi." }
+            val newDays = BoardingDurationCalculator.billableDays(newStartAtEpochMillis, newEndAtEpochMillis)
+            val previousTotal = Math.multiplyExact(previousDays, reservation.dailyRateSnapshotRupiah)
+            val newTotal = Math.multiplyExact(newDays, reservation.dailyRateSnapshotRupiah)
+            val difference = Math.subtractExact(newTotal, previousTotal)
+            val saved = dao.rescheduleAuthorized(
+                actor.userId,
+                actor.role.name,
+                reservationId,
+                newStartAtEpochMillis,
+                newEndAtEpochMillis,
+                previousTotal,
+                newTotal,
+                difference,
+                AuditEventEntity(
+                    actorUserId = actor.userId,
+                    subjectUserId = reservationId,
+                    eventType = "BOARDING_RESERVATION_RESCHEDULED",
+                    details = "schedule change request",
+                    occurredAtEpochMillis = nowEpochMillis
+                )
+            )
+            BoardingReservationRescheduleQuote(
+                previousBillableDays = previousDays,
+                newBillableDays = newDays,
+                previousTotalRupiah = previousTotal,
+                newTotalRupiah = newTotal,
+                differenceRupiah = difference
+            ) to saved
+        }
+        require(result.second) {
+            "Perubahan jadwal ditolak: reservasi tidak aktif, kucing bentrok, atau kapasitas kamar tidak mencukupi."
+        }
         runCatching { onLocalMutation("RESERVATION_RESCHEDULED", reservationId) }
-        return BoardingReservationRescheduleQuote(
-            previousBillableDays = previousDays,
-            newBillableDays = newDays,
-            previousTotalRupiah = previousTotal,
-            newTotalRupiah = newTotal,
-            differenceRupiah = difference
-        )
+        return result.first
     }
 
     suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
