@@ -98,6 +98,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tetapkan upah harian tetap per karyawan melalui Admin.
 - Hitung komponen upah secara terpisah: upah harian + HPP Grooming + HPP Penitipan + ongkos yang menjadi hak karyawan.
 - Catat saldo kekurangan upah sebagai saldo berjalan (carry-forward) per karyawan; kekurangan dibawa ke hari berikutnya dan tidak menghapus hak upah.
+- Alokasi manual HPP Grooming/Penitipan kini wajib memakai ID transaksi sumber aktif dengan kategori item yang sesuai; total alokasi seluruh karyawan dibatasi oleh snapshot HPP pada bill sumber. Alokasi ongkos antar-jemput wajib menunjuk bill sumber. Sistem tetap tidak membagi nominal otomatis ke pekerja.
 - Sediakan pencatatan kasbon tanpa batas nominal maksimum; input dan persetujuan dilakukan Admin.
 - Catat saldo kewajiban kasbon, cicilan/potongan, pelunasan, dan riwayat per karyawan.
 - Saat upah akan dibayarkan, hitung upah kotor terlebih dahulu lalu kurangi cicilan kasbon yang ditentukan Admin. Cicilan dapat sebagian atau seluruhnya, baik upah cukup maupun tidak untuk melunasi seluruh kasbon.
