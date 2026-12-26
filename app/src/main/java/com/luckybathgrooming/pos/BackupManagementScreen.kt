@@ -85,19 +85,24 @@ fun BackupManagementScreen(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     ) { uri ->
         if (uri != null) {
-            repository.setDestination(actor, uri)
-            destinationName = repository.destinationName()
-            scope.launch {
-                busy = true
-                try {
-                    val complete = repository.retryPending()
-                    message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
-                        else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
-                } catch (error: Exception) {
-                    message = error.message ?: "Gagal memproses antrean backup."
-                } finally {
-                    busy = false
+            try {
+                repository.setDestination(actor, uri)
+                destinationName = repository.destinationName()
+                scope.launch {
+                    busy = true
+                    try {
+                        val complete = repository.retryPending()
+                        message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
+                            else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
+                    } catch (error: Exception) {
+                        message = error.message ?: "Gagal memproses antrean backup."
+                    } finally {
+                        busy = false
+                    }
                 }
+            } catch (error: Exception) {
+                destinationName = repository.destinationName()
+                message = error.message ?: "Izin akses workbook tidak dapat disimpan."
             }
         }
     }
