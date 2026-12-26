@@ -56,6 +56,9 @@ class BackupWorkbookReader {
                 ?: throw IllegalArgumentException("Versi format backup tidak valid.")
             val databaseVersion = info["databaseVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi database backup tidak valid.")
+            val createdAtEpochMillis = info["createdAtEpochMillis"]?.toLongOrNull()
+                ?: throw IllegalArgumentException("Waktu pembuatan backup tidak valid.")
+            require(createdAtEpochMillis >= 0L) { "Waktu pembuatan backup tidak valid." }
             require(formatVersion == 1) { "Versi format backup tidak didukung." }
             require(databaseVersion in 21..POS_DATABASE_VERSION) {
                 "Versi skema database backup tidak didukung."
@@ -124,7 +127,7 @@ class BackupWorkbookReader {
                 !entry.name.startsWith("/") && '\\' !in entry.name &&
                 entry.name.split('/').none { it == ".." } &&
                 entry.name.length <= MAX_ENTRY_NAME_LENGTH &&
-                entry.size >= 0L && entry.size <= MAX_SHEET_BYTES) {
+                entry.size >= 0L && entry.size <= MAX_SHEET_BYTES && entry.compressedSize >= 0L) {
                 "Arsip backup berisi entri tidak valid atau terlalu besar."
             }
             require(names.add(entry.name)) { "Arsip backup memiliki nama entri duplikat." }
