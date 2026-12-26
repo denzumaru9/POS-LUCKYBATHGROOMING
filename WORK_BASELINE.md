@@ -329,3 +329,16 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Branch divergen; perbandingan `security/auth-audit-current-base` terhadap `main` menunjukkan main masih 16 commit di depan dan branch 869 commit di depan sebelum commit baseline ini. Status checks pada head berjumlah 0; ini bukan bukti CI hijau.
 - Pemilik mengizinkan merge, namun tidak dilakukan karena PR masih Draft dan GitHub menyatakan tidak mergeable. Tidak ada force-push.
 - Tidak ada tes/build/CI/APK yang dijalankan.
+
+
+### Isolasi input upah karyawan — 2026-12-26
+- File: `app/src/main/java/com/luckybathgrooming/pos/PayrollManagementScreen.kt`.
+- Input upah saat membuat karyawan dipisahkan dari input perubahan upah karyawan yang dipilih. Sebelumnya kedua aksi memakai satu state `dailyWage`, sehingga nilai yang sedang diketik untuk karyawan baru juga dapat mengaktifkan tombol perubahan upah pada karyawan terpilih; ini berisiko mengubah data karyawan yang salah.
+- Saat pilihan karyawan berubah, input perubahan upah dibersihkan agar nilai untuk karyawan sebelumnya tidak terbawa ke karyawan berikutnya.
+- Commit kode: `8c521edccb6e5f9c3a65e5f749b50aad69c2b00b`.
+- Tidak menjalankan tes, build, CI, emulator, acceptance, atau APK.
+
+### Checkpoint repository setelah perubahan input payroll
+- Branch: `security/auth-audit-current-base`; HEAD sebelum commit baseline: `8c521edccb6e5f9c3a65e5f749b50aad69c2b00b`.
+- PR #9 tetap satu-satunya PR aktif, Open/Draft, head sebelum update baseline `8c521edccb6e5f9c3a65e5f749b50aad69c2b00b`, 146 changed files, GitHub mergeable=false/dirty. Compare `main...security/auth-audit-current-base`: diverged, 870 commits ahead dan 16 behind. Tidak merge atau force-push.
+- Tahap 2 tetap aktif dan belum lulus acceptance; seluruh pengujian/build/CI tetap ditunda sesuai instruksi pemilik.
