@@ -396,3 +396,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Direktori sementara unik dibersihkan pada semua jalur sukses/gagal. Ini mengurangi puncak penggunaan memori; belum menyelesaikan risiko provider SAF yang dapat memotong file tujuan ketika penyalinan akhir gagal.
 - Commit writer: `04934cc435245a58fac3a1754efe1ed11ca018eb`; penyesuaian overhead: `10a788d29b04f6d9eb1ced4bcc48115c61e47eb4`.
 - Tidak ada build/compile/test/CI/APK dijalankan. Perubahan ini belum diverifikasi pada Android runtime atau workbook nyata.
+
+
+### Lanjutan batch — persistensi izin sumber restore
+
+- `BackupManagementScreen.kt` tidak lagi menelan kegagalan `takePersistableUriPermission` pada pemilih workbook sumber. URI hanya diterima setelah izin baca persisten benar-benar tercatat; jika gagal, sumber dibatalkan dan pesan kesalahan ditampilkan.
+- Ini mencegah UI menganggap file sumber siap dipulihkan padahal akses dapat hilang saat proses aplikasi dibuat ulang. Commit: `2d593e0a6a9d68460115fe47801533dfa9964e10`.
+- Belum ada pengujian SAF/runtime; kontrak provider tetap perlu diverifikasi pada tahap acceptance.
