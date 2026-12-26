@@ -388,8 +388,14 @@ private fun DashboardScreen(
         start.add(Calendar.DAY_OF_YEAR, 1)
         startMillis to start.timeInMillis
     }
-    val summary by transactionDao.observeDashboardDailySummary(dayRange.first, dayRange.second)
-        .collectAsState(initial = DashboardDailySummary(0L, 0, 0L, 0L))
+    val summaryFlow = remember(showFinancials, transactionDao, dayRange) {
+        if (showFinancials) {
+            transactionDao.observeDashboardDailySummary(dayRange.first, dayRange.second)
+        } else {
+            flowOf(DashboardDailySummary(0L, 0, 0L, 0L))
+        }
+    }
+    val summary by summaryFlow.collectAsState(initial = DashboardDailySummary(0L, 0, 0L, 0L))
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
