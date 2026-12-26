@@ -213,7 +213,7 @@ class BackupWorkbookWriter(
     companion object {
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
         private const val MAX_SHEET_BYTES = 40L * 1024L * 1024L
-        private const val MAX_TOTAL_SHEET_BYTES = 150L * 1024L * 1024L
+        private const val MAX_TOTAL_SHEET_BYTES = 149L * 1024L * 1024L
         private const val MAX_ROWS_PER_SHEET = 250_000
         private const val MAX_COLUMNS_PER_SHEET = 16_384
     }
