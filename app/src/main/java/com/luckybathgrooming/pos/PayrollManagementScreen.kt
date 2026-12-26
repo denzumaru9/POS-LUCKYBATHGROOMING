@@ -207,16 +207,33 @@ fun PayrollManagementScreen(
                             }
                         }
                         OutlinedTextField(componentAmount, { componentAmount = it.filter(Char::isDigit) }, label = { Text("Nominal (Rp)") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(sourceTransactionId, { sourceTransactionId = it.filter(Char::isDigit) }, label = { Text("ID transaksi sumber (opsional)") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(
+                            sourceTransactionId,
+                            { sourceTransactionId = it.filter(Char::isDigit) },
+                            label = { Text(if (componentType == "PENYESUAIAN") "ID transaksi sumber (opsional)" else "ID transaksi sumber (wajib)") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            if (componentType == "HPP_GROOMING" || componentType == "HPP_PENITIPAN")
+                                "Alokasi HPP dibatasi oleh snapshot HPP transaksi sumber dan total alokasi semua karyawan."
+                            else if (componentType == "ONGKOS_ANTAR_JEMPUT")
+                                "Tautkan ongkos ke bill/kejadian sumber agar dapat ditelusuri."
+                            else "Penyesuaian manual dapat dicatat tanpa transaksi sumber."
+                        )
                         OutlinedTextField(componentDescription, { componentDescription = it }, label = { Text("Keterangan") }, modifier = Modifier.fillMaxWidth())
-                        Button(enabled = componentAmount.isNotBlank(), onClick = {
-                            submit {
-                                repository.recordWageComponent(actor, employee.employeeId,
-                                    sourceTransactionId.toLongOrNull(), componentType, componentAmount.toLong(),
-                                    componentDescription, System.currentTimeMillis())
-                                componentAmount = ""; sourceTransactionId = ""; componentDescription = ""
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Catat komponen upah") }
+                        Button(
+                            enabled = (componentAmount.toLongOrNull() ?: 0L) > 0L &&
+                                (componentType == "PENYESUAIAN" || sourceTransactionId.toLongOrNull()?.let { it > 0L } == true),
+                            onClick = {
+                                submit {
+                                    repository.recordWageComponent(actor, employee.employeeId,
+                                        sourceTransactionId.toLongOrNull(), componentType, componentAmount.toLong(),
+                                        componentDescription, System.currentTimeMillis())
+                                    componentAmount = ""; sourceTransactionId = ""; componentDescription = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Catat komponen upah") }
                     }
                 }
 
