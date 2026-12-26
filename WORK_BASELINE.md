@@ -387,3 +387,12 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Ini perubahan source statis. Belum dibuktikan compile, parser terhadap file nyata, ekspor/restore SAF, rollback, atau runtime. Semua pengujian/build tetap ditunda sesuai instruksi pemilik.
 - Task implementasi batch yang dikerjakan: (1) archive duplicate guard, (2) path/name validation, (3) overflow-safe archive accounting, (4) exact compression-ratio check, (5) strict ZIP allowlist, (6) strict metadata validation, (7) strict cell reference parser, (8) Excel row/column bounds, (9) ordered row validation, (10) cell-row consistency, (11) restore session identity recheck, (12) active manager DB recheck before destructive restore, (13) active manager recheck before commit, (14) zero-byte stream-read handling, (15) persistent SAF permission requirement, (16) explicit UI error handling.
 - Pekerjaan lanjutan: audit static writer memory usage/partial destination overwrite, backup job lifecycle/retry semantics, user-reference mapping dan FK ordering; setelah batch implementasi selesai buat satu PR untuk seluruh task terkait. Jangan menganggap acceptance lulus.
+
+
+### Lanjutan batch — batas memori ekspor workbook
+
+- `BackupWorkbookWriter.kt` direfaktor agar tidak membangun seluruh sheet XML sebagai String besar di RAM. Setiap sheet ditulis streaming melalui `BufferedWriter` ke file sementara, lalu file sheet dikemas ke ZIP setelah snapshot Room selesai.
+- Penulisan sheet sekarang memiliki batas konsisten dengan reader: maksimal 250.000 baris, 16.384 kolom, 40 MiB per sheet, dan 149 MiB total sheet agar metadata ZIP/XML tetap berada di bawah batas total reader 150 MiB. Ukuran arsip terkompresi akhir juga dibatasi 100 MiB.
+- Direktori sementara unik dibersihkan pada semua jalur sukses/gagal. Ini mengurangi puncak penggunaan memori; belum menyelesaikan risiko provider SAF yang dapat memotong file tujuan ketika penyalinan akhir gagal.
+- Commit writer: `04934cc435245a58fac3a1754efe1ed11ca018eb`; penyesuaian overhead: `10a788d29b04f6d9eb1ced4bcc48115c61e47eb4`.
+- Tidak ada build/compile/test/CI/APK dijalankan. Perubahan ini belum diverifikasi pada Android runtime atau workbook nyata.
