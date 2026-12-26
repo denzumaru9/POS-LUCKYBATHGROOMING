@@ -144,7 +144,9 @@ class BackupWorkbookReader {
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
         parser.setInput(input, "UTF-8")
-        val rows = mutableListOf<List<String?>>()
+        var columns: List<String>? = null
+        val dataRows = mutableListOf<Map<String, String>>()
+        var parsedRows = 0
         var currentRow: MutableMap<Int, String?>? = null
         var currentRowNumber: Int? = null
         var previousRowNumber = 0
@@ -159,16 +161,20 @@ class BackupWorkbookReader {
                         require(currentRow == null) { "Struktur baris workbook tidak valid." }
                         val rowNumber = parser.getAttributeValue(null, "r")?.toIntOrNull()
                             ?: throw IllegalArgumentException("Nomor baris workbook tidak valid.")
-                        require(rowNumber in 1..MAX_ROWS_PER_SHEET && rowNumber > previousRowNumber) {
-                            "Nomor baris workbook duplikat, tidak berurutan, atau di luar batas."
+                        require(rowNumber == previousRowNumber + 1 && rowNumber <= MAX_ROWS_PER_SHEET) {
+                            "Nomor baris workbook tidak berurutan atau di luar batas."
                         }
                         currentRowNumber = rowNumber
                         currentRow = mutableMapOf()
                     }
                     "c" -> {
-                        require(currentRow != null && currentColumn == -1) { "Sel workbook berada di luar baris." }
+                        require(currentRow != null && currentColumn == -1) {
+                            "Sel workbook berada di luar baris."
+                        }
                         val cell = parseCellReference(parser.getAttributeValue(null, "r").orEmpty())
-                        require(cell.second == currentRowNumber) { "Referensi baris sel tidak sesuai." }
+                        require(cell.second == currentRowNumber) {
+                            "Referensi baris sel tidak sesuai."
+                        }
                         currentColumn = cell.first
                         currentValue = StringBuilder()
                     }
@@ -185,12 +191,33 @@ class BackupWorkbookReader {
                         currentColumn = -1
                     }
                     "row" -> {
-                        require(currentRow != null && currentColumn == -1) { "Baris workbook tidak lengkap." }
+                        require(currentRow != null && currentColumn == -1) {
+                            "Baris workbook tidak lengkap."
+                        }
                         val row = currentRow.orEmpty()
                         val maxColumn = row.keys.maxOrNull() ?: -1
-                        rows += (0..maxColumn).map { row[it] }
-                        require(rows.size <= minOf(MAX_ROWS_PER_SHEET, maxRows)) {
-                            "Jumlah baris pada sheet backup melebihi batas."
+                        val values = (0..maxColumn).map { row[it] }
+                        val header = columns
+                        if (header == null) {
+                            val parsedHeader = values.map { it.orEmpty() }
+                            require(parsedHeader.isNotEmpty() &&
+                                parsedHeader.size <= MAX_COLUMNS_PER_SHEET &&
+                                parsedHeader.all { it.isNotBlank() } &&
+                                parsedHeader.distinct().size == parsedHeader.size) {
+                                "Header kolom backup tidak valid."
+                            }
+                            columns = parsedHeader
+                        } else {
+                            require(values.size <= header.size) {
+                                "Jumlah kolom data melebihi header workbook."
+                            }
+                            dataRows += header.mapIndexedNotNull { index, column ->
+                                values.getOrNull(index)?.let { column to it }
+                            }.toMap()
+                        }
+                        parsedRows++
+                        require(parsedRows <= minOf(MAX_ROWS_PER_SHEET, maxRows)) {
+                            "Jumlah baris pada workbook backup melebihi batas."
                         }
                         previousRowNumber = currentRowNumber ?: previousRowNumber
                         currentRowNumber = null
@@ -200,20 +227,12 @@ class BackupWorkbookReader {
             }
             event = parser.next()
         }
-        require(currentRow == null && currentColumn == -1) { "Workbook berakhir di tengah baris." }
-        require(rows.isNotEmpty()) { "Sheet backup tidak memiliki header." }
-        val columns = rows.first().map { it.orEmpty() }
-        require(columns.isNotEmpty() && columns.size <= MAX_COLUMNS_PER_SHEET &&
-            columns.all { it.isNotBlank() } && columns.distinct().size == columns.size) {
-            "Header kolom backup tidak valid."
+        require(currentRow == null && currentColumn == -1) {
+            "Workbook berakhir di tengah baris."
         }
-        val dataRows = rows.drop(1).map { values ->
-            require(values.size <= columns.size) { "Jumlah kolom data melebihi header workbook." }
-            columns.mapIndexedNotNull { index, column ->
-                values.getOrNull(index)?.let { column to it }
-            }.toMap()
-        }
-        return BackupSheet(columns, dataRows)
+        val finalColumns = columns
+            ?: throw IllegalArgumentException("Sheet backup tidak memiliki header.")
+        return BackupSheet(finalColumns, dataRows)
     }
 
     private fun parseCellReference(reference: String): Pair<Int, Int> {
