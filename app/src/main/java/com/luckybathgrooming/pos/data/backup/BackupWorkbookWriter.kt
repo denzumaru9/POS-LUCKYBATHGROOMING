@@ -20,11 +20,6 @@ import java.util.zip.ZipOutputStream
 import java.util.UUID
 import java.io.FilterOutputStream
 
-/**
- * Writes a standards-compliant XLSX workbook directly from a consistent local SQLite snapshot.
- * Authentication hashes/salts are intentionally excluded from exported business workbooks.
- */
-
 private class LimitedOutputStream(
     output: java.io.OutputStream,
     private val maxBytes: Long
@@ -48,6 +43,11 @@ private class LimitedOutputStream(
         written += length.toLong()
     }
 }
+
+/**
+ * Writes a standards-compliant XLSX workbook directly from a consistent local SQLite snapshot.
+ * Authentication hashes/salts are intentionally excluded from exported business workbooks.
+ */
 
 class BackupWorkbookWriter(
     private val context: Context,
