@@ -18,10 +18,17 @@ import android.print.PrintDocumentInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BusinessProfileEntity
 import com.luckybathgrooming.pos.data.printer.AndroidPrintFrameworkPrinter
 import com.luckybathgrooming.pos.data.printer.InvoicePrinter
@@ -58,7 +66,12 @@ fun InvoicePdfExportButton(
 ) {
     val context = LocalContext.current
     var message by remember(transaction.transactionId) { mutableStateOf("") }
+    var showPreview by remember(transaction.transactionId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val rupiah = remember { NumberFormat.getCurrencyInstance(Locale("id", "ID")) }
+    val totalRefund = refunds.sumOf { it.amountRupiah }
+    val netPaid = (payments.sumOf { it.amount } - totalRefund).coerceAtLeast(0L)
+    val balance = (transaction.totalAmount - netPaid).coerceAtLeast(0L)
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
@@ -85,20 +98,55 @@ fun InvoicePdfExportButton(
             enabled = lines.isNotEmpty()
         ) { Text("Simpan PDF") }
         OutlinedButton(
-            onClick = {
-                runCatching {
-                    printer.print(
-                        context = context,
-                        jobName = "LuckyPet-${transaction.transactionCode}",
-                        adapter = InvoicePrintAdapter(context, transaction, lines, payments, refunds, profile)
-                    )
-                }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
-            },
+            onClick = { showPreview = true },
             modifier = Modifier.weight(1f),
             enabled = lines.isNotEmpty()
-        ) { Text("Cetak") }
+        ) { Text("Pratinjau & Cetak") }
     }
-    Text("Cetak memakai layanan cetak Android. Printer Bluetooth/thermal memerlukan driver atau print service yang kompatibel; koneksi ESC/POS langsung belum diaktifkan.", modifier = Modifier.fillMaxWidth())
+    if (showPreview) {
+        AlertDialog(
+            onDismissRequest = { showPreview = false },
+            title = { Text("Pratinjau faktur ${transaction.transactionCode}") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(profile?.businessName?.takeIf { it.isNotBlank() } ?: "Lucky Cat Care")
+                    Text("Pelanggan: ${transaction.customerNameSnapshot}")
+                    Text("Tanggal: ${SimpleDateFormat("dd MMM yyyy HH:mm", Locale("id", "ID")).format(Date(transaction.createdAtEpochMillis))}")
+                    Text("Nomor faktur: ${transaction.transactionCode}")
+                    Text("Rincian item", fontWeight = Typeface.BOLD.let { androidx.compose.ui.text.font.FontWeight.Bold })
+                    lines.forEach { line ->
+                        Text("${line.itemNameSnapshot} • ${line.quantity} ${line.unitSnapshot} • ${rupiah.format(line.lineTotalSnapshot)}")
+                        line.catNameSnapshot?.takeIf { it.isNotBlank() }?.let { Text("Kucing: $it") }
+                    }
+                    Text("Total tagihan: ${rupiah.format(transaction.totalAmount)}")
+                    Text("Pembayaran masuk: ${rupiah.format(payments.sumOf { it.amount })}")
+                    refunds.forEach { Text("Refund ${it.method}: ${rupiah.format(it.amountRupiah)}") }
+                    Text("Pembayaran bersih: ${rupiah.format(netPaid)}")
+                    Text("Sisa tagihan: ${rupiah.format(balance)}")
+                    Text("Status: ${transaction.status}")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPreview = false
+                    runCatching {
+                        printer.print(
+                            context = context,
+                            jobName = "LuckyPet-${transaction.transactionCode}",
+                            adapter = InvoicePrintAdapter(context, transaction, lines, payments, refunds, profile)
+                        )
+                    }.onFailure { message = it.message ?: "Dialog cetak gagal dibuka." }
+                }) { Text("Lanjut cetak") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPreview = false }) { Text("Tutup") }
+            }
+        )
+    }
+    Text("Faktur dapat ditinjau sebelum dicetak. Cetak memakai layanan cetak Android. Printer Bluetooth/thermal memerlukan driver atau print service yang kompatibel; koneksi ESC/POS langsung belum diaktifkan.", modifier = Modifier.fillMaxWidth())
     if (message.isNotBlank()) Text(message)
 }
 
