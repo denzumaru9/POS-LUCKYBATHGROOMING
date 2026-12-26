@@ -105,7 +105,7 @@ class BackupWorkbookReader {
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
             require(!entry.isDirectory && entry.name.isNotBlank() &&
-                !entry.name.startsWith("/") && '\\\\' !in entry.name &&
+                !entry.name.startsWith("/") && '\\' !in entry.name &&
                 entry.name.split('/').none { it == ".." } &&
                 entry.name.length <= MAX_ENTRY_NAME_LENGTH &&
                 entry.size >= 0L && entry.size <= MAX_SHEET_BYTES) {
