@@ -95,6 +95,7 @@ class BackupWorkbookRestorer(
             require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
                 "Hanya Admin/Creator yang dapat memulihkan backup."
             }
+            require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
             require(sourceUri != preRestoreBackupUri) {
                 "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
             }
@@ -116,7 +117,15 @@ class BackupWorkbookRestorer(
                         while (true) {
                             val count = source.read(buffer)
                             if (count < 0) break
-                            totalBytes += count
+                            if (count == 0) {
+                                val singleByte = source.read()
+                                if (singleByte < 0) break
+                                totalBytes = Math.addExact(totalBytes, 1L)
+                                require(totalBytes <= MAX_SOURCE_BYTES) { "File backup melebihi batas 100 MB." }
+                                target.write(singleByte)
+                                continue
+                            }
+                            totalBytes = Math.addExact(totalBytes, count.toLong())
                             require(totalBytes <= MAX_SOURCE_BYTES) { "File backup melebihi batas 100 MB." }
                             target.write(buffer, 0, count)
                         }
@@ -142,6 +151,7 @@ class BackupWorkbookRestorer(
             }
             return database.withTransaction {
                 val sqlite = database.openHelper.writableDatabase
+                requireActiveManager(sqlite, actor)
                 deleteOrder.forEach { table -> sqlite.execSQL("DELETE FROM $table") }
 
                 var restoredRows = 0
@@ -173,6 +183,7 @@ class BackupWorkbookRestorer(
                     }
                 }
 
+                requireActiveManager(sqlite, actor)
                 sqlite.query("PRAGMA foreign_key_check").use { violations ->
                     require(!violations.moveToFirst()) {
                         "Restore ditolak karena ditemukan relasi data yang tidak valid."
@@ -191,6 +202,19 @@ class BackupWorkbookRestorer(
             }
         } finally {
             sourceCopy.delete()
+        }
+    }
+
+    private fun requireActiveManager(sqlite: SQLiteDatabase, actor: AuthenticatedUser) {
+        require(authRepository.isCurrentSession(actor)) {
+            "Sesi Admin/Creator berakhir selama restore. Seluruh perubahan dibatalkan."
+        }
+        val active = sqlite.rawQuery(
+            "SELECT 1 FROM staff_users WHERE userId = ? AND active = 1 AND role = ? LIMIT 1",
+            arrayOf(actor.userId.toString(), actor.role.name)
+        ).use { it.moveToFirst() }
+        require(active && actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            "Akun Admin/Creator tidak lagi aktif. Seluruh perubahan restore dibatalkan."
         }
     }
 
