@@ -364,3 +364,13 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Perbaikan commit `52249efcbe76c0ad5b9449ff94b94e4dd4cd66d4`: seluruh validasi, lookup, salt/hash, dan insert sekarang berada di dalam satu `try/finally`, sehingga `password.fill('\\u0000')` selalu dijalankan untuk semua jalur keluar.
 - Ini perbaikan keamanan source statis; tidak ada test, build, CI, APK, emulator, atau acceptance dijalankan sesuai instruksi pemilik. Belum tervalidasi runtime.
 - HEAD branch perlu diperbarui setelah baseline commit dokumentasi berikutnya; pekerjaan selanjutnya: audit statis lintas modul untuk temuan keamanan/keuangan/backup nyata, jangan mengubah aturan bisnis yang belum disetujui.
+
+
+## Hardening password lifecycle after PR #9 merge — 2026-12-26
+
+- Main sudah menerima PR #9 pada merge commit `2e90dcac48c76c8b583564316180f83f2415c77e`; tidak ada PR terbuka yang tersisa pada verifikasi sesudah merge.
+- Audit statis lanjutan menemukan `AuthRepository.login()` menghapus buffer password pada beberapa jalur eksplisit, tetapi exception dari lookup akun, database transaction, atau audit sebelum cabang penghapusan dapat melewatkan cleanup. Commit `39b22cba022de23784554159bbe4b61d79805751` membungkus keseluruhan login dengan `finally` untuk memastikan buffer caller selalu dihapus.
+- UI `AuthGateScreen` sebelumnya hanya mengosongkan kata sandi setelah jalur normal; bila autentikasi/penyiapan awal melempar exception, state Compose masih menyimpan teks password. Commit `a4ff05236d198fdad103fb34ba752d00c62a2f46` mengosongkan password dan konfirmasi pada semua hasil melalui `finally`.
+- UI `StaffManagementScreen` sebelumnya mempertahankan password input saat pembuatan akun gagal. Commit `134d59806393b698eae1383c4100393593cce086` membersihkan field password pada `finally` untuk sukses maupun gagal.
+- Ini audit/perbaikan source statis, bukan bukti bahwa semua string password di runtime/heap bisa dihapus (Kotlin String immutable). Tidak ada tes, build, CI, APK, emulator, atau acceptance dijalankan.
+- Checkpoint kerja: main sudah memuat tiga perbaikan di atas; tahap 12 acceptance tetap tertunda. Lanjutkan audit statis pada transaksi, backup/restore, dan konsistensi roadmap tanpa mengarang kebijakan bisnis.
