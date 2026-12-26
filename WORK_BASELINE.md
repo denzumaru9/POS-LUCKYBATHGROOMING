@@ -374,3 +374,42 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - UI `StaffManagementScreen` sebelumnya mempertahankan password input saat pembuatan akun gagal. Commit `134d59806393b698eae1383c4100393593cce086` membersihkan field password pada `finally` untuk sukses maupun gagal.
 - Ini audit/perbaikan source statis, bukan bukti bahwa semua string password di runtime/heap bisa dihapus (Kotlin String immutable). Tidak ada tes, build, CI, APK, emulator, atau acceptance dijalankan.
 - Checkpoint kerja: main sudah memuat tiga perbaikan di atas; tahap 12 acceptance tetap tertunda. Lanjutkan audit statis pada transaksi, backup/restore, dan konsistensi roadmap tanpa mengarang kebijakan bisnis.
+
+
+## Batch hardening backup/restore — 2026-12-26
+
+- Basis repository: PR #9 sudah merged ke `main` pada `2e90dcac48c76c8b583564316180f83f2415c77e`. Pemeriksaan sebelum batch menemukan tidak ada PR terbuka. Branch kerja batch baru dibuat dari `main`: `hardening/backup-restore-input-guardrails`.
+- HEAD kode terakhir sebelum pembaruan dokumentasi: `980b280f3182e64104670b84e24a36fcde407f4d`. Tidak ada force-push, build APK, tes JVM, tes lain, atau CI dijalankan.
+- `BackupWorkbookReader.kt` diperkeras: validasi nama ZIP unik, larangan direktori/path traversal/backslash, batas panjang nama entri, penjumlahan ukuran dengan overflow check, rasio kompresi tanpa pembulatan integer, allowlist entri workbook sesuai versi schema, metadata BackupInfo yang ketat, referensi sel A1 yang ketat, batas kolom/baris Excel, nomor baris berurutan, serta konsistensi baris sel.
+- `BackupWorkbookRestorer.kt` kini memeriksa ulang identitas sesi dan status akun Admin/Creator aktif langsung melalui database di dalam transaksi restore sebelum penghapusan data dan sebelum commit. Jika sesi berakhir/akun dinonaktifkan saat restore berlangsung, transaksi dibatalkan. Pembacaan stream juga menangani hasil read nol tanpa loop tak berujung dan memakai penambahan ukuran overflow-safe.
+- `BackupWorkbookRepository.kt` tidak lagi menelan kegagalan persistensi izin SAF. URI harus berasal dari content provider, izin tulis permanen diverifikasi sebelum URI disimpan, dan worker baru dijadwalkan setelah izin valid.
+- `BackupManagementScreen.kt` menampilkan kegagalan izin tujuan workbook sebagai pesan UI, bukan membiarkan exception lolos dari callback picker.
+- Ini perubahan source statis. Belum dibuktikan compile, parser terhadap file nyata, ekspor/restore SAF, rollback, atau runtime. Semua pengujian/build tetap ditunda sesuai instruksi pemilik.
+- Task implementasi batch yang dikerjakan: (1) archive duplicate guard, (2) path/name validation, (3) overflow-safe archive accounting, (4) exact compression-ratio check, (5) strict ZIP allowlist, (6) strict metadata validation, (7) strict cell reference parser, (8) Excel row/column bounds, (9) ordered row validation, (10) cell-row consistency, (11) restore session identity recheck, (12) active manager DB recheck before destructive restore, (13) active manager recheck before commit, (14) zero-byte stream-read handling, (15) persistent SAF permission requirement, (16) explicit UI error handling.
+- Pekerjaan lanjutan: audit static writer memory usage/partial destination overwrite, backup job lifecycle/retry semantics, user-reference mapping dan FK ordering; setelah batch implementasi selesai buat satu PR untuk seluruh task terkait. Jangan menganggap acceptance lulus.
+
+
+### Lanjutan batch — batas memori ekspor workbook
+
+- `BackupWorkbookWriter.kt` direfaktor agar tidak membangun seluruh sheet XML sebagai String besar di RAM. Setiap sheet ditulis streaming melalui `BufferedWriter` ke file sementara, lalu file sheet dikemas ke ZIP setelah snapshot Room selesai.
+- Penulisan sheet sekarang memiliki batas konsisten dengan reader: maksimal 250.000 baris, 16.384 kolom, 40 MiB per sheet, dan 149 MiB total sheet agar metadata ZIP/XML tetap berada di bawah batas total reader 150 MiB. Ukuran arsip terkompresi akhir juga dibatasi 100 MiB.
+- Direktori sementara unik dibersihkan pada semua jalur sukses/gagal. Ini mengurangi puncak penggunaan memori; belum menyelesaikan risiko provider SAF yang dapat memotong file tujuan ketika penyalinan akhir gagal.
+- Commit writer: `04934cc435245a58fac3a1754efe1ed11ca018eb`; penyesuaian overhead: `10a788d29b04f6d9eb1ced4bcc48115c61e47eb4`.
+- Tidak ada build/compile/test/CI/APK dijalankan. Perubahan ini belum diverifikasi pada Android runtime atau workbook nyata.
+
+
+### Lanjutan batch — persistensi izin sumber restore
+
+- `BackupManagementScreen.kt` tidak lagi menelan kegagalan `takePersistableUriPermission` pada pemilih workbook sumber. URI hanya diterima setelah izin baca persisten benar-benar tercatat; jika gagal, sumber dibatalkan dan pesan kesalahan ditampilkan.
+- Ini mencegah UI menganggap file sumber siap dipulihkan padahal akses dapat hilang saat proses aplikasi dibuat ulang. Commit: `2d593e0a6a9d68460115fe47801533dfa9964e10`.
+- Belum ada pengujian SAF/runtime; kontrak provider tetap perlu diverifikasi pada tahap acceptance.
+
+
+## Status PR #10 — hardening backup/restore (2026-12-26)
+
+- Satu-satunya PR aktif saat ini: [PR #10](https://github.com/denzumaru9/POS-LUCKYBATHGROOMING/pull/10), Draft/Open, base `main`, head `hardening/backup-restore-input-guardrails`.
+- HEAD terakhir sebelum catatan baseline ini: `10b87b13d44e68a0f0fb4ece49baa825121a0c87`; PR memuat 18 commit, 8 file berubah, 281 additions / 76 deletions. Daftar task PR berisi 19 task konkret.
+- GitHub melaporkan PR mergeable=true pada pembacaan terakhir. Status endpoint untuk HEAD terakhir belum memiliki status checks; tidak ada workflow run baru untuk HEAD tersebut. Ini bukan bukti CI lulus.
+- PR tetap Draft dan belum merge. Tidak ada build APK, tes JVM, tes lain, CI, emulator, atau acceptance dijalankan. Jangan merge sebelum checkpoint validasi diizinkan dan kesiapan PR dikonfirmasi.
+- Risiko tersisa: writer masih menyalin arsip final ke URI SAF yang dipilih secara langsung; kegagalan provider pada tahap copy dapat meninggalkan dokumen tujuan parsial. Audit lifecycle antrean backup, pemetaan referensi akun restore, dan integritas relasi/FK masih perlu dilanjutkan. Uji file XLSX nyata dan restore end-to-end tetap ditunda.
+- Batas kerja selanjutnya: lanjutkan audit statis pada backup job lifecycle, restore mapping/FK, dan data integrity. Pertahankan hanya PR #10 aktif; jangan membuka PR paralel.

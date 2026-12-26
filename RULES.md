@@ -398,7 +398,7 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 
 
 ## 18. Batch pengerjaan repository (instruksi pemilik 2026-12-26)
-1. Setiap perintah `p/P` memberi izin satu batch kerja aktif hingga 1.000 langkah konkret; lanjutkan sebanyak mungkin pekerjaan yang aman dan independen dalam giliran tersebut. Jangan berhenti setelah 10 langkah dan jangan meminta perintah `p` lagi di tengah batch.
+1. Setiap perintah `p/P` memberi izin satu batch kerja aktif hingga 10.000 langkah konkret; lanjutkan sebanyak mungkin pekerjaan yang aman dan independen dalam giliran tersebut. Jangan berhenti setelah 10 langkah dan jangan meminta perintah `p` lagi di tengah batch. Jangan kirim laporan kemajuan sebelum sekurang-kurangnya 1.000 langkah konkret batch selesai.
 2. Jika satu langkah terhambat, catat hambatannya lalu lanjutkan tugas lain yang tidak bergantung pada langkah tersebut.
 3. Maksimal satu Pull Request aktif untuk pekerjaan LuckyPet POS. Satu PR harus mengelompokkan minimal 10 task konkret selama CI tidak merah; jika CI merah, PR boleh memuat task lebih sedikit untuk memperbaiki blocker.
 4. Pemilik telah memberikan izin merge. Merge hanya setelah cakupan PR siap, konflik terselesaikan, tidak ada CI merah yang diketahui, dan tidak ada perubahan berisiko/aturan bisnis yang belum disetujui. Izin ini tidak mengizinkan force-push atau perubahan security kritis secara otomatis.

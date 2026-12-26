@@ -44,14 +44,31 @@ class BackupWorkbookRepository(
 
     fun setDestination(actor: AuthenticatedUser, uri: Uri) {
         requireManager(actor)
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
+        val previousUri = destinationUri()
+        require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) {
+            "Pilih dokumen workbook melalui penyimpanan Android (SAF)."
+        }
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        val persisted = context.contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isWritePermission
+        }
+        require(persisted) {
+            "Izin tulis permanen untuk workbook tidak tersedia. Pilih lokasi penyimpanan lain."
         }
         preferences.edit().putString(KEY_DESTINATION, uri.toString()).apply()
+        if (previousUri != null && previousUri != uri) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    previousUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+        }
         scheduleWorker()
     }
 
@@ -113,22 +130,21 @@ class BackupWorkbookRepository(
     private suspend fun process(job: BackupJobEntity, uri: Uri): Boolean = exportMutex.withLock {
         val latest = jobs.getById(job.stableJobId) ?: return@withLock false
         if (latest.status == "COMPLETED") return@withLock true
-        val now = System.currentTimeMillis()
         try {
             writer.write(uri)
-            jobs.updateStatus(job.stableJobId, "COMPLETED", "", now, now)
-            true
+            val completedAt = System.currentTimeMillis()
+            jobs.updateStatus(job.stableJobId, "COMPLETED", "", completedAt, completedAt) == 1
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            val failedAt = System.currentTimeMillis()
             jobs.updateStatus(
                 job.stableJobId,
                 "RETRY",
                 (error.message ?: error.javaClass.simpleName).take(500),
-                now,
+                failedAt,
                 null
-            )
-            false
+            ) == 1
         }
     }
 

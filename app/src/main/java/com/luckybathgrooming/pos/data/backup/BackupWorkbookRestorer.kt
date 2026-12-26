@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.security.AuthRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -80,7 +81,7 @@ class BackupWorkbookRestorer(
     )
 
     private val userReferenceColumns = setOf(
-        "actorUserId", "createdByUserId", "approvedByUserId",
+        "actorUserId", "subjectUserId", "createdByUserId", "approvedByUserId",
         "recordedByUserId", "updatedByUserId", "checkedOutByUserId", "requestedByUserId", "decidedByUserId"
     )
 
@@ -95,10 +96,10 @@ class BackupWorkbookRestorer(
             require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
                 "Hanya Admin/Creator yang dapat memulihkan backup."
             }
+            require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
             require(sourceUri != preRestoreBackupUri) {
                 "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
             }
-            require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
             authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
         } finally {
             password.fill('\u0000')
@@ -116,7 +117,15 @@ class BackupWorkbookRestorer(
                         while (true) {
                             val count = source.read(buffer)
                             if (count < 0) break
-                            totalBytes += count
+                            if (count == 0) {
+                                val singleByte = source.read()
+                                if (singleByte < 0) break
+                                totalBytes = Math.addExact(totalBytes, 1L)
+                                require(totalBytes <= MAX_SOURCE_BYTES) { "File backup melebihi batas 100 MB." }
+                                target.write(singleByte)
+                                continue
+                            }
+                            totalBytes = Math.addExact(totalBytes, count.toLong())
                             require(totalBytes <= MAX_SOURCE_BYTES) { "File backup melebihi batas 100 MB." }
                             target.write(buffer, 0, count)
                         }
@@ -142,6 +151,7 @@ class BackupWorkbookRestorer(
             }
             return database.withTransaction {
                 val sqlite = database.openHelper.writableDatabase
+                requireActiveManager(sqlite, actor)
                 deleteOrder.forEach { table -> sqlite.execSQL("DELETE FROM $table") }
 
                 var restoredRows = 0
@@ -173,6 +183,7 @@ class BackupWorkbookRestorer(
                     }
                 }
 
+                requireActiveManager(sqlite, actor)
                 sqlite.query("PRAGMA foreign_key_check").use { violations ->
                     require(!violations.moveToFirst()) {
                         "Restore ditolak karena ditemukan relasi data yang tidak valid."
@@ -194,20 +205,46 @@ class BackupWorkbookRestorer(
         }
     }
 
+    private fun requireActiveManager(sqlite: SupportSQLiteDatabase, actor: AuthenticatedUser) {
+        require(authRepository.isCurrentSession(actor)) {
+            "Sesi Admin/Creator berakhir selama restore. Seluruh perubahan dibatalkan."
+        }
+        val active = sqlite.query(
+            "SELECT 1 FROM staff_users WHERE userId = ? AND active = 1 AND role = ? LIMIT 1",
+            arrayOf(actor.userId.toString(), actor.role.name)
+        ).use { it.moveToFirst() }
+        require(active && actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
+            "Akun Admin/Creator tidak lagi aktif. Seluruh perubahan restore dibatalkan."
+        }
+    }
+
     private suspend fun loadStaffIdMap(directory: BackupSheet): Map<Long, Long> = withContext(Dispatchers.IO) {
         require(directory.columns.contains("userId") && directory.columns.contains("username")) {
             "Sheet StaffDirectory tidak lengkap."
         }
         val current = mutableMapOf<String, Long>()
         database.openHelper.readableDatabase.query("SELECT userId, username FROM staff_users").use { cursor ->
-            while (cursor.moveToNext()) current[cursor.getString(1)] = cursor.getLong(0)
+            while (cursor.moveToNext()) {
+                val username = cursor.getString(1)
+                require(username.isNotBlank() && current.put(username, cursor.getLong(0)) == null) {
+                    "Direktori akun pada database saat ini tidak konsisten."
+                }
+            }
         }
-        directory.rows.mapNotNull { row ->
-            val oldId = row["userId"]?.toLongOrNull() ?: return@mapNotNull null
-            val username = row["username"] ?: return@mapNotNull null
-            val newId = current[username]
-            if (newId == null) null else oldId to newId
-        }.toMap()
+        val oldIds = mutableSetOf<Long>()
+        val usernames = mutableSetOf<String>()
+        val result = linkedMapOf<Long, Long>()
+        directory.rows.forEach { row ->
+            val oldId = row["userId"]?.toLongOrNull()
+                ?: throw IllegalArgumentException("ID akun pada StaffDirectory tidak valid.")
+            val username = row["username"]?.takeIf(String::isNotBlank)
+                ?: throw IllegalArgumentException("Username pada StaffDirectory tidak valid.")
+            require(oldId > 0L && oldIds.add(oldId) && usernames.add(username)) {
+                "StaffDirectory berisi ID atau username duplikat."
+            }
+            current[username]?.let { newId -> result[oldId] = newId }
+        }
+        result
     }
 
     private suspend fun validateColumns(snapshot: BackupWorkbookSnapshot) = withContext(Dispatchers.IO) {

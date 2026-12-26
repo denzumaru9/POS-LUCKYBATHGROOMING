@@ -532,3 +532,21 @@ Tidak ada test, build, CI, atau APK yang dijalankan untuk batch ini sesuai instr
 - Pembatalan bill UNPAID tanpa pembayaran kini tersedia untuk Admin/Creator dengan alasan wajib; status bill dan reversal stok semua product ID diproses dalam satu transaksi Room, dengan audit dan backup hook. Bill PARTIAL/PAID tetap tidak dapat dibatalkan lewat jalur ini karena refund memerlukan alur persetujuan dan pencatatan pengembalian dana tersendiri.
 - Penyesuaian stok positif/negatif untuk stok opname sudah tersedia khusus Admin/Creator dengan alasan wajib, snapshot modal, audit, dan histori mutasi; stok tidak boleh negatif. Refund bill PARTIAL/PAID dan pembatalan+reversal stok juga tersedia khusus Admin/Creator. Write-off rusak/hilang sudah tersedia sebagai beban non-kas dengan snapshot modal dan audit. Belum diimplementasikan: retur pembelian/pemasok, retur pelanggan yang terhubung ke refund dan pembalikan HPP, serta acceptance inventory. Jangan melakukan pembatalan langsung pada database.
 - Tidak ada test/build/CI dijalankan untuk batch ini sesuai instruksi pemilik.
+
+
+## Hardening backup/restore input dan otorisasi — 2026-12-26
+
+- Reader workbook sekarang menolak entri ZIP duplikat, nama/path entri berbahaya, entri di luar allowlist struktur workbook LuckyPet, ukuran/rasio kompresi yang melampaui batas, metadata versi/kolom yang tidak tepat, referensi sel tidak valid, serta indeks baris/kolom di luar batas Excel.
+- Parsing memastikan nomor baris meningkat secara ketat dan referensi baris setiap sel sesuai dengan elemen baris pembungkusnya.
+- Restore mengulang validasi sesi Admin/Creator dan status akun aktif langsung di dalam transaksi database sebelum penghapusan data dan sebelum commit. Kehilangan sesi atau penonaktifan akun saat restore menyebabkan rollback.
+- Salinan sumber restore menangani stream yang sesekali mengembalikan pembacaan nol dan menjaga penghitung byte dari overflow.
+- Pemilihan lokasi backup sekarang mewajibkan URI content provider dengan izin tulis permanen yang benar-benar tercatat; kegagalan izin ditampilkan kepada pengguna dan tidak menyimpan tujuan yang tidak dapat dipakai worker.
+- Belum ada pengujian parser, SAF, restore, compile, JVM, APK, CI, atau acceptance. Implementasi belum boleh dianggap terverifikasi sampai tahap pengujian diizinkan.
+
+
+### Efisiensi memori ekspor workbook — 2026-12-26
+
+- Ekspor XLSX tidak lagi menahan seluruh XML semua sheet sebagai String di memori. Setiap sheet ditulis streaming ke file sementara, kemudian dikompresi ke workbook ZIP.
+- Writer menerapkan batas jumlah baris/kolom dan ukuran per-sheet/total/archive yang selaras dengan batas reader, serta membersihkan direktori sementara saat operasi berakhir.
+- Batas total sheet 149 MiB memberi ruang bagi overhead struktur workbook agar arsip tetap dapat dibaca oleh reader dengan batas dekompresi 150 MiB.
+- Risiko tersisa: salinan akhir ke URI SAF masih dapat terpotong bila provider gagal di tengah penulisan; belum ada mekanisme commit atomik lintas provider. Uji ekspor, pembukaan XLSX, dan restore tetap ditunda.

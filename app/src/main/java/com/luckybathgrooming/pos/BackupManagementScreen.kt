@@ -36,6 +36,7 @@ import com.luckybathgrooming.pos.data.backup.BackupWorkbookRestorer
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,12 +67,39 @@ fun BackupManagementScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            restoreSource = uri
-            runCatching {
+            val previousSource = restoreSource
+            try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
+                val persisted = context.contentResolver.persistedUriPermissions.any {
+                    it.uri == uri && it.isReadPermission
+                }
+                require(persisted) {
+                    "Izin baca permanen untuk workbook sumber tidak tersedia. Pilih file dari penyimpanan lain."
+                }
+                restoreSource = uri
+                if (previousSource != null && previousSource != uri) {
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            previousSource,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
+                message = ""
+            } catch (error: Exception) {
+                restoreSource = null
+                if (previousSource != null) {
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            previousSource,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
+                message = error.message ?: "Izin baca workbook sumber tidak dapat disimpan."
             }
         }
     }
@@ -85,19 +113,26 @@ fun BackupManagementScreen(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     ) { uri ->
         if (uri != null) {
-            repository.setDestination(actor, uri)
-            destinationName = repository.destinationName()
-            scope.launch {
-                busy = true
-                try {
-                    val complete = repository.retryPending()
-                    message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
-                        else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
-                } catch (error: Exception) {
-                    message = error.message ?: "Gagal memproses antrean backup."
-                } finally {
-                    busy = false
+            try {
+                repository.setDestination(actor, uri)
+                destinationName = repository.destinationName()
+                scope.launch {
+                    busy = true
+                    try {
+                        val complete = repository.retryPending()
+                        message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
+                            else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        message = error.message ?: "Gagal memproses antrean backup."
+                    } finally {
+                        busy = false
+                    }
                 }
+            } catch (error: Exception) {
+                destinationName = repository.destinationName()
+                message = error.message ?: "Izin akses workbook tidak dapat disimpan."
             }
         }
     }
@@ -109,6 +144,8 @@ fun BackupManagementScreen(
                 action()
                 message = "Permintaan backup selesai diproses."
                 destinationName = repository.destinationName()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 message = error.message ?: "Backup gagal."
             } finally {
@@ -126,6 +163,7 @@ fun BackupManagementScreen(
             Text("Backup Workbook", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Text("Backup workbook Excel lokal. Data operasional tetap tersimpan di Room; kegagalan ekspor tidak membatalkan transaksi.")
+        Text("Batas workbook untuk menjaga memori perangkat: maksimal 50.000 baris gabungan termasuk header, 64 kolom per sheet, 8 MiB per sheet, dan 31 MiB total data sheet. File arsip maksimal 100 MiB.")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Dokumen tujuan", style = MaterialTheme.typography.titleMedium)
@@ -208,10 +246,31 @@ fun BackupManagementScreen(
                                         actor, source, preRestore, restorePassword.toCharArray(),
                                         System.currentTimeMillis()
                                     )
-                                    runCatching { repository.enqueueAfterMutation("RESTORE", restoredRows.toLong()) }
-                                    message = "Restore selesai. $restoredRows baris data dipulihkan."
+                                    restoreSource = null
+                                    runCatching {
+                                        context.contentResolver.releasePersistableUriPermission(
+                                            source,
+                                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        )
+                                    }
+                                    var backupQueued = true
+                                    try {
+                                        repository.enqueueAfterMutation("RESTORE", restoredRows.toLong())
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        backupQueued = false
+                                    }
+                                    message = if (backupQueued) {
+                                        "Restore selesai. $restoredRows baris data dipulihkan."
+                                    } else {
+                                        "Restore selesai, tetapi antrean backup setelah restore belum tersimpan."
+                                    }
                                     restorePassword = ""
                                     onRestoreCompleted()
+                                } catch (cancelled: CancellationException) {
+                                    restorePassword = ""
+                                    throw cancelled
                                 } catch (error: Exception) {
                                     message = error.message ?: "Restore gagal; transaksi pemulihan dibatalkan."
                                     restorePassword = ""
