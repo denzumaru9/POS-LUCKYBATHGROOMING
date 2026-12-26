@@ -100,7 +100,6 @@ class BackupWorkbookRestorer(
             require(sourceUri != preRestoreBackupUri) {
                 "Pilih dokumen terpisah untuk file sumber dan backup sebelum restore."
             }
-            require(nowEpochMillis >= 0L) { "Waktu restore tidak valid." }
             authRepository.verifyManagerPassword(actor, password, nowEpochMillis)
         } finally {
             password.fill('\u0000')
