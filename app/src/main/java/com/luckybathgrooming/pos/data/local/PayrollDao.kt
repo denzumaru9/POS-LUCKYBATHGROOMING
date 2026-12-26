@@ -46,6 +46,15 @@ interface PayrollDao {
  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertAudit(event: AuditEventEntity): Long
  @Query("SELECT COUNT(*) FROM staff_users WHERE userId = :actorId AND active = 1 AND role IN ('ADMIN', 'CREATOR')") suspend fun activeAdminCount(actorId: Long): Int
  @Query("SELECT COUNT(*) FROM employees WHERE employeeId = :employeeId AND active = 1") suspend fun activeEmployeeCount(employeeId: Long): Int
+ @Query("SELECT COUNT(*) FROM pos_transactions WHERE transactionId = :transactionId AND status != 'CANCELLED'") suspend fun activeSourceTransactionCount(transactionId: Long): Int
+ @Query("""SELECT COALESCE(SUM(CASE WHEN hppEligibleSnapshot = 1 THEN (hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0)
+  FROM transaction_lines WHERE transactionId = :transactionId AND category = 'Grooming'""")
+ suspend fun sourceGroomingHpp(transactionId: Long): Long
+ @Query("""SELECT COALESCE(SUM(CASE WHEN hppEligibleSnapshot = 1 THEN (hppAmountNumeratorSnapshot + 99) / 100 ELSE 0 END), 0)
+  FROM transaction_lines WHERE transactionId = :transactionId AND category = 'Penitipan'""")
+ suspend fun sourceBoardingHpp(transactionId: Long): Long
+ @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM wage_ledger WHERE sourceTransactionId = :transactionId AND componentType = :componentType")
+ suspend fun allocatedSourceComponent(transactionId: Long, componentType: String): Long
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM employee_advances WHERE employeeId = :employeeId") suspend fun totalAdvances(employeeId: Long): Long
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM employee_advance_repayments WHERE employeeId = :employeeId") suspend fun totalAdvanceRepayments(employeeId: Long): Long
  @Query("SELECT COALESCE(SUM(amountRupiah), 0) FROM employee_advance_repayments WHERE advanceId = :advanceId") suspend fun repaymentsForAdvance(advanceId: Long): Long
@@ -81,9 +90,30 @@ interface PayrollDao {
   insertWage(entry); insertAudit(audit.copy(actorUserId = actorId, subjectUserId = entry.employeeId)); return true
  }
  @Transaction suspend fun recordWageAuthorized(actorId: Long, entry: WageLedgerEntity, audit: AuditEventEntity): Long {
+  val allowedComponents = setOf("HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN")
+  val sourceRequired = entry.componentType in setOf("HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT")
+  val sourceId = entry.sourceTransactionId
+  val sourceExists = when {
+   sourceRequired && sourceId == null -> false
+   sourceId == null -> true
+   else -> activeSourceTransactionCount(sourceId) == 1
+  }
+  val sourceAllocationValid = when (entry.componentType) {
+   "HPP_GROOMING" -> sourceId != null && run {
+    val sourceAmount = sourceGroomingHpp(sourceId)
+    Math.addExact(allocatedSourceComponent(sourceId, entry.componentType), entry.amountRupiah) <= sourceAmount
+   }
+   "HPP_PENITIPAN" -> sourceId != null && run {
+    val sourceAmount = sourceBoardingHpp(sourceId)
+    Math.addExact(allocatedSourceComponent(sourceId, entry.componentType), entry.amountRupiah) <= sourceAmount
+   }
+   else -> true
+  }
   if (activeAdminCount(actorId) != 1 || activeEmployeeCount(entry.employeeId) != 1 || entry.amountRupiah <= 0L ||
-   entry.recordedByUserId != actorId || entry.componentType !in setOf("HPP_GROOMING","HPP_PENITIPAN","ONGKOS_ANTAR_JEMPUT","PENYESUAIAN")) {
-   insertAudit(audit.copy(actorUserId = actorId, eventType = "PAYROLL_WAGE_ENTRY_DENIED")); return -1L
+   entry.recordedByUserId != actorId || entry.componentType !in allowedComponents || !sourceExists || !sourceAllocationValid) {
+   insertAudit(audit.copy(actorUserId = actorId, eventType = "PAYROLL_WAGE_ENTRY_DENIED",
+    details = "employeeId=${entry.employeeId}; sourceTransactionId=${entry.sourceTransactionId}; component=${entry.componentType}".take(240)))
+   return -1L
   }
   val id = insertWage(entry); insertAudit(audit.copy(actorUserId = actorId, subjectUserId = id)); return id
  }
