@@ -56,7 +56,8 @@ fun PayrollManagementScreen(
     var message by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
-    var dailyWage by remember { mutableStateOf("") }
+    var newEmployeeDailyWage by remember { mutableStateOf("") }
+    var updatedEmployeeDailyWage by remember { mutableStateOf("") }
     var componentType by remember { mutableStateOf("HPP_GROOMING") }
     var componentAmount by remember { mutableStateOf("") }
     var componentDescription by remember { mutableStateOf("") }
@@ -136,11 +137,11 @@ fun PayrollManagementScreen(
                 Text("Tambah karyawan", fontWeight = FontWeight.Bold)
                 OutlinedTextField(code, { code = it }, label = { Text("Kode karyawan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(name, { name = it }, label = { Text("Nama karyawan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) }, label = { Text("Upah harian tetap (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(enabled = code.isNotBlank() && name.isNotBlank() && dailyWage.isNotBlank(), onClick = {
+                OutlinedTextField(newEmployeeDailyWage, { newEmployeeDailyWage = it.filter(Char::isDigit) }, label = { Text("Upah harian tetap (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(enabled = code.isNotBlank() && name.isNotBlank() && newEmployeeDailyWage.isNotBlank(), onClick = {
                     submit {
-                        repository.createEmployee(actor, code, name, dailyWage.toLong(), System.currentTimeMillis())
-                        code = ""; name = ""; dailyWage = ""
+                        repository.createEmployee(actor, code, name, newEmployeeDailyWage.toLong(), System.currentTimeMillis())
+                        code = ""; name = ""; newEmployeeDailyWage = ""
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Simpan karyawan") }
             }
@@ -156,7 +157,7 @@ fun PayrollManagementScreen(
                     DropdownMenu(expanded = menu == "employee", onDismissRequest = { menu = "" }) {
                         employees.forEach { employee ->
                             DropdownMenuItem(text = { Text("${employee.displayName} • ${if (employee.active) "Aktif" else "Nonaktif"}") },
-                                onClick = { selectedEmployeeId = employee.employeeId; menu = "" })
+                                onClick = { selectedEmployeeId = employee.employeeId; updatedEmployeeDailyWage = ""; menu = "" })
                         }
                     }
                     selectedEmployee?.let { employee ->
@@ -184,10 +185,10 @@ fun PayrollManagementScreen(
                             Text("Sisa upah periode: ${rupiah.format(summary.remaining)}", fontWeight = FontWeight.Bold)
                         }
                         Text("Saldo kasbon: ${rupiah.format(advanceBalance)}", fontWeight = FontWeight.Bold)
-                        OutlinedTextField(dailyWage, { dailyWage = it.filter(Char::isDigit) },
+                        OutlinedTextField(updatedEmployeeDailyWage, { updatedEmployeeDailyWage = it.filter(Char::isDigit) },
                             label = { Text("Ubah upah harian (Rp)") }, modifier = Modifier.fillMaxWidth())
-                        Button(enabled = dailyWage.isNotBlank(), onClick = {
-                            submit { repository.updateDailyWage(actor, employee.employeeId, dailyWage.toLong(), System.currentTimeMillis()); dailyWage = "" }
+                        Button(enabled = updatedEmployeeDailyWage.isNotBlank(), onClick = {
+                            submit { repository.updateDailyWage(actor, employee.employeeId, updatedEmployeeDailyWage.toLong(), System.currentTimeMillis()); updatedEmployeeDailyWage = "" }
                         }, modifier = Modifier.fillMaxWidth()) { Text("Perbarui upah harian") }
                         OutlinedButton(onClick = {
                             submit { repository.setEmployeeActive(actor, employee.employeeId, !employee.active, System.currentTimeMillis()) }
