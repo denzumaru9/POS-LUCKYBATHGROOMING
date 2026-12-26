@@ -28,17 +28,26 @@ class BackupWorkbookReader {
     private val sheetOrderV21 = sheetOrderCurrent.filterNot { it in setOf("Refunds", "RefundRequests") }
 
     fun read(file: File): BackupWorkbookSnapshot {
-        require(file.length() in 1..MAX_ARCHIVE_BYTES) { "Ukuran file backup tidak valid atau terlalu besar." }
+        require(file.isFile && file.length() in 1..MAX_ARCHIVE_BYTES) {
+            "Ukuran file backup tidak valid atau terlalu besar."
+        }
         ZipFile(file).use { zip ->
-            validateArchive(zip)
-            require(zip.getEntry("[Content_Types].xml") != null && zip.getEntry("xl/workbook.xml") != null) {
-                "File bukan workbook Excel LuckyPet POS yang valid."
+            val archiveNames = validateArchive(zip)
+            val requiredFixedEntries = setOf(
+                "[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
+                "xl/_rels/workbook.xml.rels", "xl/styles.xml"
+            )
+            require(archiveNames.containsAll(requiredFixedEntries)) {
+                "Struktur arsip workbook tidak lengkap."
             }
             val infoEntry = zip.getEntry("xl/worksheets/sheet1.xml")
                 ?: throw IllegalArgumentException("Sheet BackupInfo tidak ditemukan.")
             val infoSheet = zip.getInputStream(infoEntry).use { parseSheet(it) }
-            val info = infoSheet.rows.firstOrNull()
-                ?: throw IllegalArgumentException("Metadata backup tidak ditemukan.")
+            require(infoSheet.columns == listOf("formatVersion", "databaseVersion", "createdAtEpochMillis") &&
+                infoSheet.rows.size == 1) {
+                "Metadata BackupInfo tidak sesuai format LuckyPet POS."
+            }
+            val info = infoSheet.rows.single()
             val formatVersion = info["formatVersion"]?.toIntOrNull()
                 ?: throw IllegalArgumentException("Versi format backup tidak valid.")
             val databaseVersion = info["databaseVersion"]?.toIntOrNull()
@@ -47,7 +56,17 @@ class BackupWorkbookReader {
             require(databaseVersion in 21..POS_DATABASE_VERSION) {
                 "Versi skema database backup tidak didukung."
             }
-            val order = when (databaseVersion) { 21 -> sheetOrderV21; 22 -> sheetOrderV22; else -> sheetOrderCurrent }
+            val order = when (databaseVersion) {
+                21 -> sheetOrderV21
+                22 -> sheetOrderV22
+                else -> sheetOrderCurrent
+            }
+            val expectedEntries = requiredFixedEntries +
+                order.indices.map { "xl/worksheets/sheet${it + 1}.xml" }
+            require(archiveNames == expectedEntries) {
+                "Arsip workbook berisi entri yang hilang atau tidak dikenal."
+            }
+
             val parsed = linkedMapOf<String, BackupSheet>()
             parsed["BackupInfo"] = infoSheet
             order.drop(1).forEachIndexed { index, name ->
@@ -79,22 +98,33 @@ class BackupWorkbookReader {
         }
     }
 
-    private fun validateArchive(zip: ZipFile) {
+    private fun validateArchive(zip: ZipFile): Set<String> {
         var totalUncompressed = 0L
+        val names = linkedSetOf<String>()
         val entries = zip.entries()
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
-            require(!entry.isDirectory && entry.size >= 0L && entry.size <= MAX_SHEET_BYTES) {
+            require(!entry.isDirectory && entry.name.isNotBlank() &&
+                !entry.name.startsWith("/") && '\\\\' !in entry.name &&
+                entry.name.split('/').none { it == ".." } &&
+                entry.name.length <= MAX_ENTRY_NAME_LENGTH &&
+                entry.size >= 0L && entry.size <= MAX_SHEET_BYTES) {
                 "Arsip backup berisi entri tidak valid atau terlalu besar."
             }
-            totalUncompressed += entry.size
-            require(totalUncompressed <= MAX_TOTAL_UNCOMPRESSED_BYTES) { "Ukuran data hasil ekstraksi backup terlalu besar." }
-            if (entry.compressedSize > 0L) {
-                require(entry.size / entry.compressedSize <= MAX_COMPRESSION_RATIO) {
+            require(names.add(entry.name)) { "Arsip backup memiliki nama entri duplikat." }
+            totalUncompressed = Math.addExact(totalUncompressed, entry.size)
+            require(totalUncompressed <= MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                "Ukuran data hasil ekstraksi backup terlalu besar."
+            }
+            if (entry.compressedSize == 0L) {
+                require(entry.size == 0L) { "Rasio kompresi arsip backup tidak aman." }
+            } else {
+                require(entry.size <= Math.multiplyExact(entry.compressedSize, MAX_COMPRESSION_RATIO)) {
                     "Rasio kompresi arsip backup tidak aman."
                 }
             }
         }
+        return names
     }
 
     private fun parseSheet(input: java.io.InputStream): BackupSheet {
@@ -104,6 +134,8 @@ class BackupWorkbookReader {
         parser.setInput(input, "UTF-8")
         val rows = mutableListOf<List<String?>>()
         var currentRow: MutableMap<Int, String?>? = null
+        var currentRowNumber: Int? = null
+        var previousRowNumber = 0
         var currentColumn = -1
         var currentValue = StringBuilder()
         var captureValue = false
@@ -111,9 +143,21 @@ class BackupWorkbookReader {
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> when (parser.name) {
-                    "row" -> currentRow = mutableMapOf()
+                    "row" -> {
+                        require(currentRow == null) { "Struktur baris workbook tidak valid." }
+                        val rowNumber = parser.getAttributeValue(null, "r")?.toIntOrNull()
+                            ?: throw IllegalArgumentException("Nomor baris workbook tidak valid.")
+                        require(rowNumber in 1..MAX_ROWS_PER_SHEET && rowNumber > previousRowNumber) {
+                            "Nomor baris workbook duplikat, tidak berurutan, atau di luar batas."
+                        }
+                        currentRowNumber = rowNumber
+                        currentRow = mutableMapOf()
+                    }
                     "c" -> {
-                        currentColumn = columnIndex(parser.getAttributeValue(null, "r").orEmpty())
+                        require(currentRow != null && currentColumn == -1) { "Sel workbook berada di luar baris." }
+                        val cell = parseCellReference(parser.getAttributeValue(null, "r").orEmpty())
+                        require(cell.second == currentRowNumber) { "Referensi baris sel tidak sesuai." }
+                        currentColumn = cell.first
                         currentValue = StringBuilder()
                     }
                     "v", "t" -> captureValue = true
@@ -122,24 +166,35 @@ class BackupWorkbookReader {
                 XmlPullParser.END_TAG -> when (parser.name) {
                     "v", "t" -> captureValue = false
                     "c" -> {
-                        require(currentColumn >= 0 && currentRow?.containsKey(currentColumn) != true) { "Sel workbook duplikat atau tidak valid." }
+                        require(currentColumn >= 0 && currentRow?.containsKey(currentColumn) != true) {
+                            "Sel workbook duplikat atau tidak valid."
+                        }
                         currentRow?.set(currentColumn, currentValue.toString())
                         currentColumn = -1
                     }
                     "row" -> {
+                        require(currentRow != null && currentColumn == -1) { "Baris workbook tidak lengkap." }
                         val row = currentRow.orEmpty()
                         val maxColumn = row.keys.maxOrNull() ?: -1
                         rows += (0..maxColumn).map { row[it] }
-                        require(rows.size <= MAX_ROWS_PER_SHEET) { "Jumlah baris pada sheet backup melebihi batas." }
+                        require(rows.size <= MAX_ROWS_PER_SHEET) {
+                            "Jumlah baris pada sheet backup melebihi batas."
+                        }
+                        previousRowNumber = currentRowNumber ?: previousRowNumber
+                        currentRowNumber = null
                         currentRow = null
                     }
                 }
             }
             event = parser.next()
         }
+        require(currentRow == null && currentColumn == -1) { "Workbook berakhir di tengah baris." }
         require(rows.isNotEmpty()) { "Sheet backup tidak memiliki header." }
         val columns = rows.first().map { it.orEmpty() }
-        require(columns.isNotEmpty() && columns.all { it.isNotBlank() } && columns.distinct().size == columns.size) { "Header kolom backup tidak valid." }
+        require(columns.isNotEmpty() && columns.size <= MAX_COLUMNS_PER_SHEET &&
+            columns.all { it.isNotBlank() } && columns.distinct().size == columns.size) {
+            "Header kolom backup tidak valid."
+        }
         val dataRows = rows.drop(1).map { values ->
             require(values.size <= columns.size) { "Jumlah kolom data melebihi header workbook." }
             columns.mapIndexedNotNull { index, column ->
@@ -149,19 +204,29 @@ class BackupWorkbookReader {
         return BackupSheet(columns, dataRows)
     }
 
+    private fun parseCellReference(reference: String): Pair<Int, Int> {
+        val match = CELL_REFERENCE.matchEntire(reference.uppercase())
+            ?: throw IllegalArgumentException("Referensi sel workbook tidak valid.")
+        val letters = match.groupValues[1]
+        val row = match.groupValues[2].toIntOrNull()
+            ?: throw IllegalArgumentException("Nomor baris sel workbook tidak valid.")
+        var value = 0
+        letters.forEach { char ->
+            value = Math.addExact(Math.multiplyExact(value, 26), char.code - 'A'.code + 1)
+            require(value <= MAX_COLUMNS_PER_SHEET) { "Kolom workbook melebihi batas Excel." }
+        }
+        require(row in 1..MAX_ROWS_PER_SHEET) { "Nomor baris sel workbook di luar batas." }
+        return (value - 1) to row
+    }
+
     companion object {
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
         private const val MAX_SHEET_BYTES = 40L * 1024L * 1024L
         private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 150L * 1024L * 1024L
         private const val MAX_COMPRESSION_RATIO = 100L
         private const val MAX_ROWS_PER_SHEET = 250_000
-    }
-
-    private fun columnIndex(reference: String): Int {
-        val letters = reference.takeWhile(Char::isLetter)
-        require(letters.isNotBlank()) { "Referensi sel workbook tidak valid." }
-        var value = 0
-        letters.forEach { char -> value = value * 26 + (char.uppercaseChar().code - 'A'.code + 1) }
-        return value - 1
+        private const val MAX_COLUMNS_PER_SHEET = 16_384
+        private const val MAX_ENTRY_NAME_LENGTH = 200
+        private val CELL_REFERENCE = Regex("^([A-Z]{1,3})([1-9][0-9]*)$")
     }
 }
