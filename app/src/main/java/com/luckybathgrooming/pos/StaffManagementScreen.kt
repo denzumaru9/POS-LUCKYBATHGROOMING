@@ -129,6 +129,9 @@ fun StaffManagementScreen(
                                 refresh()
                             } catch (error: Exception) {
                                 message = error.message ?: "Akun gagal dibuat."
+                            } finally {
+                                // Do not keep a failed or successful account password in screen state.
+                                password = ""
                             }
                         }
                     },
