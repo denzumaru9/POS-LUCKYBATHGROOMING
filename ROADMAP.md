@@ -24,6 +24,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Perangkat acuan utama: **vivo Y16** (profil acuan Android 12 / Funtouch OS 12, layar 6,51 inci HD+; varian RAM 3 GB/4 GB perlu diperhatikan).
 - Konfigurasi proyek saat ini: minSdk 26, targetSdk 36, compileSdk 36. Android 12 memenuhi minimum SDK, tetapi kecocokan final harus dibuktikan pada perangkat fisik.
 - Sesuaikan layout Compose untuk layar perangkat acuan dan jaga penggunaan memori agar wajar pada varian RAM rendah.
+- Navigasi root menangani tombol Back sistem: menutup modul aktif terlebih dahulu, lalu kembali dari tab sekunder ke Beranda; handler nonaktif di Beranda agar perilaku keluar aplikasi bawaan tetap berlaku. Implementasi source ada di `MainActivity.kt`; belum diverifikasi pada perangkat.
 - Abstraksi `InvoicePrinter` dan implementasi `AndroidPrintFrameworkPrinter` telah dibuat agar layar transaksi tidak bergantung pada merek/model printer. Pemilihan printer dilakukan lewat dialog print service Android.
 - Hasil: aplikasi dapat dibangun, dipasang, dibuka, dan menjalankan alur dasar pada vivo Y16; keberhasilan build saja tidak memenuhi hasil tahap.
 
@@ -117,6 +118,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Tampilkan laporan arus kas/penerimaan/pengeluaran secara terpisah dari laba-rugi.
 - Tampilkan ringkasan modal awal/tambahan dan penggunaan/alokasi/penarikan modal secara terpisah.
 - Laporan grooming, penitipan, okupansi, pembayaran tertunggak, pengeluaran, dan upah.
+- `FinanceReportDao.revenueAndHpp` mengambil akrual upah harian/ongkos/penyesuaian dan referensi HPP payroll manual melalui subquery terpisah berdasarkan waktu ledger, sehingga tidak tergandakan oleh join baris transaksi. HPP payroll manual tetap referensi dan tidak otomatis dimasukkan ke laba-rugi.
 - Admin dapat menelusuri transaksi dan catatan biaya pembentuk angka laporan.
 - Ekspor PDF dan format spreadsheet.
 - Laporan dapat dipratinjau, disimpan sebagai PDF, dan dicetak melalui layanan cetak Android bila tersedia.
