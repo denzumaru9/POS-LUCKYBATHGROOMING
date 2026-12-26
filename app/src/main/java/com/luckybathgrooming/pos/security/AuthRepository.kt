@@ -178,55 +178,60 @@ class AuthRepository(
     }
 
     suspend fun login(username: String, password: CharArray, now: Long): LoginResult {
-        activeSession = null
-        val outcome = database.withTransaction {
-            val user = dao.findByUsername(username.trim().lowercase())
-                ?: run {
+        try {
+            activeSession = null
+            val outcome = database.withTransaction {
+                val user = dao.findByUsername(username.trim().lowercase())
+                    ?: run {
+                        password.fill('\u0000')
+                        recordAudit("LOGIN_FAILED_UNKNOWN_USERNAME", now, details = "Unknown username login attempt")
+                        return@withTransaction LoginResult.Rejected("Username atau kata sandi salah.")
+                    }
+                if (!user.active) {
                     password.fill('\u0000')
-                    recordAudit("LOGIN_FAILED_UNKNOWN_USERNAME", now, details = "Unknown username login attempt")
-                    return@withTransaction LoginResult.Rejected("Username atau kata sandi salah.")
+                    recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
+                    return@withTransaction LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
                 }
-            if (!user.active) {
-                password.fill('\u0000')
-                recordAudit("LOGIN_REJECTED_INACTIVE", now, subjectId = user.userId)
-                return@withTransaction LoginResult.Rejected("Akun dinonaktifkan. Hubungi Admin.")
-            }
-            if (user.lockedUntilEpochMillis > now) {
-                password.fill('\u0000')
-                recordAudit("LOGIN_BLOCKED_LOCKOUT", now, subjectId = user.userId)
-                return@withTransaction LoginResult.Locked(user.lockedUntilEpochMillis)
-            }
-            val matches = try {
-                val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
-                val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
-                MessageDigest.isEqual(expected, derive(password, salt))
-            } finally {
-                password.fill('\u0000')
-            }
-            if (!matches) {
-                val attempts = user.failedAttempts + 1
-                val lockedUntil = if (attempts >= MAX_FAILURES) now + LOCK_DURATION_MS else 0L
-                dao.updateLoginFailure(user.userId, if (lockedUntil > 0) 0 else attempts, lockedUntil, now)
-                recordAudit(
-                    if (lockedUntil > 0) "LOGIN_LOCKOUT_TRIGGERED" else "LOGIN_FAILED",
-                    now,
-                    subjectId = user.userId,
-                    details = "attempt=$attempts"
-                )
-                return@withTransaction if (lockedUntil > 0) LoginResult.Locked(lockedUntil)
-                else LoginResult.Rejected("Username atau kata sandi salah.")
-            }
-            val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
-                ?: run {
-                    recordAudit("LOGIN_REJECTED_INVALID_ROLE", now, subjectId = user.userId)
-                    return@withTransaction LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+                if (user.lockedUntilEpochMillis > now) {
+                    password.fill('\u0000')
+                    recordAudit("LOGIN_BLOCKED_LOCKOUT", now, subjectId = user.userId)
+                    return@withTransaction LoginResult.Locked(user.lockedUntilEpochMillis)
                 }
-            dao.resetLoginFailures(user.userId, now)
-            recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
-            LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
+                val matches = try {
+                    val salt = Base64.decode(user.passwordSalt, Base64.NO_WRAP)
+                    val expected = Base64.decode(user.passwordHash, Base64.NO_WRAP)
+                    MessageDigest.isEqual(expected, derive(password, salt))
+                } finally {
+                    password.fill('\u0000')
+                }
+                if (!matches) {
+                    val attempts = user.failedAttempts + 1
+                    val lockedUntil = if (attempts >= MAX_FAILURES) now + LOCK_DURATION_MS else 0L
+                    dao.updateLoginFailure(user.userId, if (lockedUntil > 0) 0 else attempts, lockedUntil, now)
+                    recordAudit(
+                        if (lockedUntil > 0) "LOGIN_LOCKOUT_TRIGGERED" else "LOGIN_FAILED",
+                        now,
+                        subjectId = user.userId,
+                        details = "attempt=$attempts"
+                    )
+                    return@withTransaction if (lockedUntil > 0) LoginResult.Locked(lockedUntil)
+                    else LoginResult.Rejected("Username atau kata sandi salah.")
+                }
+                val role = runCatching { StaffRole.valueOf(user.role) }.getOrNull()
+                    ?: run {
+                        recordAudit("LOGIN_REJECTED_INVALID_ROLE", now, subjectId = user.userId)
+                        return@withTransaction LoginResult.Rejected("Role akun tidak valid. Hubungi Admin.")
+                    }
+                dao.resetLoginFailures(user.userId, now)
+                recordAudit("LOGIN_SUCCESS", now, actorId = user.userId, subjectId = user.userId)
+                LoginResult.Success(AuthenticatedUser(user.userId, user.displayName, user.username, role))
+            }
+            if (outcome is LoginResult.Success) activeSession = outcome.user
+            return outcome
+        } finally {
+            // Ensure the caller-owned password is cleared on every exit, including DB/audit errors.
+            password.fill('\u0000')
         }
-        if (outcome is LoginResult.Success) activeSession = outcome.user
-        return outcome
     }
 
     suspend fun setUserActive(actor: AuthenticatedUser, userId: Long, active: Boolean, now: Long) {
