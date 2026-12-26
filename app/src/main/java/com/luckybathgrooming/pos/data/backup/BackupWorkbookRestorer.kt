@@ -11,6 +11,7 @@ import com.luckybathgrooming.pos.security.AuthRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -205,11 +206,11 @@ class BackupWorkbookRestorer(
         }
     }
 
-    private fun requireActiveManager(sqlite: SQLiteDatabase, actor: AuthenticatedUser) {
+    private fun requireActiveManager(sqlite: SupportSQLiteDatabase, actor: AuthenticatedUser) {
         require(authRepository.isCurrentSession(actor)) {
             "Sesi Admin/Creator berakhir selama restore. Seluruh perubahan dibatalkan."
         }
-        val active = sqlite.rawQuery(
+        val active = sqlite.query(
             "SELECT 1 FROM staff_users WHERE userId = ? AND active = 1 AND role = ? LIMIT 1",
             arrayOf(actor.userId.toString(), actor.role.name)
         ).use { it.moveToFirst() }
