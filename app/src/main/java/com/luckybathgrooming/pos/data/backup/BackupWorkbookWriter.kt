@@ -255,10 +255,10 @@ class BackupWorkbookWriter(
     private fun stylesXml() = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"""
     companion object {
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
-        private const val MAX_SHEET_BYTES = 40L * 1024L * 1024L
-        private const val MAX_TOTAL_SHEET_BYTES = 149L * 1024L * 1024L
-        private const val MAX_ROWS_PER_SHEET = 250_000
-        private const val MAX_COLUMNS_PER_SHEET = 16_384
+        private const val MAX_SHEET_BYTES = 8L * 1024L * 1024L
+        private const val MAX_TOTAL_SHEET_BYTES = 31L * 1024L * 1024L
+        private const val MAX_ROWS_PER_SHEET = 50_000
+        private const val MAX_COLUMNS_PER_SHEET = 64
     }
 
 }
