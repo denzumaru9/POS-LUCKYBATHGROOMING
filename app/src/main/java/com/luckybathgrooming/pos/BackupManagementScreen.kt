@@ -66,12 +66,22 @@ fun BackupManagementScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            restoreSource = uri
-            runCatching {
+            try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
+                val persisted = context.contentResolver.persistedUriPermissions.any {
+                    it.uri == uri && it.isReadPermission
+                }
+                require(persisted) {
+                    "Izin baca permanen untuk workbook sumber tidak tersedia. Pilih file dari penyimpanan lain."
+                }
+                restoreSource = uri
+                message = ""
+            } catch (error: Exception) {
+                restoreSource = null
+                message = error.message ?: "Izin baca workbook sumber tidak dapat disimpan."
             }
         }
     }
