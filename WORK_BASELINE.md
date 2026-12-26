@@ -289,3 +289,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - HEAD branch saat pencatatan ini: `188922d58a44bd91a39d71cf984d7ff1bfbcc3d4`.
 - PR #9: state `open`, Draft `true`, mergeable `false`, 145 changed files, 836 commits. Perbandingan branch: `diverged`, `854` ahead / `16` behind main. Izin merge sudah diberikan tetapi PR tetap belum mergeable; jangan merge sebelum branch disinkronkan dan konflik selesai.
 - PR #9 tetap satu-satunya PR aktif. Jangan menjalankan build APK, tes JVM, test lain, CI, emulator, atau acceptance sampai ada instruksi baru.
+
+
+### Pembatasan query dashboard untuk role KARYAWAN (2026-12-26)
+- File: `app/src/main/java/com/luckybathgrooming/pos/MainActivity.kt`.
+- Sebelumnya `DashboardScreen` tetap mengumpulkan `observeDashboardDailySummary` untuk semua role, walaupun angka finansial disembunyikan pada role KARYAWAN. Kini Flow Room hanya dibuat/dikumpulkan ketika `showFinancials == true`; KARYAWAN menerima ringkasan nol dan label terbatas tanpa query ke tabel ringkasan transaksi.
+- Commit kode: `9947f532b29d1c2078365ea7a3bace8718e994fc`; dokumentasi roadmap: `1cd8ac828216fd378534575c0d95362193d83bf1`.
+- Tidak menjalankan tes, build, CI, emulator, atau APK.
