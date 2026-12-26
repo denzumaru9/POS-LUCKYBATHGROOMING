@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BusinessProfileEntity
 import com.luckybathgrooming.pos.data.printer.AndroidPrintFrameworkPrinter
@@ -112,13 +113,17 @@ fun InvoicePdfExportButton(
                     Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(profile?.businessName?.takeIf { it.isNotBlank() } ?: "Lucky Cat Care")
+                    Text(profile?.businessName?.takeIf { it.isNotBlank() } ?: "Lucky Cat Care", fontWeight = FontWeight.Bold)
+                    profile?.address?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                    profile?.phone?.takeIf { it.isNotBlank() }?.let { Text("Telepon: $it") }
+                    profile?.email?.takeIf { it.isNotBlank() }?.let { Text("Email: $it") }
                     Text("Pelanggan: ${transaction.customerNameSnapshot}")
                     Text("Tanggal: ${SimpleDateFormat("dd MMM yyyy HH:mm", Locale("id", "ID")).format(Date(transaction.createdAtEpochMillis))}")
                     Text("Nomor faktur: ${transaction.transactionCode}")
-                    Text("Rincian item", fontWeight = Typeface.BOLD.let { androidx.compose.ui.text.font.FontWeight.Bold })
-                    lines.forEach { line ->
-                        Text("${line.itemNameSnapshot} • ${line.quantity} ${line.unitSnapshot} • ${rupiah.format(line.lineTotalSnapshot)}")
+                    Text("Rincian item", fontWeight = FontWeight.Bold)
+                    lines.forEachIndexed { index, line ->
+                        Text("${index + 1}. ${line.itemCodeSnapshot} • ${line.itemNameSnapshot}")
+                        Text("Qty ${line.quantity} ${line.unitSnapshot} × ${rupiah.format(line.unitPriceSnapshot)} = ${rupiah.format(line.lineTotalSnapshot)}")
                         line.catNameSnapshot?.takeIf { it.isNotBlank() }?.let { Text("Kucing: $it") }
                     }
                     Text("Total tagihan: ${rupiah.format(transaction.totalAmount)}")
