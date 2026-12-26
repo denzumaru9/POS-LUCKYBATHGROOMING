@@ -163,6 +163,7 @@ fun BackupManagementScreen(
             Text("Backup Workbook", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Text("Backup workbook Excel lokal. Data operasional tetap tersimpan di Room; kegagalan ekspor tidak membatalkan transaksi.")
+        Text("Batas workbook untuk menjaga memori perangkat: maksimal 50.000 baris gabungan termasuk header, 64 kolom per sheet, 8 MiB per sheet, dan 31 MiB total data sheet. File arsip maksimal 100 MiB.")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Dokumen tujuan", style = MaterialTheme.typography.titleMedium)
