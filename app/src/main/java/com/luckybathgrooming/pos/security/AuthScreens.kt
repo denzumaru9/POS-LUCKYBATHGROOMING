@@ -82,6 +82,9 @@ fun AuthGateScreen(
                     } catch (error: Exception) {
                         message = error.message ?: "Autentikasi gagal."
                     } finally {
+                        // Avoid retaining entered credentials in Compose state after any attempt.
+                        password = ""
+                        confirmPassword = ""
                         busy = false
                     }
                 }
