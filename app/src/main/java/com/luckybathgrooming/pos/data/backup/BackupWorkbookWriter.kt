@@ -161,7 +161,11 @@ class BackupWorkbookWriter(
                 when (cursor.getType(column)) {
                     Cursor.FIELD_TYPE_NULL -> Unit
                     Cursor.FIELD_TYPE_INTEGER -> writer.append("<c r=\"$reference\"><v>${cursor.getLong(column)}</v></c>")
-                    Cursor.FIELD_TYPE_FLOAT -> writer.append("<c r=\"$reference\"><v>${cursor.getDouble(column)}</v></c>")
+                    Cursor.FIELD_TYPE_FLOAT -> {
+                        val value = cursor.getDouble(column)
+                        require(value.isFinite()) { "Nilai numerik sheet backup tidak valid." }
+                        writer.append("<c r=\"$reference\"><v>$value</v></c>")
+                    }
                     Cursor.FIELD_TYPE_BLOB -> writer.append(inlineCell(column, row, Base64.encodeToString(cursor.getBlob(column), Base64.NO_WRAP)))
                     else -> writer.append(inlineCell(column, row, cursor.getString(column).orEmpty()))
                 }
@@ -190,15 +194,23 @@ class BackupWorkbookWriter(
     }
 
     private fun xml(value: String): String = buildString {
-        value.forEach { char ->
-            when (char) {
-                '&' -> append("&amp;")
-                '<' -> append("&lt;")
-                '>' -> append("&gt;")
-                '"' -> append("&quot;")
-                '\'' -> append("&apos;")
-                else -> if (char == '\t' || char == '\n' || char == '\r' || char.code >= 0x20) append(char)
+        var index = 0
+        while (index < value.length) {
+            val codePoint = value.codePointAt(index)
+            require(
+                codePoint == 0x9 || codePoint == 0xA || codePoint == 0xD ||
+                    codePoint in 0x20..0xD7FF || codePoint in 0xE000..0xFFFD ||
+                    codePoint in 0x10000..0x10FFFF
+            ) { "Data berisi karakter yang tidak diizinkan dalam XML workbook." }
+            when (codePoint) {
+                '&'.code -> append("&amp;")
+                '<'.code -> append("&lt;")
+                '>'.code -> append("&gt;")
+                '"'.code -> append("&quot;")
+                '\''.code -> append("&apos;")
+                else -> appendCodePoint(codePoint)
             }
+            index += Character.charCount(codePoint)
         }
     }
 
