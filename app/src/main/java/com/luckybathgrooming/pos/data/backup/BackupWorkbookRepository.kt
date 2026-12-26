@@ -44,12 +44,19 @@ class BackupWorkbookRepository(
 
     fun setDestination(actor: AuthenticatedUser, uri: Uri) {
         requireManager(actor)
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
+        require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) {
+            "Pilih dokumen workbook melalui penyimpanan Android (SAF)."
+        }
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        val persisted = context.contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isWritePermission
+        }
+        require(persisted) {
+            "Izin tulis permanen untuk workbook tidak tersedia. Pilih lokasi penyimpanan lain."
         }
         preferences.edit().putString(KEY_DESTINATION, uri.toString()).apply()
         scheduleWorker()
