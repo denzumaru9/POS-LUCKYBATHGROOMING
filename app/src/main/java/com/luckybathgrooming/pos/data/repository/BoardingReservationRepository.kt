@@ -7,9 +7,18 @@ import com.luckybathgrooming.pos.data.local.BoardingReservationDao
 import com.luckybathgrooming.pos.data.local.BoardingReservationEntity
 import com.luckybathgrooming.pos.data.local.CustomerCatDao
 import com.luckybathgrooming.pos.data.local.PosDatabase
+import com.luckybathgrooming.pos.domain.BoardingDurationCalculator
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.flow.Flow
+
+data class BoardingReservationRescheduleQuote(
+    val previousBillableDays: Long,
+    val newBillableDays: Long,
+    val previousTotalRupiah: Long,
+    val newTotalRupiah: Long,
+    val differenceRupiah: Long
+)
 
 /**
  * Offline reservation workflow. Room transaction serializes conflict/capacity
@@ -130,7 +139,7 @@ class BoardingReservationRepository(
         newStartAtEpochMillis: Long,
         newEndAtEpochMillis: Long,
         nowEpochMillis: Long
-    ) {
+    ): BoardingReservationRescheduleQuote {
         requireCurrentSession(actor)
         require(actor.role in setOf(StaffRole.ADMIN, StaffRole.CREATOR)) {
             "Hanya Admin/Creator yang dapat mengubah jadwal reservasi."
@@ -139,12 +148,25 @@ class BoardingReservationRepository(
         require(newStartAtEpochMillis >= nowEpochMillis - 60_000L && newEndAtEpochMillis > newStartAtEpochMillis) {
             "Rentang tanggal baru tidak valid atau berada di masa lalu."
         }
+        val reservation = dao.getById(reservationId)
+            ?: throw IllegalArgumentException("Reservasi tidak ditemukan.")
+        require(reservation.status == "BOOKED") { "Hanya reservasi aktif yang dapat diubah." }
+        val previousDays = BoardingDurationCalculator.billableDays(
+            reservation.startAtEpochMillis, reservation.endAtEpochMillis
+        )
+        val newDays = BoardingDurationCalculator.billableDays(newStartAtEpochMillis, newEndAtEpochMillis)
+        val previousTotal = Math.multiplyExact(previousDays, reservation.dailyRateSnapshotRupiah)
+        val newTotal = Math.multiplyExact(newDays, reservation.dailyRateSnapshotRupiah)
+        val difference = Math.subtractExact(newTotal, previousTotal)
         val saved = dao.rescheduleAuthorized(
             actor.userId,
             actor.role.name,
             reservationId,
             newStartAtEpochMillis,
             newEndAtEpochMillis,
+            previousTotal,
+            newTotal,
+            difference,
             AuditEventEntity(
                 actorUserId = actor.userId,
                 subjectUserId = reservationId,
@@ -155,6 +177,13 @@ class BoardingReservationRepository(
         )
         require(saved) { "Perubahan jadwal ditolak: reservasi tidak aktif, kucing bentrok, atau kapasitas kamar tidak mencukupi." }
         runCatching { onLocalMutation("RESERVATION_RESCHEDULED", reservationId) }
+        return BoardingReservationRescheduleQuote(
+            previousBillableDays = previousDays,
+            newBillableDays = newDays,
+            previousTotalRupiah = previousTotal,
+            newTotalRupiah = newTotal,
+            differenceRupiah = difference
+        )
     }
 
     suspend fun cancel(actor: AuthenticatedUser, reservationId: Long, nowEpochMillis: Long) {
