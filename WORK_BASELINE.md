@@ -355,3 +355,12 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Tree merge mempertahankan 146 file perubahan PR. Untuk file yang berubah di kedua sisi, versi branch dipertahankan karena memuat aturan implementasi terbaru dan workflow validasi manual tanpa trigger push/pull_request; konten customer-kucing, payroll, serta alur terkait sudah terkonsolidasi pada dokumen branch.
 - Pemeriksaan pasca-merge sebelum pembaruan baseline: compare main...branch `ahead`, ahead 874, behind 0; GitHub PR mergeable=true, state=clean. Status final harus dibaca ulang setelah baseline commit.
 - Tidak menjalankan test, build APK, JVM, CI, emulator, atau acceptance.
+
+
+## Audit keamanan input kata sandi akun — 2026-12-26
+
+- HEAD sebelum perubahan: `9ce1cf131bda7caaec16f0db1a8d9550ea0094e8`; PR #9 tetap satu-satunya PR aktif menuju `main` dan belum merge.
+- Audit statis `app/src/main/java/com/luckybathgrooming/pos/security/AuthRepository.kt` menemukan `createUserInternal` baru mengosongkan buffer `CharArray` kata sandi pada blok `finally` di sekitar insert DB. Validasi nama/username/kebijakan password, pemeriksaan username duplikat, atau derivasi PBKDF2 yang gagal sebelum blok itu dapat meninggalkan buffer password tidak dihapus.
+- Perbaikan commit `52249efcbe76c0ad5b9449ff94b94e4dd4cd66d4`: seluruh validasi, lookup, salt/hash, dan insert sekarang berada di dalam satu `try/finally`, sehingga `password.fill('\\u0000')` selalu dijalankan untuk semua jalur keluar.
+- Ini perbaikan keamanan source statis; tidak ada test, build, CI, APK, emulator, atau acceptance dijalankan sesuai instruksi pemilik. Belum tervalidasi runtime.
+- HEAD branch perlu diperbarui setelah baseline commit dokumentasi berikutnya; pekerjaan selanjutnya: audit statis lintas modul untuk temuan keamanan/keuangan/backup nyata, jangan mengubah aturan bisnis yang belum disetujui.
