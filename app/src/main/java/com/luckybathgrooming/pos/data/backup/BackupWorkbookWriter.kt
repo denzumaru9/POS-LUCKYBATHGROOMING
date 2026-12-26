@@ -220,6 +220,7 @@ class BackupWorkbookWriter(
                     codePoint in 0x10000..0x10FFFF
             ) { "Data berisi karakter yang tidak diizinkan dalam XML workbook." }
             when (codePoint) {
+                0xD -> append("&#13;")
                 '&'.code -> append("&amp;")
                 '<'.code -> append("&lt;")
                 '>'.code -> append("&gt;")
