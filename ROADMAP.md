@@ -27,6 +27,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Navigasi root menangani tombol Back sistem: menutup modul aktif terlebih dahulu, lalu kembali dari tab sekunder ke Beranda; handler nonaktif di Beranda agar perilaku keluar aplikasi bawaan tetap berlaku. Implementasi source ada di `MainActivity.kt`; belum diverifikasi pada perangkat.
 - Dashboard role KARYAWAN tidak lagi membuka Flow ringkasan transaksi/keuangan Room; role tersebut hanya menerima ringkasan nol dan label terbatas. Ini mencegah pengambilan data finansial yang tidak ditampilkan.
 - Abstraksi `InvoicePrinter` dan implementasi `AndroidPrintFrameworkPrinter` telah dibuat agar layar transaksi tidak bergantung pada merek/model printer. Pemilihan printer dilakukan lewat dialog print service Android.
+- Sebelum perintah cetak, dialog pratinjau faktur menampilkan profil usaha, customer, nomor/tanggal, item dan kucing terkait, pembayaran, refund, serta sisa tagihan. Pengguna harus memilih Lanjut cetak; penyimpanan PDF tetap tersedia terpisah.
 - Hasil: aplikasi dapat dibangun, dipasang, dibuka, dan menjalankan alur dasar pada vivo Y16; keberhasilan build saja tidak memenuhi hasil tahap.
 
 ## Tahap 3 — Database lokal dan keamanan
