@@ -1,0 +1,47 @@
+LUCKYPET POS — ROADMAP RINGKAS
+Repo: denzumaru9/POS-LUCKYBATHGROOMING
+Branch kerja aktif: security/auth-audit-current-base (head PR #9)
+Patokan kode terbaru: WORK_BASELINE.md pada branch security/auth-audit-current-base; selalu baca branch ref sebelum pengerjaan.
+
+ACUAN
+- ROADMAP.md = roadmap terperinci, aturan bisnis, dependency dan acceptance gate.
+- roadmap.txt = ringkasan tahap/status. Bila ada konflik, ikuti ROADMAP.md dan RULES.md; jangan hilangkan keputusan pemilik.
+
+TAHAP 0 — Inisialisasi dan spesifikasi: dikerjakan; dokumen terus dipelihara.
+TAHAP 1 — Analisis proses bisnis dan validasi aturan: spesifikasi/keputusan bisnis banyak tercatat; pertanyaan yang belum diputuskan tetap terbuka.
+TAHAP 2 — Fondasi Android: AKTIF, BELUM LULUS ACCEPTANCE.
+TAHAP 3 — Database lokal dan keamanan: implementasi bertahap; audit integrasi, migrasi, otorisasi dan acceptance tetap diperlukan.
+TAHAP 4 — Master data: parsial; fokus lanjutan setelah Tahap 2.
+TAHAP 5 — Modul item Grooming: transaksi gabungan, snapshot, pembayaran lanjutan, dan ekspor faktur PDF dasar terhubung; profil usaha, template lengkap, printer, dan acceptance tersisa.
+TAHAP 6 — Modul item Penitipan: check-in/checkout, snapshot tarif, bill POS, reservasi masa depan, validasi bentrok/kapasitas, konversi reservasi ke check-in, reschedule Admin/Creator dengan preview estimasi nilai lama/baru, delta tercatat dalam audit, dan tarif snapshot tetap; pembayaran/DP khusus reservasi belum terhubung sehingga tidak ada penyesuaian otomatis. Acceptance tersisa. Refund sebagian/penuh oleh Admin/Creator, pembatalan bill PARTIAL/PAID dengan refund seluruh pembayaran bersih, reversal stok atomik, dan audit telah terhubung; antrean permintaan Kasir dengan approval Admin/Creator berbeda dari pemohon, alasan keputusan, pembatasan satu request pending per bill, dan freeze pembayaran/edit bill sudah terhubung.
+TAHAP 7 — Keuangan dan kas: implementasi parsial; ledger pengeluaran/modal, approval/rejection pengajuan Kasir, dan laporan penerimaan dasar terhubung; rekonsiliasi/bukti/acceptance tersisa.
+TAHAP 8 — Kalender dan okupansi: kalender bulanan menampilkan stay dan reservasi aktif; okupansi kamar aktif terhubung; sinkronisasi perubahan jadwal dan acceptance tersisa.
+TAHAP 9 — Pengupahan dan Kasbon Karyawan: implementasi parsial; data karyawan, upah harian, ledger, pembayaran, kasbon/cicilan, audit, dan rekap periode harian/mingguan/bulanan terhubung; absensi, alokasi HPP/ongkos oleh Admin, saldo defisit carry-forward dan acceptance tersisa.
+TAHAP 10 — Dashboard dan laporan: dashboard harian menampilkan omzet bersih/refund, tagihan/piutang net refund, penerimaan, refund keluar, buku kas per periode, ekspor CSV dan PDF offline, dan hasil operasional terukur terhubung. HPP barang dagang memakai snapshot product ID; refund disajikan sebagai pengurang penerimaan/pendapatan. Refund bill PARTIAL/PAID dan pembatalan+reversal stok telah dihubungkan; penyesuaian stok positif/negatif khusus Admin/Creator dengan alasan wajib, audit, snapshot modal, dan stok minimum nol juga telah masuk. Retur pemasok/pelanggan dengan pembalikan HPP serta laba-rugi final (pajak, penyusutan, alokasi payroll) masih tersisa; write-off stok sudah mengurangi stok dan membuat beban non-kas terposting secara atomik.
+TAHAP 11 — Backup, restore, dan ketahanan offline: ekspor workbook XLSX lokal otomatis pasca-mutasi, antrean retry, SAF, status, WorkManager, validasi workbook, autentikasi ulang Admin/Creator, backup-before-restore, pemetaan akun, transaksi rollback, foreign-key check, dan audit merge/dedupe sudah diimplementasikan; pengujian workbook/restore, kegagalan proses/provider, uninstall/reinstall, dan acceptance perangkat tetap tersisa.
+TAHAP 12 — Pengujian penerimaan dan rilis APK: tahap akhir; belum terpenuhi.
+
+MODE KERJA SAAT INI: implementasi kode seluruh tahap; seluruh tes dan build APK ditunda atas instruksi pemilik sampai diminta. Acceptance belum dinyatakan lulus.
+
+FOKUS IMPLEMENTASI BERIKUTNYA: retur pemasok/pelanggan dengan pembalikan HPP, integrasi payroll manual HPP tanpa mengarang alokasi karyawan, laporan laba-rugi final sesuai kebijakan, pengaturan printer thermal, audit lintas-tahap, dan penyelesaian seluruh modul lain sebelum pengujian.
+Acceptance Tahap 2:
+1. CI compile pada SHA yang tepat dan full JVM suite di checkpoint logic/DB.
+2. Debug APK dibangun pada checkpoint.
+3. APK diinstal dan dibuka pada vivo Y16.
+4. Splash, navigasi, layout, alur dasar dan error handling diuji.
+5. Room data bertahan setelah restart; aplikasi berjalan tanpa internet.
+6. Temuan kritis diperbaiki dan bukti/commit/CI/device test dicatat.
+
+CI #403 sukses pada commit lama e697f10; bukan bukti HEAD terbaru. HEAD 8f125335 memicu Batch Push Guard Test #4 sukses, bukan Android test. Android CI, full JVM, APK dan device acceptance untuk HEAD tersebut belum terverifikasi. Branch belum protected; pemilik memberi izin merge pada 2026-12-26, tetapi PR #9 saat ini masih divergen dari main dan GitHub melaporkan mergeable=false; jangan merge sebelum sinkronisasi/conflict resolution dan kesiapan PR terbukti.
+
+LANGKAH KERJA
+Audit branch/CI terbaru → audit fondasi Android dan migrasi → perbaikan blocker dalam batch → compile + full JVM checkpoint → debug APK → device acceptance vivo Y16 → selesaikan Tahap 2 → lanjut Tahap 4. Tahap 7/9 tetap tertunda.
+
+Detail bisnis, persyaratan, status historis dan acceptance lengkap: ROADMAP.md.
+
+
+PATOKAN KERJA WAJIB
+- Baca WORK_BASELINE.md sebelum setiap sesi pengerjaan/perintah P.
+- Perbarui WORK_BASELINE.md setelah perubahan kode yang benar-benar masuk ke branch.
+- Patokan implementasi terbaru: WORK_BASELINE.md (perbarui setelah perubahan kode).
+- Mode implementasi tanpa tes/build/CI tetap berlaku sampai instruksi pemilik.

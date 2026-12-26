@@ -41,7 +41,7 @@ flowchart TD
 
 ## 3. Flowchart relasi customer dan kucing
 
-Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing wajib terhubung ke satu customer. Customer dan kucing merupakan satu kesatuan operasional. Customer harus dipilih atau didaftarkan terlebih dahulu; sistem tidak boleh menyimpan data kucing tanpa customer_id yang valid.
+Relasi: satu customer memiliki nol atau banyak kucing; setiap data kucing wajib terhubung ke satu customer. Customer harus dipilih atau didaftarkan sebelum input/penyimpanan kucing. Jika belum ada, alur input kucing harus mengarahkan pengguna membuat customer terlebih dahulu dan menolak simpan tanpa customer_id valid.
 
 ~~~mermaid
 flowchart TD
@@ -55,10 +55,8 @@ flowchart TD
   G --> H[Tampilkan daftar kucing milik customer]
   H --> I{Tambah kucing?}
   I -- Ya --> J[Input profil kucing]
-  J --> K{Customer ID valid dan terhubung?}
-  K -- Tidak --> X[Tolak penyimpanan dan minta pilih/daftarkan customer yang valid]
-  X --> B
-  K -- Ya --> L[Simpan kucing dengan Customer ID]
+  J --> K[Validasi Customer ID]
+  K --> L[Simpan kucing dengan Customer ID]
   L --> H
   I -- Tidak --> M[Pilih satu atau beberapa kucing]
   M --> N([Kembali ke transaksi])
@@ -169,11 +167,9 @@ KELOLA CUSTOMER
     Simpan customer.
 
 KELOLA KUCING
-  Wajib cari/pilih customer yang sudah ada atau input customer baru terlebih dahulu.
-  Jika customer belum tersedia: hentikan input kucing dan arahkan pengguna untuk membuat customer.
-  Input data kucing setelah Customer ID tersedia.
-  Validasi Customer ID valid dan terhubung.
-  Jika Customer ID kosong/tidak valid: tolak penyimpanan.
+  Pilih Customer ID.
+  Input data kucing.
+  Pastikan Customer ID valid.
   Buat Cat ID unik.
   Simpan cat dengan Customer ID.
   Saat customer dipilih, tampilkan seluruh kucing miliknya.
@@ -510,3 +506,86 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Navigasi dan menu harus mengikuti peran Admin/Kasir. Kasir tidak boleh melihat fungsi laporan keuangan administratif, pengaturan, backup/restore, atau persetujuan Admin.
 - Tahap UI pertama menggunakan data contoh lokal/in-memory hanya untuk memvalidasi tata letak dan alur. Jangan menganggapnya sebagai penyimpanan transaksi nyata; integrasi Room dan aturan domain dilakukan setelah kerangka layar stabil.
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
+
+
+## Alur pencadangan otomatis ke workbook Excel perangkat
+1. Pengguna/Admin memilih atau membuat dokumen workbook LuckyPet POS melalui Android Storage Access Framework (SAF) saat konfigurasi backup awal.
+2. Kasir menyimpan transaksi atau pembayaran. Aplikasi memvalidasi dan menyimpan data ke Room secara atomik sesuai aturan transaksi.
+3. Setelah commit Room berhasil, sistem menandai perubahan sebagai menunggu ekspor dan menjalankan pembaruan workbook pada dokumen bersama yang dipilih.
+4. Ekspor menulis/memperbarui data berdasarkan ID stabil (upsert), bukan menambahkan ulang tanpa pemeriksaan, sehingga retry tidak membuat duplikasi.
+5. Jika ekspor berhasil, status perubahan menjadi tercadangkan dan waktu backup terakhir diperbarui.
+6. Jika ekspor gagal atau perangkat sedang tidak dapat mengakses dokumen, transaksi tetap sah di Room; status tetap tertunda, alasan kegagalan dicatat, dan retry dijalankan saat akses tersedia/aplikasi aktif kembali.
+7. Admin dapat melihat status backup, menjalankan retry/ekspor ulang, dan memilih ulang dokumen tujuan.
+8. Restore membaca workbook, memvalidasi format/versi, ID, relasi, dan konsistensi angka; meminta konfirmasi; serta membuat backup kondisi database saat ini sebelum mengganti/memulihkan data bila memungkinkan.
+9. Setelah aplikasi di-uninstall, dokumen bersama tidak ikut dihapus oleh Android. Setelah instalasi ulang, pengguna memilih kembali dokumen melalui SAF bila izin akses sebelumnya tidak berlaku.
+
+
+## Alur otorisasi, audit, dan operasi sensitif
+
+1. Setelah login, sistem memuat identitas dan peran akun. Setiap use case memeriksa izin eksplisit; repository/data layer juga menolak operasi tanpa otorisasi yang sah.
+2. Pembuatan Creator tidak tersedia di menu Admin maupun pembuatan staf biasa. Creator hanya disiapkan melalui jalur bootstrap khusus yang dilindungi dan tidak dapat dinonaktifkan melalui pengelolaan staf biasa.
+3. Admin mengelola akun Kasir/Karyawan. Penonaktifan memblokir login tanpa menghapus akun atau relasi historis. Semua perubahan akun/peran/status dicatat ke audit trail.
+4. Kasir dapat mengirim permintaan refund/pembatalan. Sistem menyimpan pemohon dan pelaksana, lalu mewajibkan persetujuan oleh Admin yang berbeda. Kasir tidak dapat menyetujui permintaannya sendiri.
+5. Karyawan hanya menerima tampilan data pribadi dan tugas yang ditugaskan kepadanya; query/repository harus membatasi cakupan data berdasarkan user ID aktif.
+6. Perubahan harga/master, HPP/tarif, refund, pengeluaran/alokasi, dan perubahan akun menghasilkan audit event yang tidak dapat dihapus melalui UI Admin. Koreksi dicatat sebagai event baru.
+7. Restore, perubahan password, dan persetujuan refund meminta autentikasi ulang. Jika verifikasi gagal atau sesi tidak valid, operasi dibatalkan.
+8. Semua penolakan otorisasi dicatat secara aman bila relevan, tanpa menyimpan password/token atau data sensitif yang tidak diperlukan.
+
+
+## Keputusan final — Pengupahan dan Kasbon Karyawan (2026-12-18)
+
+### Cakupan modul Tahap 9
+- Data karyawan menyimpan identitas, status aktif/nonaktif, dan riwayat yang tetap dipertahankan.
+- Upah harian adalah nominal tetap per karyawan yang ditetapkan Admin. Hak upah harian tidak dihapus atau dikurangi hanya karena omzet/dana periode tersebut belum mencukupi.
+- Komponen perhitungan upah yang ditampilkan terpisah: upah harian, HPP Grooming, HPP Penitipan, dan ongkos yang menjadi hak karyawan. HPP Grooming dan HPP Penitipan mengikuti nominal/snapshot dari transaksi sumber; ongkos mengikuti kejadian dan karyawan yang benar-benar berhak.
+- Saldo kekurangan upah dicatat per karyawan sebagai saldo berjalan (carry-forward). Kekurangan dibawa ke hari berikutnya dan riwayat pembentukan maupun pengurangannya tidak boleh dihapus.
+- Kasbon adalah pinjaman/uang muka kepada karyawan. Tidak ada batas nominal maksimum yang ditetapkan oleh aturan bisnis ini.
+- Input/pencatatan dan persetujuan kasbon dilakukan oleh Admin. Setiap pemberian kasbon menyimpan karyawan, nominal, tanggal/waktu, Admin pencatat/penyetuju, dan keterangan/referensi bila ada.
+- Kasbon memiliki saldo kewajiban per karyawan serta riwayat pemberian, cicilan/potongan, dan pelunasan. Kasbon tidak boleh dicampur sebagai pengeluaran operasional umum tanpa relasi ke karyawan.
+- Saat upah akan dibayarkan, sistem menghitung upah kotor terlebih dahulu, lalu Admin menentukan nominal cicilan/potongan kasbon. Cicilan boleh sebagian atau seluruh saldo kasbon, baik ketika upah cukup maupun tidak cukup untuk melunasi seluruh kasbon.
+- Potongan kasbon dari pembayaran upah tidak boleh melebihi upah kotor yang tersedia. Pembayaran bersih tidak boleh negatif. Sisa kasbon tetap menjadi saldo kewajiban dan dibawa ke periode berikutnya.
+- Setiap penghitungan upah, pembayaran upah, potongan kasbon, perubahan saldo, dan persetujuan harus memiliki jejak audit. Riwayat lama tidak dihapus; koreksi dilakukan melalui catatan koreksi/reversal.
+
+### Rumus dan contoh nominal
+`Upah kotor = Upah harian + HPP Grooming + HPP Penitipan + Ongkos`
+
+`Dibayarkan = Upah kotor - Potongan kasbon`
+
+Contoh perhitungan yang diberikan pemilik:
+- Upah harian: Rp50.000
+- HPP Grooming: Rp80.000
+- HPP Penitipan: Rp20.000
+- Ongkos: Rp15.000
+- Upah kotor: Rp165.000
+- Saldo kasbon sebelum potongan: Rp40.000
+- Potongan kasbon: Rp40.000
+- Dibayarkan: Rp125.000
+
+Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif global yang boleh di-hardcode. Upah harian tetap mengikuti pengaturan Admin; HPP mengikuti nilai transaksi/snapshot sumber; ongkos mengikuti catatan kejadian yang sah.
+
+### Aturan validasi
+- Potongan kasbon harus bernilai nol atau positif, tidak boleh melebihi upah kotor yang tersedia, dan tidak boleh melebihi saldo kasbon yang masih terutang.
+- Setelah potongan dicatat, saldo kasbon berkurang sebesar potongan tersebut dan saldo upah yang dibayarkan berkurang pada jumlah yang sama.
+- Jika kasbon masih tersisa, saldo tersebut tetap tampil pada riwayat karyawan untuk periode berikutnya. Tidak ada pembayaran upah negatif.
+
+
+## Alur penghitungan upah dan kasbon karyawan
+
+1. Admin memilih karyawan dan periode penghitungan.
+2. Sistem mengambil upah harian tetap yang ditetapkan Admin serta komponen HPP Grooming, HPP Penitipan, dan ongkos dari catatan sumber yang sah. Setiap komponen ditampilkan terpisah dan dapat ditelusuri ke sumbernya.
+3. Sistem menampilkan saldo kekurangan upah sebelumnya dan menghitung saldo berjalan dengan mekanisme carry-forward; kekurangan tidak menghapus hak upah.
+4. Sistem menghitung upah kotor: upah harian + HPP Grooming + HPP Penitipan + ongkos.
+5. Admin memasukkan dan menyetujui kasbon tanpa batas nominal maksimum yang ditentukan aturan bisnis. Pemberian kasbon menambah saldo kewajiban karyawan dan tercatat dalam riwayat/audit.
+6. Saat upah akan dibayarkan, sistem menampilkan upah kotor dan saldo kasbon. Admin menentukan potongan/cicilan kasbon, boleh sebagian atau seluruh saldo.
+7. Validasi memastikan potongan tidak melebihi upah kotor yang tersedia dan tidak melebihi saldo kasbon. Nilai pembayaran bersih tidak boleh negatif.
+8. Sistem mencatat pembayaran upah, potongan kasbon, saldo kasbon tersisa, waktu, dan Admin pelaksana. Saldo kasbon yang belum lunas dibawa ke periode berikutnya.
+9. Riwayat karyawan menampilkan komponen upah, saldo kekurangan, kasbon masuk, potongan/cicilan, pembayaran, dan saldo akhir secara terpisah.
+
+Contoh ilustrasi: Rp50.000 upah harian + Rp80.000 HPP Grooming + Rp20.000 HPP Penitipan + Rp15.000 ongkos = Rp165.000 upah kotor. Jika Admin memotong kasbon Rp40.000, pembayaran bersih Rp125.000. Nilai ini contoh, bukan tarif default yang di-hardcode.
+
+## Validasi relasi customer-kucing — detail operasional
+1. Pengguna mencari dan memilih customer yang sudah ada atau mendaftarkan customer baru terlebih dahulu.
+2. Alur input kucing hanya dibuka setelah Customer ID tersedia.
+3. Sistem memvalidasi bahwa Customer ID benar-benar ada dan aktif sesuai aturan master data.
+4. Jika Customer ID kosong atau tidak valid, penyimpanan ditolak dan pengguna diminta memilih atau mendaftarkan customer.
+5. Jika valid, simpan kucing dengan Customer ID tersebut; satu kucing hanya terhubung ke satu customer.

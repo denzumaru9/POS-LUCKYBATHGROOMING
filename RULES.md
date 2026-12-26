@@ -90,7 +90,7 @@
 5. Jangan klaim implementasi, pengujian, commit, atau push berhasil tanpa bukti.
 6. Laporkan blocker, dampak, dan langkah yang diperlukan.
 7. Hindari perluasan scope dan kosmetik yang tidak mendukung tahap aktif.
-8. Perubahan kode disertai pengujian relevan.
+8. Dalam mode implementasi-terlebih-dahulu pada Bagian 13, pengujian ditunda; di luar mode tersebut, perubahan kode disertai pengujian relevan.
 9. Jangan ubah aturan bisnis tanpa persetujuan pemilik.
 10. Jangan lakukan tindakan berbayar, publikasi, distribusi APK, atau penghapusan data tanpa persetujuan eksplisit.
 
@@ -103,10 +103,11 @@ Offline-only berarti operasional tidak mengandalkan internet. Backup lokal bukan
 
 ## 12. Ketentuan rinci customer, kucing, harga, dan pembayaran
 ### 12.1 Relasi customer-kucing
-1. Relasi data adalah one-to-many: satu customer dapat memiliki banyak kucing; data customer dan kucing merupakan satu kesatuan operasional.
-2. Customer wajib sudah dipilih atau didaftarkan sebelum data kucing diinput/disimpan. Data kucing tidak boleh dibuat, disimpan, atau dibiarkan tanpa customer_id yang valid dan terhubung ke satu customer.
-3. Jika customer belum terdaftar, alur input kucing harus mengarahkan pengguna untuk mendaftarkan customer terlebih dahulu. Sistem wajib memvalidasi relasi ini dan menolak penyimpanan kucing tanpa customer, untuk mengantisipasi kelalaian operasional.
-4. Kasir boleh menambahkan customer dan kucing. Saat customer dipilih, tampilkan daftar kucing terkait.
+
+1. Relasi data adalah one-to-many: satu customer dapat memiliki banyak kucing.
+2. Customer wajib sudah dipilih atau didaftarkan sebelum data kucing diinput/disimpan. Setiap cat record harus memiliki customer_id valid dan hanya terhubung ke satu customer; sistem wajib menolak penyimpanan kucing tanpa customer.
+3. Jika customer belum terdaftar, alur input kucing harus mengarahkan pengguna untuk mendaftarkan customer terlebih dahulu.
+4. Kasir boleh menambahkan customer dan kucing, tetapi harus membuat atau memilih customer terlebih dahulu. Saat customer dipilih, tampilkan daftar kucing terkait.
 5. Satu transaksi dapat melibatkan satu atau beberapa kucing dari customer tersebut. Item umum yang tidak terkait kucing boleh memiliki cat_id null.
 6. Riwayat grooming dan penitipan harus dapat ditelusuri berdasarkan customer dan kucing.
 
@@ -306,6 +307,82 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 - Tampilan wajib ramah layar Android kecil, mendukung scroll, state kosong/loading/error, dan tidak mengandalkan internet. Printer tidak boleh menjadi syarat penyimpanan transaksi.
 
 
+## 14. Keputusan pemilik — pencadangan otomatis transaksi ke Excel perangkat
+1. Setiap transaksi atau pembayaran yang berhasil disimpan ke database lokal wajib otomatis dimasukkan ke dokumen workbook Excel LuckyPet POS pada penyimpanan dokumen perangkat yang dipilih pengguna.
+2. File cadangan harus berada di lokasi dokumen bersama/perangkat yang berada di luar direktori privat aplikasi (misalnya folder Documents yang dipilih melalui Android Storage Access Framework/SAF), agar file tidak ikut terhapus ketika aplikasi di-uninstall.
+3. Database Room tetap menjadi sumber data operasional utama. Penulisan ke Room harus berhasil terlebih dahulu; kegagalan ekspor Excel tidak boleh membatalkan atau menggandakan transaksi/pembayaran yang sudah tersimpan.
+4. Aplikasi menyediakan antrean/status ekspor yang dapat dicoba ulang. Setiap entri menggunakan ID transaksi/pembayaran stabil agar retry tidak menghasilkan baris duplikat. Saat aplikasi aktif kembali, sistem memeriksa dan mengekspor semua perubahan yang belum tercadangkan.
+5. Workbook diperbarui dengan data terstruktur dan relasi yang dapat direkonstruksi, minimal mencakup transaksi, detail item, pembayaran, customer, kucing, serta pembatalan/refund dan jejak persetujuannya jika modul tersebut tersedia.
+6. Pengaturan awal wajib meminta pengguna memilih/membuat dokumen atau lokasi cadangan melalui pemilih dokumen Android. Status terakhir, waktu ekspor sukses, dan jumlah perubahan tertunda harus terlihat bagi Admin.
+7. Admin memiliki kontrol ekspor ulang, pemeriksaan status, pemilihan ulang tujuan, serta pemulihan (restore) dari workbook yang tervalidasi. Restore wajib meminta konfirmasi dan membuat cadangan kondisi saat ini terlebih dahulu bila memungkinkan.
+8. Bila perangkat offline, proses tetap berjalan karena ekspor dilakukan lokal. Bila file tidak dapat ditulis, tampilkan peringatan yang jelas dan pertahankan antrean sampai berhasil.
+9. File Excel merupakan salinan cadangan, bukan pengganti database Room dan bukan bukti bahwa restore sudah teruji. Uji ekspor, retry, anti-duplikasi, uninstall/reinstall, dan restore wajib dilakukan sebelum rilis.
+10. File pada perangkat yang sama tetap berisiko hilang jika perangkat rusak/hilang atau file dihapus. Aplikasi tidak boleh menyebut backup perangkat sebagai backup cloud.
+11. Setelah uninstall, file dokumen bersama tetap ada, tetapi izin akses aplikasi sebelumnya dapat dicabut Android; setelah instalasi ulang pengguna mungkin perlu memilih kembali file melalui pemilih dokumen untuk restore/kelanjutan pencadangan.
+
+
+## 13. Model otoritas dan standar keamanan empat peran
+
+Hierarki otoritas: **CREATOR → ADMIN → KASIR / KARYAWAN**. CREATOR adalah otoritas sistem tertinggi; ADMIN mengelola bisnis; KASIR menjalankan transaksi; KARYAWAN menjalankan tugas operasional terbatas.
+
+1. **CREATOR** tidak boleh dibuat melalui menu Admin atau alur pembuatan staf biasa. Pembuatan/aktivasi hanya melalui mekanisme khusus yang dilindungi. Akun Creator dilindungi dari penonaktifan melalui pengelolaan staf biasa.
+2. **ADMIN** mengelola operasional dan konfigurasi bisnis serta akun Kasir/Karyawan sesuai kebijakan. Admin tidak boleh menghapus, mengubah diam-diam, atau menonaktifkan jejak audit. Perubahan harga/master, HPP/tarif, refund, pengeluaran, alokasi dana, dan perubahan akun/hak akses wajib menghasilkan catatan audit yang dapat ditelusuri.
+3. **KASIR** boleh mengajukan pembatalan/refund, tetapi tidak boleh menyetujui permintaan refund yang diajukan atau diprosesnya sendiri. Persetujuan harus dilakukan Admin/otoritas lain yang berwenang dan berbeda dari pemohon/pelaksana.
+4. **KARYAWAN** hanya boleh melihat data pribadi miliknya dan tugas/penugasan yang relevan. Karyawan tidak boleh mengakses seluruh data bisnis, data pelanggan yang tidak diperlukan, transaksi, pembayaran, atau laporan keuangan menyeluruh.
+5. Penonaktifan akun bukan penghapusan. Akun yang dinonaktifkan tidak dapat login, tetapi identitas, transaksi, pembayaran, penugasan, dan audit historis tetap tersimpan serta dapat ditelusuri.
+6. Otorisasi wajib diperiksa pada use case/domain dan repository/data layer untuk setiap operasi sensitif. Menyembunyikan tombol/menu UI bukan kontrol keamanan yang memadai.
+7. Operasi sensitif meminta autentikasi ulang atau verifikasi kredensial terkini, minimal untuk restore, perubahan password, dan persetujuan refund. Kegagalan verifikasi membatalkan operasi.
+8. Audit trail bersifat append-only dari sisi aplikasi: koreksi dilakukan dengan entri koreksi/reversal baru, bukan menghapus atau menimpa kejadian lama. Catat aktor, peran, waktu, tindakan, objek/ID, alasan, dan nilai sebelum/sesudah bila relevan.
+9. Setiap akses ditolak secara default jika peran/identitas tidak valid atau izin tidak eksplisit. Hak Creator tidak diwariskan kepada Admin.
+10. Perubahan peran, aktivasi/nonaktif akun, reset password, dan tindakan administratif harus mencatat aktor serta hasilnya. Jangan menyimpan password, token, atau kredensial dalam audit log.
+
+
+## Keputusan final — Pengupahan dan Kasbon Karyawan (2026-12-18)
+
+### Cakupan modul Tahap 9
+- Data karyawan menyimpan identitas, status aktif/nonaktif, dan riwayat yang tetap dipertahankan.
+- Upah harian adalah nominal tetap per karyawan yang ditetapkan Admin. Hak upah harian tidak dihapus atau dikurangi hanya karena omzet/dana periode tersebut belum mencukupi.
+- Komponen perhitungan upah yang ditampilkan terpisah: upah harian, HPP Grooming, HPP Penitipan, dan ongkos yang menjadi hak karyawan. HPP Grooming dan HPP Penitipan mengikuti nominal/snapshot dari transaksi sumber; ongkos mengikuti kejadian dan karyawan yang benar-benar berhak.
+- Saldo kekurangan upah dicatat per karyawan sebagai saldo berjalan (carry-forward). Kekurangan dibawa ke hari berikutnya dan riwayat pembentukan maupun pengurangannya tidak boleh dihapus.
+- Kasbon adalah pinjaman/uang muka kepada karyawan. Tidak ada batas nominal maksimum yang ditetapkan oleh aturan bisnis ini.
+- Input/pencatatan dan persetujuan kasbon dilakukan oleh Admin. Setiap pemberian kasbon menyimpan karyawan, nominal, tanggal/waktu, Admin pencatat/penyetuju, dan keterangan/referensi bila ada.
+- Kasbon memiliki saldo kewajiban per karyawan serta riwayat pemberian, cicilan/potongan, dan pelunasan. Kasbon tidak boleh dicampur sebagai pengeluaran operasional umum tanpa relasi ke karyawan.
+- Saat upah akan dibayarkan, sistem menghitung upah kotor terlebih dahulu, lalu Admin menentukan nominal cicilan/potongan kasbon. Cicilan boleh sebagian atau seluruh saldo kasbon, baik ketika upah cukup maupun tidak cukup untuk melunasi seluruh kasbon.
+- Potongan kasbon dari pembayaran upah tidak boleh melebihi upah kotor yang tersedia. Pembayaran bersih tidak boleh negatif. Sisa kasbon tetap menjadi saldo kewajiban dan dibawa ke periode berikutnya.
+- Setiap penghitungan upah, pembayaran upah, potongan kasbon, perubahan saldo, dan persetujuan harus memiliki jejak audit. Riwayat lama tidak dihapus; koreksi dilakukan melalui catatan koreksi/reversal.
+
+### Rumus dan contoh nominal
+`Upah kotor = Upah harian + HPP Grooming + HPP Penitipan + Ongkos`
+
+`Dibayarkan = Upah kotor - Potongan kasbon`
+
+Contoh perhitungan yang diberikan pemilik:
+- Upah harian: Rp50.000
+- HPP Grooming: Rp80.000
+- HPP Penitipan: Rp20.000
+- Ongkos: Rp15.000
+- Upah kotor: Rp165.000
+- Saldo kasbon sebelum potongan: Rp40.000
+- Potongan kasbon: Rp40.000
+- Dibayarkan: Rp125.000
+
+Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif global yang boleh di-hardcode. Upah harian tetap mengikuti pengaturan Admin; HPP mengikuti nilai transaksi/snapshot sumber; ongkos mengikuti catatan kejadian yang sah.
+
+### Aturan validasi
+- Potongan kasbon harus bernilai nol atau positif, tidak boleh melebihi upah kotor yang tersedia, dan tidak boleh melebihi saldo kasbon yang masih terutang.
+- Setelah potongan dicatat, saldo kasbon berkurang sebesar potongan tersebut dan saldo upah yang dibayarkan berkurang pada jumlah yang sama.
+- Jika kasbon masih tersisa, saldo tersebut tetap tampil pada riwayat karyawan untuk periode berikutnya. Tidak ada pembayaran upah negatif.
+
+
+## 13. Mode implementasi terlebih dahulu (instruksi pemilik sementara)
+1. Sampai pemilik memberi instruksi untuk mulai menguji, lewati seluruh tes: unit, integrasi, UI, acceptance, perangkat, dan build APK yang hanya bertujuan menguji.
+2. Prioritaskan penyelesaian struktur dan implementasi kode seluruh tahap roadmap, termasuk integrasi antarmodul, dependensi, hak akses, persistensi, serta aturan bisnis.
+3. Jangan menyatakan tahap selesai hanya karena file, entity, atau kerangka UI sudah dibuat; alur domain dan penyimpanan yang diperlukan harus benar-benar terhubung.
+4. Pemeriksaan sumber secara statis boleh dilakukan untuk memahami dan memperbaiki kode, tetapi jangan menjalankan test task, benchmark, emulator, atau APK build sebelum instruksi pengujian diberikan.
+5. Setelah implementasi semua tahap selesai, berhenti pada checkpoint implementasi dan tunggu instruksi pemilik untuk memulai rangkaian pengujian.
+6. Jangan mengirim laporan kemajuan sementara. Laporan operasional disampaikan setelah pengujian diizinkan dan APK terbukti siap dioperasikan.
+7. Aturan ini bersifat sementara dan hanya dapat diakhiri oleh instruksi pemilik.
+
 ## 17. Workflow pengembangan efisien — Batch Development & Final Testing (2026-12-19)
 
 1. Tujuan workflow ini adalah mengurangi waktu tunggu pengembangan tanpa menurunkan kualitas, integritas data, keamanan, atau kriteria kesiapan rilis.
@@ -318,3 +395,13 @@ Workbook `RINCIAN LAPORAN JUNI.xlsx` telah ditemukan kembali dan dibaca sebagai 
 8. Jika pengujian menemukan error, lakukan diagnosis, perbaikan terkelompok, lalu ulangi pengujian yang terdampak dan verifikasi akhir. Jangan menyatakan lulus berdasarkan build saja.
 9. Pengujian tidak dihapus, tidak dianggap opsional, dan tidak boleh ditunda melewati keputusan rilis. Aplikasi tidak dinyatakan siap rilis sebelum pengujian relevan dan acceptance akhir lulus serta bukti/statusnya dilaporkan.
 10. Workflow ini mengatur frekuensi dan pengelompokan pengujian; tidak mengubah aturan bisnis, keamanan, Definition of Done, atau kewajiban persetujuan yang sudah tercantum dalam RULES.md.
+
+
+## 18. Batch pengerjaan repository (instruksi pemilik 2026-12-26)
+1. Setiap perintah `p/P` memberi izin satu batch kerja aktif hingga 1.000 langkah konkret; lanjutkan sebanyak mungkin pekerjaan yang aman dan independen dalam giliran tersebut. Jangan berhenti setelah 10 langkah dan jangan meminta perintah `p` lagi di tengah batch.
+2. Jika satu langkah terhambat, catat hambatannya lalu lanjutkan tugas lain yang tidak bergantung pada langkah tersebut.
+3. Maksimal satu Pull Request aktif untuk pekerjaan LuckyPet POS. Satu PR harus mengelompokkan minimal 10 task konkret selama CI tidak merah; jika CI merah, PR boleh memuat task lebih sedikit untuk memperbaiki blocker.
+4. Pemilik telah memberikan izin merge. Merge hanya setelah cakupan PR siap, konflik terselesaikan, tidak ada CI merah yang diketahui, dan tidak ada perubahan berisiko/aturan bisnis yang belum disetujui. Izin ini tidak mengizinkan force-push atau perubahan security kritis secara otomatis.
+5. Sampai ada instruksi baru, jangan build APK, jangan jalankan tes JVM, dan jangan menjalankan tes/CI lain. Pemeriksaan source secara statis diperbolehkan.
+6. Jangan mengklaim task, PR, merge, atau acceptance selesai tanpa bukti GitHub/source yang sesuai. Jangan mengaku bekerja di latar belakang setelah giliran aktif berakhir.
+7. Baca `WORK_BASELINE.md`, `RULES.md`, `roadmap.txt`, dan bagian relevan `ROADMAP.md` sebelum setiap batch; perbarui baseline setelah perubahan kode nyata.

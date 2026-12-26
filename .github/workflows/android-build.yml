@@ -1,46 +1,20 @@
 name: Android Build
 
+# Validation is deliberately manual while implementation-first mode is active.
+# Do not add push/pull_request triggers until the owner authorizes testing.
 on:
   workflow_dispatch:
     inputs:
-      build_apk:
-        description: "Build and upload debug APK (slower; use only at a device-testing checkpoint)"
+      run_jvm_tests:
+        description: "Run the full JVM unit-test suite at an explicitly approved checkpoint"
         required: false
         type: boolean
         default: false
-  push:
-    branches:
-      - feature/android-ui-foundation
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'settings.gradle'
-      - 'settings.gradle.kts'
-      - 'build.gradle'
-      - 'build.gradle.kts'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android-build.yml'
-  pull_request:
-    branches:
-      - main
-      - feature/android-ui-foundation
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'settings.gradle'
-      - 'settings.gradle.kts'
-      - 'build.gradle'
-      - 'build.gradle.kts'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/android-build.yml'
+      build_apk:
+        description: "Build and upload debug APK; automatically runs JVM tests first"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,7 +25,8 @@ concurrency:
 
 jobs:
   assemble-debug:
-    name: Unit tests and assemble debug APK
+    name: Explicit Android validation checkpoint
+    if: inputs.run_jvm_tests == true || inputs.build_apk == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -75,15 +50,33 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Run JVM unit tests
+      - name: Verify splash asset configuration
+        run: bash scripts/verify-splash-asset.sh
+
+      - name: Compile production and JVM test sources
+        run: gradle --no-daemon compileDebugKotlin compileDebugUnitTestKotlin compileDebugUnitTestJavaWithJavac
+
+      - name: Verify Room schema export
+        run: bash scripts/verify-room-schema.sh
+
+      - name: Upload Room schema snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-v23
+          path: app/schemas/com.luckybathgrooming.pos.data.local.PosDatabase/23.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run full JVM unit tests
+        if: inputs.run_jvm_tests == true || inputs.build_apk == true
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK (manual checkpoint only)
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+      - name: Build debug APK
+        if: inputs.build_apk == true
         run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
+        if: inputs.build_apk == true
         uses: actions/upload-artifact@v4
         with:
           name: luckybathgrooming-debug-apk

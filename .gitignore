@@ -17,3 +17,6 @@ keystore.properties
 # OS/editor
 .DS_Store
 Thumbs.db
+
+# Local-only Creator debug bootstrap credentials (never commit)
+creator.local.properties
