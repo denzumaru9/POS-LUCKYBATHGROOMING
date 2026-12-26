@@ -67,6 +67,7 @@ fun BackupManagementScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
+            val previousSource = restoreSource
             try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
@@ -79,9 +80,25 @@ fun BackupManagementScreen(
                     "Izin baca permanen untuk workbook sumber tidak tersedia. Pilih file dari penyimpanan lain."
                 }
                 restoreSource = uri
+                if (previousSource != null && previousSource != uri) {
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            previousSource,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
                 message = ""
             } catch (error: Exception) {
                 restoreSource = null
+                if (previousSource != null && previousSource != uri) {
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            previousSource,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
                 message = error.message ?: "Izin baca workbook sumber tidak dapat disimpan."
             }
         }
@@ -228,6 +245,13 @@ fun BackupManagementScreen(
                                         actor, source, preRestore, restorePassword.toCharArray(),
                                         System.currentTimeMillis()
                                     )
+                                    restoreSource = null
+                                    runCatching {
+                                        context.contentResolver.releasePersistableUriPermission(
+                                            source,
+                                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        )
+                                    }
                                     var backupQueued = true
                                     try {
                                         repository.enqueueAfterMutation("RESTORE", restoredRows.toLong())
