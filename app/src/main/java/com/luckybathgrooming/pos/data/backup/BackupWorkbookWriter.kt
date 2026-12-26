@@ -89,6 +89,7 @@ class BackupWorkbookWriter(
         val sheetFiles = mutableListOf<File>()
         try {
             var totalSheetBytes = 0L
+            var totalRows = 0
             database.withTransaction {
                 val sqlite = database.openHelper.readableDatabase
                 tableRows.forEachIndexed { index, entry ->
@@ -101,10 +102,22 @@ class BackupWorkbookWriter(
                         "Ukuran seluruh sheet backup melebihi batas."
                     }
                     val sheetLimit = minOf(MAX_SHEET_BYTES, remainingTotalBytes)
-                    sqlite.query(query).use { cursor ->
+                    val remainingRows = MAX_TOTAL_ROWS - totalRows
+                    require(remainingRows > 0) {
+                        "Jumlah seluruh baris workbook backup melebihi batas."
+                    }
+                    val sheetRows = sqlite.query(query).use { cursor ->
                         FileOutputStream(sheetFile).use { output ->
-                            writeSheetXml(cursor, LimitedOutputStream(output, sheetLimit))
+                            writeSheetXml(
+                                cursor,
+                                LimitedOutputStream(output, sheetLimit),
+                                minOf(MAX_ROWS_PER_SHEET, remainingRows)
+                            )
                         }
+                    }
+                    totalRows = Math.addExact(totalRows, sheetRows)
+                    require(totalRows <= MAX_TOTAL_ROWS) {
+                        "Jumlah seluruh baris workbook backup melebihi batas."
                     }
                     val sheetBytes = sheetFile.length()
                     require(sheetBytes in 1..sheetLimit) {
@@ -140,7 +153,8 @@ class BackupWorkbookWriter(
         }
     }
 
-    private fun writeSheetXml(cursor: Cursor, output: OutputStream) {
+    private fun writeSheetXml(cursor: Cursor, output: OutputStream, maxRows: Int): Int {
+        require(maxRows > 0) { "Jumlah seluruh baris workbook backup melebihi batas." }
         val writer = BufferedWriter(OutputStreamWriter(output, Charsets.UTF_8))
         writer.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
         writer.append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>")
@@ -154,7 +168,9 @@ class BackupWorkbookWriter(
         writer.append("</row>")
         var row = 2
         while (cursor.moveToNext()) {
-            require(row <= MAX_ROWS_PER_SHEET) { "Jumlah baris sheet backup melebihi batas Excel." }
+            require(row <= minOf(MAX_ROWS_PER_SHEET, maxRows)) {
+                "Jumlah baris sheet backup melebihi batas Excel."
+            }
             writer.append("<row r=\"").append(row.toString()).append("\">")
             for (column in 0 until cursor.columnCount) {
                 val reference = "${columnName(column)}$row"
@@ -175,6 +191,7 @@ class BackupWorkbookWriter(
         }
         writer.append("</sheetData></worksheet>")
         writer.flush()
+        return row - 1
     }
 
     private fun inlineCell(column: Int, row: Int, value: String): String {
@@ -258,6 +275,7 @@ class BackupWorkbookWriter(
         private const val MAX_SHEET_BYTES = 8L * 1024L * 1024L
         private const val MAX_TOTAL_SHEET_BYTES = 31L * 1024L * 1024L
         private const val MAX_ROWS_PER_SHEET = 50_000
+        private const val MAX_TOTAL_ROWS = 50_000
         private const val MAX_COLUMNS_PER_SHEET = 64
     }
 
