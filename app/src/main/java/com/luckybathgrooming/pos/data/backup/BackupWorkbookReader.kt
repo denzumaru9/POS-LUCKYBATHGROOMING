@@ -42,7 +42,11 @@ class BackupWorkbookReader {
             }
             val infoEntry = zip.getEntry("xl/worksheets/sheet1.xml")
                 ?: throw IllegalArgumentException("Sheet BackupInfo tidak ditemukan.")
-            val infoSheet = zip.getInputStream(infoEntry).use { parseSheet(it) }
+            var totalParsedRows = 0
+            val infoSheet = zip.getInputStream(infoEntry).use {
+                parseSheet(it, MAX_TOTAL_ROWS - totalParsedRows)
+            }
+            totalParsedRows = Math.addExact(totalParsedRows, infoSheet.rows.size + 1)
             require(infoSheet.columns == listOf("formatVersion", "databaseVersion", "createdAtEpochMillis") &&
                 infoSheet.rows.size == 1) {
                 "Metadata BackupInfo tidak sesuai format LuckyPet POS."
@@ -72,7 +76,14 @@ class BackupWorkbookReader {
             order.drop(1).forEachIndexed { index, name ->
                 val entry = zip.getEntry("xl/worksheets/sheet${index + 2}.xml")
                     ?: throw IllegalArgumentException("Sheet $name tidak ditemukan.")
-                zip.getInputStream(entry).use { parsed[name] = parseSheet(it) }
+                val sheet = zip.getInputStream(entry).use {
+                    parseSheet(it, minOf(MAX_ROWS_PER_SHEET, MAX_TOTAL_ROWS - totalParsedRows))
+                }
+                totalParsedRows = Math.addExact(totalParsedRows, sheet.rows.size + 1)
+                require(totalParsedRows <= MAX_TOTAL_ROWS) {
+                    "Jumlah seluruh baris workbook backup melebihi batas memori aplikasi."
+                }
+                parsed[name] = sheet
             }
             if (databaseVersion == 21) {
                 parsed["Refunds"] = BackupSheet(
@@ -127,7 +138,8 @@ class BackupWorkbookReader {
         return names
     }
 
-    private fun parseSheet(input: java.io.InputStream): BackupSheet {
+    private fun parseSheet(input: java.io.InputStream, maxRows: Int): BackupSheet {
+        require(maxRows > 0) { "Jumlah seluruh baris workbook backup melebihi batas memori aplikasi." }
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
@@ -177,7 +189,7 @@ class BackupWorkbookReader {
                         val row = currentRow.orEmpty()
                         val maxColumn = row.keys.maxOrNull() ?: -1
                         rows += (0..maxColumn).map { row[it] }
-                        require(rows.size <= MAX_ROWS_PER_SHEET) {
+                        require(rows.size <= minOf(MAX_ROWS_PER_SHEET, maxRows)) {
                             "Jumlah baris pada sheet backup melebihi batas."
                         }
                         previousRowNumber = currentRowNumber ?: previousRowNumber
@@ -221,11 +233,12 @@ class BackupWorkbookReader {
 
     companion object {
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
-        private const val MAX_SHEET_BYTES = 40L * 1024L * 1024L
-        private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 150L * 1024L * 1024L
+        private const val MAX_SHEET_BYTES = 8L * 1024L * 1024L
+        private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 32L * 1024L * 1024L
         private const val MAX_COMPRESSION_RATIO = 100L
-        private const val MAX_ROWS_PER_SHEET = 250_000
-        private const val MAX_COLUMNS_PER_SHEET = 16_384
+        private const val MAX_ROWS_PER_SHEET = 50_000
+        private const val MAX_TOTAL_ROWS = 50_000
+        private const val MAX_COLUMNS_PER_SHEET = 64
         private const val MAX_ENTRY_NAME_LENGTH = 200
         private val CELL_REFERENCE = Regex("^([A-Z]{1,3})([1-9][0-9]*)$")
     }
