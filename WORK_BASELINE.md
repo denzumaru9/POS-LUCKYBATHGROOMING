@@ -8,7 +8,7 @@ Dokumen ini adalah patokan wajib sebelum setiap sesi pengerjaan LuckyPet POS. Ba
 - HEAD/checkpoint historis sebelum konsolidasi: `91ba6ed7e6989b37e5f62137500b957098c3a62e`; lihat bagian catatan terbaru untuk HEAD aktual.
 - Commit dokumentasi roadmap historis: `91ba6ed7e6989b37e5f62137500b957098c3a62e`; lihat catatan konsolidasi terbaru.
 - Jangan menganggap branch/HEAD tetap sama; selalu baca branch ref sebelum menulis.
-- Jangan merge, force-push, deploy, atau mengubah konfigurasi security kritis tanpa persetujuan eksplisit.
+- Pemilik memberi izin merge pada 2026-12-26; merge hanya setelah PR siap, sinkronisasi/conflict resolution selesai, dan tidak ada blocker yang diketahui. Force-push, deploy, serta perubahan security kritis tetap memerlukan persetujuan terpisah.
 
 ## Instruksi pemilik yang sedang berlaku
 - Prioritas: selesaikan struktur dan implementasi kode seluruh 12 tahap roadmap sebelum pengujian.
@@ -230,3 +230,32 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Koreksi audit baseline: alur permintaan refund Kasir sebenarnya sudah ada pada HEAD ini, bukan sekadar gap. `TransactionRefundRequestEntity.kt`, migrasi Room 22→23, DAO otorisasi pemohon Kasir dan approver Admin/Creator berbeda dari pemohon, repository approve/reject atomik, UI riwayat/aksi keputusan di `MainActivity.kt`, serta sheet `RefundRequests` pada backup/restore telah terhubung. Backup v21/v22 tetap membuat sheet kosong sintetis untuk kompatibilitas. Jangan mengulang implementasi modul tersebut; lanjutkan audit autentikasi ulang persetujuan dan integrasi sumber data.
 - PR #9 tetap Draft, base `main`, head `security/auth-audit-current-base`; pada pemeriksaan sesi ini PR masih `mergeable=false`, `mergeable_state=dirty`. Tidak dibuat merge commit, tidak merge, dan tidak force-push.
 - Tidak menjalankan test, build APK, CI, emulator, atau acceptance. Seluruh larangan pengujian tetap berlaku.
+
+
+## Pembaruan batch 2026-12-26 — reschedule reservasi dan aturan batch repository
+
+### Posisi GitHub sebelum/selama batch
+- Repository: `denzumaru9/POS-LUCKYBATHGROOMING`; branch kerja tetap `security/auth-audit-current-base`; satu-satunya PR terbuka adalah PR #9 menuju `main`.
+- HEAD setelah batch: `7182dc0cd05bb0dacc46290e0a1a2403201f01a8`.
+- PR #9 tetap Draft/Open, 145 changed files dan 836 commits pada head PR. Perbandingan `main...security/auth-audit-current-base` menunjukkan status `diverged`, 836 commit ahead dan 16 behind; merge base `84f64837332766dc012b07766e7a075a44fa68cb`. GitHub melaporkan `mergeable=false`; status check endpoint menunjukkan 0 status checks, bukan bukti CI hijau.
+- Pemilik secara eksplisit mengizinkan merge pada 2026-12-26. Izin ini dicatat, tetapi PR belum aman di-merge karena masih Draft dan branch divergen/tidak mergeable. Jangan force-push atau menganggap konflik terselesaikan. Lanjutkan implementasi dan rekonsiliasi branch secara terkendali sebelum merge.
+- Hanya PR #9 yang terbuka; jangan membuat PR kedua selama jalur konsolidasi ini masih aktif. Cakupan PR yang sudah ada mencakup lebih dari 10 task/domain: fondasi Android/auth, master data, katalog layanan, transaksi gabungan, pembayaran/refund, penitipan/reservasi, kalender, keuangan, inventory, payroll, dashboard/laporan, backup/restore, dan dokumentasi/roadmap.
+
+### Implementasi reschedule reservasi
+- File: `app/src/main/java/com/luckybathgrooming/pos/data/repository/BoardingReservationRepository.kt`, `data/local/BoardingReservationDao.kt`, dan `BoardingReservationScreen.kt`.
+- UI Admin/Creator sekarang mempratinjau estimasi nilai reservasi lama dan baru berdasarkan durasi billable 24 jam + ambang sisa 6 jam serta tarif snapshot saat reservasi dibuat; menampilkan perubahan nilai saat tanggal diedit.
+- Repository mengembalikan `BoardingReservationRescheduleQuote` (hari lama/baru, nilai lama/baru, delta). Perhitungan dan pembaruan tanggal kini berada dalam satu `database.withTransaction` agar quote/audit menggunakan snapshot reservasi yang sama dan tidak stale terhadap reschedule bersamaan.
+- DAO mencatat rentang tanggal baru, nilai lama/baru, dan delta dalam audit `BOARDING_RESERVATION_RESCHEDULED`; denial audit tetap disimpan karena pemeriksaan hasil DAO dilakukan setelah transaksi selesai.
+- UI secara eksplisit menyatakan pembayaran/DP, kredit, dan refund tidak disesuaikan otomatis. Model reservasi belum memiliki relasi pembayaran/DP; alur pencatatan keputusan pembayaran setelah reschedule tetap pekerjaan tersisa dan tidak boleh diasumsikan.
+- Tarif snapshot awal tidak berubah ketika tanggal diubah. Tidak ada migration/schema change.
+- Commit kode: `1874fb6be97af54c4905f0906b352913f182bbea` (quote repository), `e01634a56e8b190ae4386c2e16aa5e90bfd1cc29` (audit DAO), `1e5c94618bf4152540292cf7572c6c1d6dc8fa97` (preview UI), `6b11c0a789cbae4e8d8ff51711c74c406a652390` (atomic quote/update refinement).
+- Dokumentasi: `ROADMAP.md` mencatat preview/delta dan batas DP; `roadmap.txt` menyelaraskan status write-off yang sudah terintegrasi sebagai beban non-kas; `RULES.md` bagian 18 mencatat aturan batch 1.000 langkah, satu PR aktif, minimal 10 task, izin merge, dan larangan build/test sementara. Commit dokumentasi: `efd9d489efb0f9e30089b68ca41c6e2d951fb5e3`, `46587510b20b8add9ab917f704ff564b7555dc0c`, `6ad79391cfcb9dd9d1bb40e49255ae759f1929ae`, `7182dc0cd05bb0dacc46290e0a1a2403201f01a8`.
+
+### Audit status write-off
+- `InventoryDao.adjustStockAuthorized` already writes `WRITEOFF_OUT` movement, `InventoryRepository.adjustStock` atomically writes finance entry `STOCK_WRITEOFF` / `PENYESUAIAN_STOK`, and FinanceReportDao includes posted write-off in measured operating expense; FinanceReportScreen labels it as non-cash. UI already exposes Write-off and movement history. Do not duplicate this implementation.
+- Retur pemasok/pelanggan dan pembalikan HPP untuk barang yang benar-benar kembali masih belum dikerjakan karena perlakuan kas/refund dan stok belum cukup diputuskan. Jangan mengarangnya.
+
+### Batas validasi dan langkah berikutnya
+- Tidak menjalankan build APK, JVM tests, test lain, emulator, acceptance, atau CI. Tidak ada status check baru yang dibuat; 0 status checks tidak sama dengan CI lulus.
+- Langkah berikutnya: lanjut audit/implementasi domain yang belum lengkap; terutama integrasi relasi DP/pembayaran dengan perubahan tanggal penitipan hanya setelah aturan transaksi/refund dapat dipenuhi tanpa otomatis mengubah kredit/refund. Audit carry-forward upah dan keterlacakan komponen HPP/ongkos tanpa alokasi otomatis yang belum disetujui; audit laporan kas/finance serta backup restore; audit navigasi dan faktur/printer. Setelah PR siap, sinkronkan 16 commit main secara aman dan baru pertimbangkan merge.
+- Perintah `p/P` sekarang memberi satu batch hingga 1.000 langkah konkret; lanjutkan task independen sebanyak mungkin tanpa meminta `p` di tengah batch. Tetap satu PR aktif, minimal 10 task per PR selama CI tidak merah. Pemilik melarang build APK dan tes JVM sampai instruksi baru.
