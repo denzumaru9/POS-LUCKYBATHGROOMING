@@ -146,20 +146,22 @@ class AuthRepository(
         role: StaffRole,
         now: Long
     ): Long {
-        require(displayName.isNotBlank()) { "Nama petugas wajib diisi." }
-        val normalizedUsername = username.trim().lowercase()
-        require(normalizedUsername.matches(Regex("[a-z0-9._-]{3,32}"))) {
-            "Username 3-32 karakter: huruf kecil, angka, titik, garis bawah, atau strip."
-        }
-        require(password.size >= 10) { "Kata sandi minimal 10 karakter." }
-        require(password.any { it.isLetter() } && password.any { it.isDigit() }) {
-            "Kata sandi harus memuat huruf dan angka."
-        }
-        require(dao.findByUsername(normalizedUsername) == null) { "Username sudah digunakan." }
-        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
-        val hash = derive(password, salt)
-        return try {
-            dao.insert(
+        // Clear caller-owned password input even when validation, duplicate lookup,
+        // PBKDF2 derivation, or the database insert fails.
+        try {
+            require(displayName.isNotBlank()) { "Nama petugas wajib diisi." }
+            val normalizedUsername = username.trim().lowercase()
+            require(normalizedUsername.matches(Regex("[a-z0-9._-]{3,32}"))) {
+                "Username 3-32 karakter: huruf kecil, angka, titik, garis bawah, atau strip."
+            }
+            require(password.size >= 10) { "Kata sandi minimal 10 karakter." }
+            require(password.any { it.isLetter() } && password.any { it.isDigit() }) {
+                "Kata sandi harus memuat huruf dan angka."
+            }
+            require(dao.findByUsername(normalizedUsername) == null) { "Username sudah digunakan." }
+            val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+            val hash = derive(password, salt)
+            return dao.insert(
                 StaffUserEntity(
                     displayName = displayName.trim(),
                     username = normalizedUsername,
