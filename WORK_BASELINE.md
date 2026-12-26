@@ -315,3 +315,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 ### Checkpoint HEAD setelah batch
 - Branch `security/auth-audit-current-base` HEAD: `7395d0d409cbd231e4110097f2e74c1b56065c83` (baseline ini akan menjadi commit berikutnya).
 - PR #9 masih satu-satunya PR aktif, Draft/Open, 146 changed files, 854 commits ahead dan 16 behind main, GitHub mergeable=false. Pemilik sudah mengizinkan merge, tetapi branch belum siap; tidak ada merge/force-push dilakukan.
+
+
+### Guard kesiapan ekspor laporan (2026-12-26)
+- File: `FinanceReportScreen.kt`. Tombol ekspor CSV dan PDF kini nonaktif sampai periode laporan selesai dimuat (`rangeLabel` tersedia) dan proses refresh tidak sedang berjalan, sehingga file kosong/placeholder tidak bisa diekspor dari state awal.
+- Commit: `03d7e09c0613d5b84dbb04437fba228df1cfed38`.
+- HEAD sebelum update baseline: `03d7e09c0613d5b84dbb04437fba228df1cfed38`.
+- Tidak menjalankan tes, build, CI, emulator, acceptance, atau APK.
