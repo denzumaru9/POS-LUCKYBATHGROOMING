@@ -395,3 +395,13 @@ Nominal di atas adalah contoh perhitungan yang diberikan pemilik, bukan tarif gl
 8. Jika pengujian menemukan error, lakukan diagnosis, perbaikan terkelompok, lalu ulangi pengujian yang terdampak dan verifikasi akhir. Jangan menyatakan lulus berdasarkan build saja.
 9. Pengujian tidak dihapus, tidak dianggap opsional, dan tidak boleh ditunda melewati keputusan rilis. Aplikasi tidak dinyatakan siap rilis sebelum pengujian relevan dan acceptance akhir lulus serta bukti/statusnya dilaporkan.
 10. Workflow ini mengatur frekuensi dan pengelompokan pengujian; tidak mengubah aturan bisnis, keamanan, Definition of Done, atau kewajiban persetujuan yang sudah tercantum dalam RULES.md.
+
+
+## 18. Batch pengerjaan repository (instruksi pemilik 2026-12-26)
+1. Setiap perintah `p/P` memberi izin satu batch kerja aktif hingga 1.000 langkah konkret; lanjutkan sebanyak mungkin pekerjaan yang aman dan independen dalam giliran tersebut. Jangan berhenti setelah 10 langkah dan jangan meminta perintah `p` lagi di tengah batch.
+2. Jika satu langkah terhambat, catat hambatannya lalu lanjutkan tugas lain yang tidak bergantung pada langkah tersebut.
+3. Maksimal satu Pull Request aktif untuk pekerjaan LuckyPet POS. Satu PR harus mengelompokkan minimal 10 task konkret selama CI tidak merah; jika CI merah, PR boleh memuat task lebih sedikit untuk memperbaiki blocker.
+4. Pemilik telah memberikan izin merge. Merge hanya setelah cakupan PR siap, konflik terselesaikan, tidak ada CI merah yang diketahui, dan tidak ada perubahan berisiko/aturan bisnis yang belum disetujui. Izin ini tidak mengizinkan force-push atau perubahan security kritis secara otomatis.
+5. Sampai ada instruksi baru, jangan build APK, jangan jalankan tes JVM, dan jangan menjalankan tes/CI lain. Pemeriksaan source secara statis diperbolehkan.
+6. Jangan mengklaim task, PR, merge, atau acceptance selesai tanpa bukti GitHub/source yang sesuai. Jangan mengaku bekerja di latar belakang setelah giliran aktif berakhir.
+7. Baca `WORK_BASELINE.md`, `RULES.md`, `roadmap.txt`, dan bagian relevan `ROADMAP.md` sebelum setiap batch; perbarui baseline setelah perubahan kode nyata.
