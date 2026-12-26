@@ -65,7 +65,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 
 ## Tahap 6 — Modul item penitipan
 - Reservasi masa depan telah memiliki entity Room, DAO, repository, dan layar lokal; validasi bentrok tanggal per kucing, kapasitas kamar per rentang waktu, snapshot tarif, audit, pembatalan Admin/Creator, dan konversi reservasi ke check-in telah dihubungkan.
-- Reservasi aktif ditampilkan pada kalender bulanan bersama jadwal stay. Perubahan jadwal/reschedule, deposit/DP reservasi, dan verifikasi acceptance masih tersisa.
+- Reservasi aktif ditampilkan pada kalender bulanan bersama jadwal stay. Reschedule Admin/Creator mempratinjau nilai lama/baru berdasarkan tarif snapshot dan durasi 24 jam + ambang 6 jam; selisih nilai masuk audit bersama tanggal baru. Pembayaran/DP reservasi belum memiliki relasi tersimpan, sehingga tidak ada penyesuaian/refund otomatis; keputusan pembayaran setelah perubahan jadwal tetap perlu alur transaksi dan audit tersendiri. Acceptance masih ditunda.
 - Check-in, perubahan jadwal, checkout, dan pembatalan stay.
 - Pilih tipe kamar dan validasi kapasitas/bentrok.
 - Hitung durasi sejak timestamp check-in: setiap 24 jam penuh adalah satu hari tagihan; sisa 6 jam atau lebih menambah satu hari tagihan, sedangkan sisa kurang dari 6 jam tidak menambah hari. Validasi kapasitas kamar yang dapat diatur Admin.
