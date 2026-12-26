@@ -130,22 +130,21 @@ class BackupWorkbookRepository(
     private suspend fun process(job: BackupJobEntity, uri: Uri): Boolean = exportMutex.withLock {
         val latest = jobs.getById(job.stableJobId) ?: return@withLock false
         if (latest.status == "COMPLETED") return@withLock true
-        val now = System.currentTimeMillis()
         try {
             writer.write(uri)
-            jobs.updateStatus(job.stableJobId, "COMPLETED", "", now, now)
-            true
+            val completedAt = System.currentTimeMillis()
+            jobs.updateStatus(job.stableJobId, "COMPLETED", "", completedAt, completedAt) == 1
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            val failedAt = System.currentTimeMillis()
             jobs.updateStatus(
                 job.stableJobId,
                 "RETRY",
                 (error.message ?: error.javaClass.simpleName).take(500),
-                now,
+                failedAt,
                 null
-            )
-            false
+            ) == 1
         }
     }
 
