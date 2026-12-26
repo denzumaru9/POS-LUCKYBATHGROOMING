@@ -296,3 +296,11 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Sebelumnya `DashboardScreen` tetap mengumpulkan `observeDashboardDailySummary` untuk semua role, walaupun angka finansial disembunyikan pada role KARYAWAN. Kini Flow Room hanya dibuat/dikumpulkan ketika `showFinancials == true`; KARYAWAN menerima ringkasan nol dan label terbatas tanpa query ke tabel ringkasan transaksi.
 - Commit kode: `9947f532b29d1c2078365ea7a3bace8718e994fc`; dokumentasi roadmap: `1cd8ac828216fd378534575c0d95362193d83bf1`.
 - Tidak menjalankan tes, build, CI, emulator, atau APK.
+
+
+### Ekspor laporan keuangan PDF offline (2026-12-26)
+- File baru: `app/src/main/java/com/luckybathgrooming/pos/FinanceReportPdfExport.kt`; integrasi UI: `FinanceReportScreen.kt`.
+- Admin/Creator kini dapat menyimpan laporan kas/keuangan sebagai PDF melalui Storage Access Framework, selain CSV yang sudah ada. Writer memakai `PdfDocument`, membuat halaman A4 tambahan saat isi melewati batas halaman, membungkus teks, dan menulis file ke URI lokal yang dipilih pengguna.
+- PDF mencakup tagihan dan nilai bill berdasarkan tanggal dibuat, snapshot HPP, refund, beban terposting + write-off, penerimaan dan arus kas, modal, kasbon, pembayaran upah, akrual payroll, penerimaan/refund per metode, buku kas per jenis/status, serta catatan bahwa laporan bukan laba-rugi final.
+- Tidak ada server/cloud dan tidak ada perubahan skema. Commit kode: `c609b6699caaf32f784b89d48b51f82c31697fd8` (writer PDF), `1482e22224bb2c9e29ba05a4be50d97aee7e9434` (integrasi screen). Dokumentasi: `15a5f59ff6c39f531bb1c949fa955d1c9e0324ec` dan `6922766fa0cc87ab68df9513e5ba69f73fc04bf5`.
+- Tidak menjalankan tes, build, CI, emulator, acceptance, atau APK. Perlu verifikasi hasil PDF multi-halaman dan SAF pada tahap pengujian yang diizinkan.
