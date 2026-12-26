@@ -187,6 +187,24 @@ fun FinanceReportScreen(
             netCashMovement = netCashMovement,
             enabled = !loading
         )
+        FinanceReportPdfExportButton(
+            periodLabel = rangeLabel,
+            billing = billing,
+            profitLoss = profitLoss,
+            receipts = receipts,
+            refunds = refunds,
+            wagePayoutsPaid = wagePayoutsPaid,
+            advancesIssued = advancesIssued,
+            advanceRepaymentsReceived = advanceRepaymentsReceived,
+            entries = entries,
+            totalReceipt = totalReceipt,
+            postedExpense = postedExpense,
+            pendingExpense = pendingExpense,
+            capitalIn = capitalIn,
+            capitalOut = capitalOut,
+            netCashMovement = netCashMovement,
+            enabled = !loading
+        )
     }
 }
 
