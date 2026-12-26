@@ -267,3 +267,11 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Urutan penutupan mengikuti prioritas layar yang sedang dirender pada tab Lainnya; tidak mengubah role, hak akses, atau navigasi dashboard.
 - Commit: `c449023a4ffc8883c39893db789f7c6ce9c95e30`.
 - Tidak menjalankan build, tes JVM, tes lain, CI, emulator, atau APK.
+
+
+### Perbaikan sumber data akrual payroll laporan keuangan (2026-12-26)
+- File: `app/src/main/java/com/luckybathgrooming/pos/data/local/FinanceReportDao.kt`.
+- Audit statis menemukan `ProfitLossSummary` dan `FinanceReportScreen` memiliki field `wageAccrual` dan `manualHppPayroll`, tetapi query `revenueAndHpp` sebelumnya tidak memilih kolom tersebut. Akibatnya dua rincian payroll yang ditampilkan berpotensi selalu nol/tidak terpetakan.
+- Query sekarang menambahkan scalar subquery terpisah (tidak ikut join transaksi/baris bill): `wageAccrual` menjumlah `UPAH_HARIAN`, `ONGKOS_ANTAR_JEMPUT`, `PENYESUAIAN`; `manualHppPayroll` menjumlah `HPP_GROOMING` dan `HPP_PENITIPAN`, masing-masing berdasarkan rentang `occurredAtEpochMillis`. Komponen manual HPP tetap ditampilkan sebagai referensi dan tidak dimasukkan otomatis ke laporan laba-rugi.
+- Commit: `7bf075deced1023a2a0eec96cb6edad642554044`.
+- Tidak menjalankan test, build, CI, emulator, acceptance, atau APK. Perlu verifikasi Room query/JVM pada tahap pengujian setelah diizinkan.
