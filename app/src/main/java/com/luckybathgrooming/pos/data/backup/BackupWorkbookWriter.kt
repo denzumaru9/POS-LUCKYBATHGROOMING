@@ -17,11 +17,38 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.UUID
+import java.io.FilterOutputStream
 
 /**
  * Writes a standards-compliant XLSX workbook directly from a consistent local SQLite snapshot.
  * Authentication hashes/salts are intentionally excluded from exported business workbooks.
  */
+
+private class LimitedOutputStream(
+    output: java.io.OutputStream,
+    private val maxBytes: Long
+) : FilterOutputStream(output) {
+    private var written = 0L
+
+    override fun write(value: Int) {
+        require(written < maxBytes) { "Ukuran output backup melebihi batas." }
+        out.write(value)
+        written++
+    }
+
+    override fun write(buffer: ByteArray, offset: Int, length: Int) {
+        require(offset >= 0 && length >= 0 && offset <= buffer.size - length) {
+            "Rentang buffer output backup tidak valid."
+        }
+        require(length.toLong() <= maxBytes - written) {
+            "Ukuran output backup melebihi batas."
+        }
+        out.write(buffer, offset, length)
+        written += length.toLong()
+    }
+}
+
 class BackupWorkbookWriter(
     private val context: Context,
     private val database: PosDatabase
@@ -61,6 +88,7 @@ class BackupWorkbookWriter(
         val temporaryFile = File(workDirectory, "workbook.xlsx")
         val sheetFiles = mutableListOf<File>()
         try {
+            var totalSheetBytes = 0L
             database.withTransaction {
                 val sqlite = database.openHelper.readableDatabase
                 tableRows.forEachIndexed { index, entry ->
@@ -68,24 +96,27 @@ class BackupWorkbookWriter(
                     val query = entry.value
                         .replace("__NOW__", System.currentTimeMillis().toString())
                         .replace("__DB_VERSION__", POS_DATABASE_VERSION.toString())
-                    sqlite.query(query).use { cursor ->
-                        FileOutputStream(sheetFile).use { output -> writeSheetXml(cursor, output) }
+                    val remainingTotalBytes = MAX_TOTAL_SHEET_BYTES - totalSheetBytes
+                    require(remainingTotalBytes > 0L) {
+                        "Ukuran seluruh sheet backup melebihi batas."
                     }
-                    require(sheetFile.length() in 1..MAX_SHEET_BYTES) {
+                    val sheetLimit = minOf(MAX_SHEET_BYTES, remainingTotalBytes)
+                    sqlite.query(query).use { cursor ->
+                        FileOutputStream(sheetFile).use { output ->
+                            writeSheetXml(cursor, LimitedOutputStream(output, sheetLimit))
+                        }
+                    }
+                    val sheetBytes = sheetFile.length()
+                    require(sheetBytes in 1..sheetLimit) {
                         "Sheet ${entry.key} melebihi batas ukuran backup."
                     }
+                    totalSheetBytes = Math.addExact(totalSheetBytes, sheetBytes)
                     sheetFiles += sheetFile
                 }
             }
 
-            val totalSheetBytes = sheetFiles.fold(0L) { total, file ->
-                Math.addExact(total, file.length())
-            }
-            require(totalSheetBytes <= MAX_TOTAL_SHEET_BYTES) {
-                "Ukuran seluruh sheet backup melebihi batas."
-            }
             FileOutputStream(temporaryFile).use { file ->
-                ZipOutputStream(BufferedOutputStream(file)).use { zip ->
+                ZipOutputStream(BufferedOutputStream(LimitedOutputStream(file, MAX_ARCHIVE_BYTES))).use { zip ->
                     addText(zip, "[Content_Types].xml", contentTypes(tableRows.size))
                     addText(zip, "_rels/.rels", rootRelationships())
                     addText(zip, "xl/workbook.xml", workbookXml(tableRows))
@@ -111,12 +142,12 @@ class BackupWorkbookWriter(
 
     private fun writeSheetXml(cursor: Cursor, output: OutputStream) {
         val writer = BufferedWriter(OutputStreamWriter(output, Charsets.UTF_8))
-        writer.append("<?xml version=\\"1.0\\" encoding=\\"UTF-8\\" standalone=\\"yes\\"?>")
-        writer.append("<worksheet xmlns=\\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\\"><sheetData>")
+        writer.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
+        writer.append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>")
         require(cursor.columnCount in 1..MAX_COLUMNS_PER_SHEET) {
             "Jumlah kolom sheet backup tidak valid."
         }
-        writer.append("<row r=\\"1\\">")
+        writer.append("<row r=\"1\">")
         for (column in 0 until cursor.columnCount) {
             writer.append(inlineCell(column, 1, cursor.getColumnName(column)))
         }
@@ -124,13 +155,13 @@ class BackupWorkbookWriter(
         var row = 2
         while (cursor.moveToNext()) {
             require(row <= MAX_ROWS_PER_SHEET) { "Jumlah baris sheet backup melebihi batas Excel." }
-            writer.append("<row r=\\"").append(row.toString()).append("\\">")
+            writer.append("<row r=\"").append(row.toString()).append("\">")
             for (column in 0 until cursor.columnCount) {
                 val reference = "${columnName(column)}$row"
                 when (cursor.getType(column)) {
                     Cursor.FIELD_TYPE_NULL -> Unit
-                    Cursor.FIELD_TYPE_INTEGER -> writer.append("<c r=\\"$reference\\"><v>${cursor.getLong(column)}</v></c>")
-                    Cursor.FIELD_TYPE_FLOAT -> writer.append("<c r=\\"$reference\\"><v>${cursor.getDouble(column)}</v></c>")
+                    Cursor.FIELD_TYPE_INTEGER -> writer.append("<c r=\"$reference\"><v>${cursor.getLong(column)}</v></c>")
+                    Cursor.FIELD_TYPE_FLOAT -> writer.append("<c r=\"$reference\"><v>${cursor.getDouble(column)}</v></c>")
                     Cursor.FIELD_TYPE_BLOB -> writer.append(inlineCell(column, row, Base64.encodeToString(cursor.getBlob(column), Base64.NO_WRAP)))
                     else -> writer.append(inlineCell(column, row, cursor.getString(column).orEmpty()))
                 }
