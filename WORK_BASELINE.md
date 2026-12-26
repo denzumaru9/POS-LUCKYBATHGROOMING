@@ -348,3 +348,10 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Baseline commit sebelumnya: `c1005aa755526b6a18b27c1cdab3edd6721e8df0`; PR #9 head terverifikasi `c1005aa755526b6a18b27c1cdab3edd6721e8df0` saat pemeriksaan akhir.
 - PR #9 Open/Draft, 146 changed files, 872 commits; GitHub mergeable=false dan compare branch masih divergen dari `main` (872 ahead, 16 behind pada pemeriksaan akhir).
 - Hanya PR #9 yang terbuka. Tidak merge, tidak force-push, tidak menjalankan tes/build/CI/APK.
+
+
+## Sinkronisasi PR #9 dengan main — 2026-12-26
+- Main `76559881d2e5748e8ae666aa6fda66de2e252452` digabung ke branch `security/auth-audit-current-base` melalui merge commit `3b07ddc9a20739c3d142f40b9144facf0c414f66` dengan parent branch sebelumnya `77a9584c4fbe51b5df1ad90d08cbbd7e4c666106` dan main. Ref diperbarui fast-forward/non-force dengan expected SHA; tidak ada force-push.
+- Tree merge mempertahankan 146 file perubahan PR. Untuk file yang berubah di kedua sisi, versi branch dipertahankan karena memuat aturan implementasi terbaru dan workflow validasi manual tanpa trigger push/pull_request; konten customer-kucing, payroll, serta alur terkait sudah terkonsolidasi pada dokumen branch.
+- Pemeriksaan pasca-merge sebelum pembaruan baseline: compare main...branch `ahead`, ahead 874, behind 0; GitHub PR mergeable=true, state=clean. Status final harus dibaca ulang setelah baseline commit.
+- Tidak menjalankan test, build APK, JVM, CI, emulator, atau acceptance.
