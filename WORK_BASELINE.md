@@ -403,3 +403,13 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - `BackupManagementScreen.kt` tidak lagi menelan kegagalan `takePersistableUriPermission` pada pemilih workbook sumber. URI hanya diterima setelah izin baca persisten benar-benar tercatat; jika gagal, sumber dibatalkan dan pesan kesalahan ditampilkan.
 - Ini mencegah UI menganggap file sumber siap dipulihkan padahal akses dapat hilang saat proses aplikasi dibuat ulang. Commit: `2d593e0a6a9d68460115fe47801533dfa9964e10`.
 - Belum ada pengujian SAF/runtime; kontrak provider tetap perlu diverifikasi pada tahap acceptance.
+
+
+## Status PR #10 — hardening backup/restore (2026-12-26)
+
+- Satu-satunya PR aktif saat ini: [PR #10](https://github.com/denzumaru9/POS-LUCKYBATHGROOMING/pull/10), Draft/Open, base `main`, head `hardening/backup-restore-input-guardrails`.
+- HEAD terakhir sebelum catatan baseline ini: `f633c5e2611bd31ae096b0e3dd5e32747c765d52`; PR memuat 16 commit, 8 file berubah, 271 additions / 76 deletions. Daftar task PR berisi 19 task konkret.
+- GitHub melaporkan PR mergeable=true pada pembacaan terakhir. Status endpoint untuk HEAD terakhir belum memiliki status checks; tidak ada workflow run baru untuk HEAD tersebut. Ini bukan bukti CI lulus.
+- PR tetap Draft dan belum merge. Tidak ada build APK, tes JVM, tes lain, CI, emulator, atau acceptance dijalankan. Jangan merge sebelum checkpoint validasi diizinkan dan kesiapan PR dikonfirmasi.
+- Risiko tersisa: writer masih menyalin arsip final ke URI SAF yang dipilih secara langsung; kegagalan provider pada tahap copy dapat meninggalkan dokumen tujuan parsial. Audit lifecycle antrean backup, pemetaan referensi akun restore, dan integritas relasi/FK masih perlu dilanjutkan. Uji file XLSX nyata dan restore end-to-end tetap ditunda.
+- Batas kerja selanjutnya: lanjutkan audit statis pada backup job lifecycle, restore mapping/FK, dan data integrity. Pertahankan hanya PR #10 aktif; jangan membuka PR paralel.
