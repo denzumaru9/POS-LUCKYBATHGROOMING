@@ -81,7 +81,7 @@ class BackupWorkbookRestorer(
     )
 
     private val userReferenceColumns = setOf(
-        "actorUserId", "createdByUserId", "approvedByUserId",
+        "actorUserId", "subjectUserId", "createdByUserId", "approvedByUserId",
         "recordedByUserId", "updatedByUserId", "checkedOutByUserId", "requestedByUserId", "decidedByUserId"
     )
 
@@ -224,14 +224,27 @@ class BackupWorkbookRestorer(
         }
         val current = mutableMapOf<String, Long>()
         database.openHelper.readableDatabase.query("SELECT userId, username FROM staff_users").use { cursor ->
-            while (cursor.moveToNext()) current[cursor.getString(1)] = cursor.getLong(0)
+            while (cursor.moveToNext()) {
+                val username = cursor.getString(1)
+                require(username.isNotBlank() && current.put(username, cursor.getLong(0)) == null) {
+                    "Direktori akun pada database saat ini tidak konsisten."
+                }
+            }
         }
-        directory.rows.mapNotNull { row ->
-            val oldId = row["userId"]?.toLongOrNull() ?: return@mapNotNull null
-            val username = row["username"] ?: return@mapNotNull null
-            val newId = current[username]
-            if (newId == null) null else oldId to newId
-        }.toMap()
+        val oldIds = mutableSetOf<Long>()
+        val usernames = mutableSetOf<String>()
+        val result = linkedMapOf<Long, Long>()
+        directory.rows.forEach { row ->
+            val oldId = row["userId"]?.toLongOrNull()
+                ?: throw IllegalArgumentException("ID akun pada StaffDirectory tidak valid.")
+            val username = row["username"]?.takeIf(String::isNotBlank)
+                ?: throw IllegalArgumentException("Username pada StaffDirectory tidak valid.")
+            require(oldId > 0L && oldIds.add(oldId) && usernames.add(username)) {
+                "StaffDirectory berisi ID atau username duplikat."
+            }
+            current[username]?.let { newId -> result[oldId] = newId }
+        }
+        result
     }
 
     private suspend fun validateColumns(snapshot: BackupWorkbookSnapshot) = withContext(Dispatchers.IO) {
