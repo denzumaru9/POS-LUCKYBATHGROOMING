@@ -185,7 +185,7 @@ fun FinanceReportScreen(
             capitalIn = capitalIn,
             capitalOut = capitalOut,
             netCashMovement = netCashMovement,
-            enabled = !loading
+            enabled = !loading && rangeLabel.isNotBlank()
         )
         FinanceReportPdfExportButton(
             periodLabel = rangeLabel,
@@ -203,7 +203,7 @@ fun FinanceReportScreen(
             capitalIn = capitalIn,
             capitalOut = capitalOut,
             netCashMovement = netCashMovement,
-            enabled = !loading
+            enabled = !loading && rangeLabel.isNotBlank()
         )
     }
 }
