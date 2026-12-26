@@ -228,15 +228,18 @@ fun BackupManagementScreen(
                                         actor, source, preRestore, restorePassword.toCharArray(),
                                         System.currentTimeMillis()
                                     )
+                                    var backupQueued = true
                                     try {
                                         repository.enqueueAfterMutation("RESTORE", restoredRows.toLong())
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: Exception) {
-                                        message = "Restore selesai, tetapi antrean backup setelah restore belum tersimpan."
+                                        backupQueued = false
                                     }
-                                    if (message.isBlank()) {
-                                        message = "Restore selesai. $restoredRows baris data dipulihkan."
+                                    message = if (backupQueued) {
+                                        "Restore selesai. $restoredRows baris data dipulihkan."
+                                    } else {
+                                        "Restore selesai, tetapi antrean backup setelah restore belum tersimpan."
                                     }
                                     restorePassword = ""
                                     onRestoreCompleted()
