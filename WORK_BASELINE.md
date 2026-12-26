@@ -304,3 +304,14 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - PDF mencakup tagihan dan nilai bill berdasarkan tanggal dibuat, snapshot HPP, refund, beban terposting + write-off, penerimaan dan arus kas, modal, kasbon, pembayaran upah, akrual payroll, penerimaan/refund per metode, buku kas per jenis/status, serta catatan bahwa laporan bukan laba-rugi final.
 - Tidak ada server/cloud dan tidak ada perubahan skema. Commit kode: `c609b6699caaf32f784b89d48b51f82c31697fd8` (writer PDF), `1482e22224bb2c9e29ba05a4be50d97aee7e9434` (integrasi screen). Dokumentasi: `15a5f59ff6c39f531bb1c949fa955d1c9e0324ec` dan `6922766fa0cc87ab68df9513e5ba69f73fc04bf5`.
 - Tidak menjalankan tes, build, CI, emulator, acceptance, atau APK. Perlu verifikasi hasil PDF multi-halaman dan SAF pada tahap pengujian yang diizinkan.
+
+
+### Pratinjau faktur sebelum cetak (2026-12-26)
+- File: `app/src/main/java/com/luckybathgrooming/pos/InvoicePdfExport.kt`; dokumentasi: `ROADMAP.md`.
+- Aksi cetak sekarang membuka dialog pratinjau terlebih dahulu. Dialog memuat profil usaha (nama/alamat/kontak bila tersedia), customer, tanggal dan nomor faktur, setiap item beserta kode/qty/satuan/harga/subtotal, kucing terkait, pembayaran masuk, refund, pembayaran bersih, sisa tagihan, dan status. Cetak baru dimulai setelah pengguna menekan `Lanjut cetak`; pengguna dapat menutup pratinjau tanpa mencetak. Simpan PDF tetap tersedia sebagai aksi terpisah.
+- Commits: `7b50d37fd217cbf1c0d229c97ee5c4ee13f74d6d` (dialog preview), `5df2d6449769c017a833bc6d4482152d98650c0a` (rincian profil/item), `7395d0d409cbd231e4110097f2e74c1b56065c83` (roadmap).
+- Tidak menjalankan tes, build, CI, emulator, atau APK; preview/cetak belum diverifikasi pada perangkat atau printer fisik.
+
+### Checkpoint HEAD setelah batch
+- Branch `security/auth-audit-current-base` HEAD: `7395d0d409cbd231e4110097f2e74c1b56065c83` (baseline ini akan menjadi commit berikutnya).
+- PR #9 masih satu-satunya PR aktif, Draft/Open, 146 changed files, 854 commits ahead dan 16 behind main, GitHub mergeable=false. Pemilik sudah mengizinkan merge, tetapi branch belum siap; tidak ada merge/force-push dilakukan.
