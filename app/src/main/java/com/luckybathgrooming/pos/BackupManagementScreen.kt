@@ -36,6 +36,7 @@ import com.luckybathgrooming.pos.data.backup.BackupWorkbookRestorer
 import com.luckybathgrooming.pos.security.AuthenticatedUser
 import com.luckybathgrooming.pos.security.StaffRole
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,6 +105,8 @@ fun BackupManagementScreen(
                         val complete = repository.retryPending()
                         message = if (complete) "Workbook tujuan disimpan. Antrean backup diproses."
                             else "Sebagian ekspor gagal. Retry otomatis telah dijadwalkan."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (error: Exception) {
                         message = error.message ?: "Gagal memproses antrean backup."
                     } finally {
@@ -124,6 +127,8 @@ fun BackupManagementScreen(
                 action()
                 message = "Permintaan backup selesai diproses."
                 destinationName = repository.destinationName()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 message = error.message ?: "Backup gagal."
             } finally {
@@ -227,6 +232,9 @@ fun BackupManagementScreen(
                                     message = "Restore selesai. $restoredRows baris data dipulihkan."
                                     restorePassword = ""
                                     onRestoreCompleted()
+                                } catch (cancelled: CancellationException) {
+                                    restorePassword = ""
+                                    throw cancelled
                                 } catch (error: Exception) {
                                     message = error.message ?: "Restore gagal; transaksi pemulihan dibatalkan."
                                     restorePassword = ""
