@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.luckybathgrooming.pos.data.local.BoardingReservationEntity
 import com.luckybathgrooming.pos.data.repository.BoardingClass
 import com.luckybathgrooming.pos.data.repository.BoardingReservationRepository
+import com.luckybathgrooming.pos.domain.BoardingDurationCalculator
 import com.luckybathgrooming.pos.data.repository.BoardingRoomRepository
 import com.luckybathgrooming.pos.data.repository.CustomerCatRepository
 import com.luckybathgrooming.pos.security.AuthenticatedUser
@@ -155,8 +156,15 @@ fun BoardingReservationScreen(
                         message = try {
                             val start = LocalDate.parse(newStart.trim(), dateFormatter).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                             val end = LocalDate.parse(newEnd.trim(), dateFormatter).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                            reservationRepository.reschedule(actor, reservation.reservationId, start, end, System.currentTimeMillis())
-                            "Jadwal reservasi #${reservation.reservationId} diperbarui. Tarif snapshot tetap dipertahankan."
+                            val quote = reservationRepository.reschedule(
+                                actor, reservation.reservationId, start, end, System.currentTimeMillis()
+                            )
+                            val changeLabel = when {
+                                quote.differenceRupiah > 0L -> "nilai reservasi bertambah"
+                                quote.differenceRupiah < 0L -> "nilai reservasi berkurang"
+                                else -> "nilai reservasi tetap"
+                            }
+                            "Jadwal #${reservation.reservationId} diperbarui: Rp${quote.previousTotalRupiah} → Rp${quote.newTotalRupiah} ($changeLabel, selisih Rp${kotlin.math.abs(quote.differenceRupiah)}). Tidak ada pembayaran, kredit, atau refund otomatis."
                         } catch (_: DateTimeParseException) {
                             "Format tanggal harus YYYY-MM-DD."
                         } catch (error: Exception) {
@@ -216,7 +224,37 @@ private fun ReservationCard(
             if (canReschedule) {
                 OutlinedTextField(editedStart, { editedStart = it }, label = { Text("Tanggal mulai baru (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(editedEnd, { editedEnd = it }, label = { Text("Tanggal selesai baru (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                TextButton(onClick = { onReschedule(editedStart, editedEnd) }) { Text("Simpan perubahan jadwal") }
+                val reschedulePreview = remember(editedStart, editedEnd, reservation.dailyRateSnapshotRupiah) {
+                    runCatching {
+                        val start = LocalDate.parse(editedStart.trim()).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        val end = LocalDate.parse(editedEnd.trim()).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        val days = BoardingDurationCalculator.billableDays(start, end)
+                        Math.multiplyExact(days, reservation.dailyRateSnapshotRupiah)
+                    }.getOrNull()
+                }
+                val originalTotal = remember(reservation.reservationId, reservation.startAtEpochMillis, reservation.endAtEpochMillis) {
+                    val days = BoardingDurationCalculator.billableDays(
+                        reservation.startAtEpochMillis, reservation.endAtEpochMillis
+                    )
+                    Math.multiplyExact(days, reservation.dailyRateSnapshotRupiah)
+                }
+                if (reschedulePreview != null) {
+                    val delta = reschedulePreview - originalTotal
+                    Text("Estimasi lama: Rp$originalTotal • estimasi baru: Rp$reschedulePreview")
+                    Text(
+                        when {
+                            delta > 0L -> "Nilai bertambah Rp$delta"
+                            delta < 0L -> "Nilai berkurang Rp${kotlin.math.abs(delta)}"
+                            else -> "Tidak ada perubahan nilai"
+                        }
+                    )
+                    Text("Perhitungan memakai tarif snapshot reservasi. Pembayaran/DP tidak disesuaikan otomatis.")
+                } else {
+                    Text("Masukkan rentang tanggal valid untuk melihat estimasi perubahan.")
+                }
+                TextButton(onClick = { onReschedule(editedStart, editedEnd) }, enabled = reschedulePreview != null) {
+                    Text("Simpan perubahan jadwal")
+                }
             }
             if (canCheckIn) TextButton(onClick = onCheckIn) { Text("Check-in dari reservasi") }
             if (canCancel) TextButton(onClick = onCancel) { Text("Batalkan reservasi") }
