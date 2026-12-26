@@ -259,3 +259,11 @@ Periksa ulang source pada HEAD terkini sebelum melanjutkan; daftar berikut catat
 - Tidak menjalankan build APK, JVM tests, test lain, emulator, acceptance, atau CI. Tidak ada status check baru yang dibuat; 0 status checks tidak sama dengan CI lulus.
 - Langkah berikutnya: lanjut audit/implementasi domain yang belum lengkap; terutama integrasi relasi DP/pembayaran dengan perubahan tanggal penitipan hanya setelah aturan transaksi/refund dapat dipenuhi tanpa otomatis mengubah kredit/refund. Audit carry-forward upah dan keterlacakan komponen HPP/ongkos tanpa alokasi otomatis yang belum disetujui; audit laporan kas/finance serta backup restore; audit navigasi dan faktur/printer. Setelah PR siap, sinkronkan 16 commit main secara aman dan baru pertimbangkan merge.
 - Perintah `p/P` sekarang memberi satu batch hingga 1.000 langkah konkret; lanjutkan task independen sebanyak mungkin tanpa meminta `p` di tengah batch. Tetap satu PR aktif, minimal 10 task per PR selama CI tidak merah. Pemilik melarang build APK dan tes JVM sampai instruksi baru.
+
+
+### Perbaikan navigasi Android — system Back (2026-12-26)
+- File: `app/src/main/java/com/luckybathgrooming/pos/MainActivity.kt`.
+- Menambahkan `BackHandler` pada root navigasi: tombol Back sistem menutup modul yang sedang terbuka terlebih dahulu; jika tidak ada modul terbuka dan pengguna berada di tab selain Beranda, kembali ke Beranda. Pada Beranda, handler nonaktif sehingga perilaku keluar aplikasi bawaan tetap berlaku.
+- Urutan penutupan mengikuti prioritas layar yang sedang dirender pada tab Lainnya; tidak mengubah role, hak akses, atau navigasi dashboard.
+- Commit: `c449023a4ffc8883c39893db789f7c6ce9c95e30`.
+- Tidak menjalankan build, tes JVM, tes lain, CI, emulator, atau APK.
