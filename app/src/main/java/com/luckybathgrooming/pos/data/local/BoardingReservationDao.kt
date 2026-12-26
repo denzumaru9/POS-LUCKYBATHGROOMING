@@ -76,6 +76,9 @@ interface BoardingReservationDao {
         reservationId: Long,
         newStartAt: Long,
         newEndAt: Long,
+        previousTotalRupiah: Long,
+        newTotalRupiah: Long,
+        differenceRupiah: Long,
         audit: AuditEventEntity
     ): Boolean {
         val reservation = getById(reservationId)
@@ -102,7 +105,7 @@ interface BoardingReservationDao {
                 details = "reservationId=$reservationId; start=$newStartAt; end=$newEndAt".take(240)))
             return false
         }
-        insertAudit(audit.copy(details = "reservationId=$reservationId; start=$newStartAt; end=$newEndAt".take(240)))
+        insertAudit(audit.copy(details = "reservationId=$reservationId; start=$newStartAt; end=$newEndAt; previousTotal=$previousTotalRupiah; newTotal=$newTotalRupiah; delta=$differenceRupiah".take(240)))
         return true
     }
 
