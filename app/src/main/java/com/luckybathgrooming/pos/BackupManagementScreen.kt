@@ -91,7 +91,7 @@ fun BackupManagementScreen(
                 message = ""
             } catch (error: Exception) {
                 restoreSource = null
-                if (previousSource != null && previousSource != uri) {
+                if (previousSource != null) {
                     runCatching {
                         context.contentResolver.releasePersistableUriPermission(
                             previousSource,
