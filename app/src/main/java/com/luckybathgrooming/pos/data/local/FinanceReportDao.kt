@@ -113,7 +113,13 @@ interface FinanceReportDao {
    COUNT(DISTINCT t.transactionId) AS transactionCount,
    (SELECT COALESCE(SUM(e.amountRupiah), 0) FROM finance_entries e
       WHERE e.entryType IN ('EXPENSE', 'STOCK_WRITEOFF') AND e.status = 'POSTED' AND e.category != 'PEMBELIAN_PERSEDIAAN'
-        AND e.createdAtEpochMillis >= :startInclusive AND e.createdAtEpochMillis < :endExclusive) AS postedOperatingExpense
+        AND e.createdAtEpochMillis >= :startInclusive AND e.createdAtEpochMillis < :endExclusive) AS postedOperatingExpense,
+   (SELECT COALESCE(SUM(w.amountRupiah), 0) FROM wage_ledger w
+      WHERE w.componentType IN ('UPAH_HARIAN', 'ONGKOS_ANTAR_JEMPUT', 'PENYESUAIAN')
+        AND w.occurredAtEpochMillis >= :startInclusive AND w.occurredAtEpochMillis < :endExclusive) AS wageAccrual,
+   (SELECT COALESCE(SUM(w.amountRupiah), 0) FROM wage_ledger w
+      WHERE w.componentType IN ('HPP_GROOMING', 'HPP_PENITIPAN')
+        AND w.occurredAtEpochMillis >= :startInclusive AND w.occurredAtEpochMillis < :endExclusive) AS manualHppPayroll
   FROM pos_transactions t
   INNER JOIN transaction_lines l ON l.transactionId = t.transactionId
   WHERE t.createdAtEpochMillis >= :startInclusive AND t.createdAtEpochMillis < :endExclusive
