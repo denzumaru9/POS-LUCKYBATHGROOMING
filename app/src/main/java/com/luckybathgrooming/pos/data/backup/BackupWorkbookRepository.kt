@@ -44,6 +44,7 @@ class BackupWorkbookRepository(
 
     fun setDestination(actor: AuthenticatedUser, uri: Uri) {
         requireManager(actor)
+        val previousUri = destinationUri()
         require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) {
             "Pilih dokumen workbook melalui penyimpanan Android (SAF)."
         }
@@ -59,6 +60,15 @@ class BackupWorkbookRepository(
             "Izin tulis permanen untuk workbook tidak tersedia. Pilih lokasi penyimpanan lain."
         }
         preferences.edit().putString(KEY_DESTINATION, uri.toString()).apply()
+        if (previousUri != null && previousUri != uri) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    previousUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+        }
         scheduleWorker()
     }
 
