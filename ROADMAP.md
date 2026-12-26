@@ -122,7 +122,7 @@ Roadmap resmi terdiri dari Tahap 0–12. Tahapan dapat berjalan paralel jika ama
 - Laporan grooming, penitipan, okupansi, pembayaran tertunggak, pengeluaran, dan upah.
 - `FinanceReportDao.revenueAndHpp` mengambil akrual upah harian/ongkos/penyesuaian dan referensi HPP payroll manual melalui subquery terpisah berdasarkan waktu ledger, sehingga tidak tergandakan oleh join baris transaksi. HPP payroll manual tetap referensi dan tidak otomatis dimasukkan ke laba-rugi.
 - Admin dapat menelusuri transaksi dan catatan biaya pembentuk angka laporan.
-- Ekspor PDF dan format spreadsheet.
+- Ekspor PDF dan format spreadsheet. Laporan kas kini memiliki ekspor PDF offline multi-halaman dan CSV melalui Storage Access Framework; isi PDF membedakan nilai bill, penerimaan kas, refund, beban non-kas write-off, serta akrual payroll dan menyatakan bahwa laporan belum merupakan laba-rugi final.
 - Laporan dapat dipratinjau, disimpan sebagai PDF, dan dicetak melalui layanan cetak Android bila tersedia.
 - Hasil: laporan dapat ditelusuri ke transaksi sumber.
 
