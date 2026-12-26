@@ -113,8 +113,13 @@ class BackupWorkbookReader {
         var totalUncompressed = 0L
         val names = linkedSetOf<String>()
         val entries = zip.entries()
+        var entryCount = 0
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
+            entryCount++
+            require(entryCount <= MAX_ARCHIVE_ENTRIES) {
+                "Arsip backup memiliki terlalu banyak entri."
+            }
             require(!entry.isDirectory && entry.name.isNotBlank() &&
                 !entry.name.startsWith("/") && '\\' !in entry.name &&
                 entry.name.split('/').none { it == ".." } &&
@@ -152,11 +157,29 @@ class BackupWorkbookReader {
         var previousRowNumber = 0
         var currentColumn = -1
         var currentValue = StringBuilder()
+        var cellValueCount = 0
         var captureValue = false
+        val elementStack = mutableListOf<String>()
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
-                XmlPullParser.START_TAG -> when (parser.name) {
+                XmlPullParser.START_TAG -> {
+                    val element = parser.name
+                    val parent = elementStack.lastOrNull()
+                    val validParent = when (element) {
+                        "worksheet" -> parent == null
+                        "sheetData" -> parent == "worksheet"
+                        "row" -> parent == "sheetData"
+                        "c" -> parent == "row"
+                        "is", "v" -> parent == "c"
+                        "t" -> parent == "is"
+                        else -> false
+                    }
+                    require(validParent && elementStack.size < MAX_XML_DEPTH) {
+                        "Struktur XML sheet backup tidak didukung."
+                    }
+                    elementStack += element
+                    when (element) {
                     "row" -> {
                         require(currentRow == null) { "Struktur baris workbook tidak valid." }
                         val rowNumber = parser.getAttributeValue(null, "r")?.toIntOrNull()
@@ -177,14 +200,27 @@ class BackupWorkbookReader {
                         }
                         currentColumn = cell.first
                         currentValue = StringBuilder()
+                        cellValueCount = 0
                     }
-                    "v", "t" -> captureValue = true
+                    "v", "t" -> {
+                        require(currentColumn >= 0 && cellValueCount == 0) {
+                            "Sel workbook memiliki nilai yang tidak valid."
+                        }
+                        cellValueCount++
+                        captureValue = true
+                    }
+                }
                 }
                 XmlPullParser.TEXT -> if (captureValue) currentValue.append(parser.text)
-                XmlPullParser.END_TAG -> when (parser.name) {
+                XmlPullParser.END_TAG -> {
+                    require(elementStack.lastOrNull() == parser.name) {
+                        "Struktur XML sheet backup tidak seimbang."
+                    }
+                    when (parser.name) {
                     "v", "t" -> captureValue = false
                     "c" -> {
-                        require(currentColumn >= 0 && currentRow?.containsKey(currentColumn) != true) {
+                        require(currentColumn >= 0 && cellValueCount == 1 &&
+                            currentRow?.containsKey(currentColumn) != true) {
                             "Sel workbook duplikat atau tidak valid."
                         }
                         currentRow?.set(currentColumn, currentValue.toString())
@@ -223,12 +259,14 @@ class BackupWorkbookReader {
                         currentRowNumber = null
                         currentRow = null
                     }
+                    }
+                    elementStack.removeAt(elementStack.lastIndex)
                 }
             }
             event = parser.next()
         }
-        require(currentRow == null && currentColumn == -1) {
-            "Workbook berakhir di tengah baris."
+        require(currentRow == null && currentColumn == -1 && elementStack.isEmpty()) {
+            "Workbook berakhir di tengah struktur XML."
         }
         val finalColumns = columns
             ?: throw IllegalArgumentException("Sheet backup tidak memiliki header.")
@@ -259,6 +297,8 @@ class BackupWorkbookReader {
         private const val MAX_TOTAL_ROWS = 50_000
         private const val MAX_COLUMNS_PER_SHEET = 64
         private const val MAX_ENTRY_NAME_LENGTH = 200
+        private const val MAX_ARCHIVE_ENTRIES = 64
+        private const val MAX_XML_DEPTH = 8
         private val CELL_REFERENCE = Regex("^([A-Z]{1,3})([1-9][0-9]*)$")
     }
 }
