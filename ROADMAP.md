@@ -542,3 +542,11 @@ Tidak ada test, build, CI, atau APK yang dijalankan untuk batch ini sesuai instr
 - Salinan sumber restore menangani stream yang sesekali mengembalikan pembacaan nol dan menjaga penghitung byte dari overflow.
 - Pemilihan lokasi backup sekarang mewajibkan URI content provider dengan izin tulis permanen yang benar-benar tercatat; kegagalan izin ditampilkan kepada pengguna dan tidak menyimpan tujuan yang tidak dapat dipakai worker.
 - Belum ada pengujian parser, SAF, restore, compile, JVM, APK, CI, atau acceptance. Implementasi belum boleh dianggap terverifikasi sampai tahap pengujian diizinkan.
+
+
+### Efisiensi memori ekspor workbook — 2026-12-26
+
+- Ekspor XLSX tidak lagi menahan seluruh XML semua sheet sebagai String di memori. Setiap sheet ditulis streaming ke file sementara, kemudian dikompresi ke workbook ZIP.
+- Writer menerapkan batas jumlah baris/kolom dan ukuran per-sheet/total/archive yang selaras dengan batas reader, serta membersihkan direktori sementara saat operasi berakhir.
+- Batas total sheet 149 MiB memberi ruang bagi overhead struktur workbook agar arsip tetap dapat dibaca oleh reader dengan batas dekompresi 150 MiB.
+- Risiko tersisa: salinan akhir ke URI SAF masih dapat terpotong bila provider gagal di tengah penulisan; belum ada mekanisme commit atomik lintas provider. Uji ekspor, pembukaan XLSX, dan restore tetap ditunda.
